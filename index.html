@@ -103,7 +103,6 @@
 
 <div id="wrap">
   <iframe id="app"
-    src="https://script.google.com/macros/s/AKfycbx7dLvOeYrwxLIjvsrAe-5Ow1-kMTfNtOb-Z0R6ZRcXO-gnjP28dOit0bxIKiVIefWyGg/exec"
     title="엠앤제이 수업진도 관리"
     allow="clipboard-read; clipboard-write; fullscreen; geolocation; microphone; camera"
     allowfullscreen></iframe>
@@ -131,10 +130,39 @@
 <script>
 (function () {
   var APP_URL = "https://script.google.com/macros/s/AKfycbx7dLvOeYrwxLIjvsrAe-5Ow1-kMTfNtOb-Z0R6ZRcXO-gnjP28dOit0bxIKiVIefWyGg/exec";
+
+  /* v45 — 학부모 전용 진도표 링크(?p=토큰)
+   * 학부모 문자에 넣는 주소는 https://sinbilegal-beep.github.io/mj-progress/?p=토큰 입니다.
+   * 이 페이지는 주소의 ?p= 값을 **앱(Apps Script) iframe 주소로 그대로 넘겨**,
+   * 학부모가 0529 비밀번호 없이 자기 자녀 진도표만 보게 합니다(앱이 토큰을 검사합니다).
+   * ✓ 구글 경고 배너는 iframe 안에서 열릴 때 나오지 않습니다. */
+  var P = '';
+  try { P = (new URLSearchParams(location.search)).get('p') || ''; } catch (e) { P = ''; }
+  var PARENT = !!P;
+  var APP_SRC = APP_URL + (P ? '?p=' + encodeURIComponent(P) : '');
+
   var frame = document.getElementById('app');
   var splash = document.getElementById('splash');
   var fallback = document.getElementById('fallback');
   var loaded = false;
+
+  if (PARENT) {
+    // 학부모 화면 — 앱 설치 안내·서비스 워커(토큰 주소 캐시) 없이 진도표만 띄웁니다.
+    document.title = '개념노트 진도표 · 엠앤제이수학학원';
+    try {
+      var noidx = document.createElement('meta');
+      noidx.name = 'robots'; noidx.content = 'noindex,nofollow';
+      document.head.appendChild(noidx);
+    } catch (e) {}
+    var tipEl = document.getElementById('tip');
+    if (tipEl && tipEl.parentNode) tipEl.parentNode.removeChild(tipEl);
+    var nm = splash.querySelector('.name'), sb = splash.querySelector('.sub'), tx = splash.querySelector('p:not(.name):not(.sub)');
+    if (nm) nm.textContent = '개념노트 진도표';
+    if (sb) sb.textContent = '엠앤제이수학학원';
+    if (tx) tx.innerHTML = '진도표를 불러오는 중입니다…<br>잠시만 기다려 주세요.';
+  }
+  frame.src = APP_SRC;
+  if (fallback && fallback.querySelector('a')) fallback.querySelector('a').href = APP_SRC;
 
   function hideSplash() {
     if (loaded) return;
@@ -158,8 +186,9 @@
   setTimeout(function () { if (!loaded) fallback.style.display = 'block'; }, 12000);
   setTimeout(hideSplash, 20000);
 
-  /* ---------- 서비스 워커 ---------- */
-  if ('serviceWorker' in navigator) {
+  /* ---------- 서비스 워커 ----------
+     v45 — 학부모 링크(?p=)로 열었을 때는 등록하지 않습니다(토큰이 든 주소를 캐시에 남기지 않게). */
+  if (!PARENT && 'serviceWorker' in navigator) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js').catch(function () {});
     });
