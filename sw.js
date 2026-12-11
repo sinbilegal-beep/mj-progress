@@ -1,7 +1,7 @@
 /* 엠앤제이 수업진도 관리 PWA — 최소 캐싱 서비스 워커
  * 앱 본체(Apps Script)는 절대 캐시하지 않고, 껍데기(HTML·아이콘)만 캐시한다.
  */
-const CACHE_NAME = 'mj-shell-v1';
+const CACHE_NAME = 'mj-shell-v2';   // v32 — 새 아이콘·스플래시가 바로 반영되게 올림
 const SHELL = [
   './',
   './index.html',
@@ -11,7 +11,9 @@ const SHELL = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon-180.png',
-  './icons/favicon-32.png'
+  './icons/favicon-32.png',
+  './icons/favicon.ico',
+  './icons/icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {
