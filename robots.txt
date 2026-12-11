@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /
+
+# 검색엔진 노출 방지 (v31)
