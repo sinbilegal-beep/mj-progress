@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>엠앤제이 수업진도 관리</title>
+<meta name="description" content="엠앤제이수학학원 수업진도·출결·학부모 문자·학사일정 관리 앱">
+<meta name="theme-color" content="#1e293b">
+<meta name="color-scheme" content="light dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="엠앤제이">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<style>
+  :root { --navy: #1e293b; --gold: #e8b84a; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: var(--navy); color: #f8fafc;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    position: fixed; inset: 0; overflow: hidden;
+    overscroll-behavior: none;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard",
+                 "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+  /* 상태바(노치) 영역만큼 여백을 주어 앱 상단 헤더가 가려지지 않게 한다 */
+  #wrap {
+    position: absolute; inset: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  #app { display: block; width: 100%; height: 100%; border: 0; background: #f8fafc; }
+
+  /* 로딩 화면 */
+  #splash {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px;
+    background: var(--navy); color: #e2e8f0; text-align: center; padding: 24px;
+    transition: opacity .25s ease;
+    z-index: 20;
+  }
+  #splash.hide { opacity: 0; pointer-events: none; }
+  .logo {
+    width: 96px; height: 96px; border-radius: 26px;
+    background: linear-gradient(160deg, #243348, #172130);
+    border: 1px solid #3a4e6a; display: flex; align-items: center; justify-content: center;
+    font-size: 34px; font-weight: 800; letter-spacing: 1px; color: #f8fafc;
+  }
+  .logo span { color: var(--gold); }
+  .spin {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 3px solid rgba(226,232,240,.25); border-top-color: var(--gold);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #splash p { margin: 0; font-size: 14px; line-height: 1.6; color: #cbd5e1; }
+  #splash .name { font-size: 15px; font-weight: 700; color: #f8fafc; }
+  #fallback { display: none; margin-top: 4px; }
+  #fallback a {
+    display: inline-block; padding: 11px 18px; border-radius: 999px;
+    background: var(--gold); color: #1e293b; font-weight: 700; text-decoration: none; font-size: 14px;
+  }
+
+  /* 홈 화면 추가 안내 (모바일 브라우저에서만, 한 번만) */
+  #tip {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; display: none;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+    background: #f8fafc; color: #1e293b; border-radius: 20px 20px 0 0;
+    box-shadow: 0 -10px 30px rgba(0,0,0,.35);
+    font-size: 14px; line-height: 1.65;
+  }
+  #tip.show { display: block; animation: up .25s ease; }
+  @keyframes up { from { transform: translateY(100%); } to { transform: none; } }
+  #tip h2 { margin: 0 0 6px; font-size: 16px; }
+  #tip ol { margin: 0; padding-left: 20px; }
+  #tip li { margin: 3px 0; }
+  #tip .row { display: flex; gap: 8px; margin-top: 14px; }
+  #tip button {
+    flex: 1; padding: 12px 10px; border-radius: 12px; border: 1px solid #cbd5e1;
+    background: #fff; color: #1e293b; font-size: 14px; font-weight: 700; font-family: inherit;
+  }
+  #tip button.primary { background: #1e293b; border-color: #1e293b; color: #fff; }
+  #tip .hint { color: #64748b; font-size: 12.5px; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<div id="wrap">
+  <iframe id="app"
+    src="https://script.google.com/macros/s/AKfycbx7dLvOeYrwxLIjvsrAe-5Ow1-kMTfNtOb-Z0R6ZRcXO-gnjP28dOit0bxIKiVIefWyGg/exec"
+    title="엠앤제이 수업진도 관리"
+    allow="clipboard-read; clipboard-write; fullscreen; geolocation; microphone; camera"
+    allowfullscreen></iframe>
+</div>
+
+<div id="splash">
+  <div class="logo">M<span>&amp;</span>J</div>
+  <div class="spin" aria-hidden="true"></div>
+  <p class="name">엠앤제이 수업진도 관리</p>
+  <p>앱을 불러오는 중입니다…<br>처음 열 때는 몇 초 걸릴 수 있어요.</p>
+  <p id="fallback"><a href="https://script.google.com/macros/s/AKfycbx7dLvOeYrwxLIjvsrAe-5Ow1-kMTfNtOb-Z0R6ZRcXO-gnjP28dOit0bxIKiVIefWyGg/exec" target="_blank" rel="noopener">앱이 안 열리면 여기를 눌러 주세요</a></p>
+</div>
+
+<div id="tip" role="dialog" aria-labelledby="tip-title">
+  <h2 id="tip-title">홈 화면에 추가하면 앱처럼 쓸 수 있어요</h2>
+  <ol id="tip-steps"></ol>
+  <div class="row">
+    <button type="button" id="tip-install" class="primary" style="display:none">지금 설치</button>
+    <button type="button" id="tip-close">나중에</button>
+  </div>
+  <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
+</div>
+
+<script>
+(function () {
+  var APP_URL = "https://script.google.com/macros/s/AKfycbx7dLvOeYrwxLIjvsrAe-5Ow1-kMTfNtOb-Z0R6ZRcXO-gnjP28dOit0bxIKiVIefWyGg/exec";
+  var frame = document.getElementById('app');
+  var splash = document.getElementById('splash');
+  var fallback = document.getElementById('fallback');
+  var loaded = false;
+
+  function hideSplash() {
+    if (loaded) return;
+    loaded = true;
+    splash.classList.add('hide');
+    setTimeout(function () { splash.style.display = 'none'; }, 300);
+  }
+  frame.addEventListener('load', hideSplash);
+  // 로딩이 오래 걸리면 직접 열 수 있는 링크를 보여 준다
+  setTimeout(function () { if (!loaded) fallback.style.display = 'block'; }, 12000);
+  setTimeout(hideSplash, 20000);
+
+  /* ---------- 서비스 워커 ---------- */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+
+  /* ---------- 홈 화면 추가 안내 ---------- */
+  var standalone = window.matchMedia('(display-mode: standalone)').matches ||
+                   window.matchMedia('(display-mode: fullscreen)').matches ||
+                   window.navigator.standalone === true;
+  var ua = navigator.userAgent || '';
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/.test(ua);
+  var isMobile = isIOS || isAndroid || /Mobile/.test(ua);
+  var TIP_KEY = 'mj_install_tip_v1';
+  var deferredPrompt = null;
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    var btn = document.getElementById('tip-install');
+    if (btn) btn.style.display = 'block';
+    if (!localStorage.getItem(TIP_KEY) && !standalone) showTip();
+  });
+
+  function showTip() {
+    var tip = document.getElementById('tip');
+    var steps = document.getElementById('tip-steps');
+    if (isIOS) {
+      steps.innerHTML = '<li>Safari 하단의 <b>공유</b> 버튼을 누릅니다.</li>' +
+                        '<li><b>홈 화면에 추가</b>를 선택합니다.</li>' +
+                        '<li>오른쪽 위 <b>추가</b>를 누르면 끝!</li>';
+    } else if (isAndroid) {
+      steps.innerHTML = '<li>Chrome 오른쪽 위 <b>⋮</b> 메뉴를 엽니다.</li>' +
+                        '<li><b>홈 화면에 추가</b>(또는 <b>앱 설치</b>)를 선택합니다.</li>' +
+                        '<li><b>추가</b>를 누르면 바탕화면에 아이콘이 생깁니다.</li>';
+    } else {
+      steps.innerHTML = '<li>휴대폰에서 이 주소를 엽니다.</li>' +
+                        '<li>브라우저 메뉴에서 <b>홈 화면에 추가</b>를 선택합니다.</li>';
+    }
+    tip.classList.add('show');
+  }
+
+  function closeTip() {
+    document.getElementById('tip').classList.remove('show');
+    try { localStorage.setItem(TIP_KEY, '1'); } catch (e) {}
+  }
+
+  document.getElementById('tip-close').addEventListener('click', closeTip);
+  document.getElementById('tip-install').addEventListener('click', function () {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function () { deferredPrompt = null; closeTip(); });
+  });
+
+  // 첫 방문(모바일 브라우저)에서만 안내를 띄운다
+  if (!standalone && isMobile && !localStorage.getItem(TIP_KEY)) {
+    setTimeout(showTip, 2500);
+  }
+})();
+</script>
+</body>
+</html>
