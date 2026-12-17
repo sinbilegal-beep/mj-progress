@@ -1,48 +1,43 @@
 # 엠앤제이 수업진도 관리 (홈 화면 앱 / PWA)
 
-엠앤제이수학학원의 수업진도 관리 웹앱을 안드로이드·아이폰·PC에서 **앱처럼** 쓰기 위한 껍데기(PWA)입니다.
-실제 데이터와 화면은 기존 Google Apps Script 웹앱이 그대로 담당하고, 이 페이지는 그 화면을 전체 화면으로 띄웁니다.
+엠앤제이수학학원 수업진도 관리 웹앱입니다. **v72(2026-12-17)부터 화면 전체가 이 저장소(GitHub Pages)에서 열리고,
+데이터만 Google Apps Script 웹앱의 JSON API 로 주고받습니다.**
 
-- 배포 주소: <https://sinbilegal-beep.github.io/mj-progress/>
-- 원본 웹앱(Apps Script): <https://script.google.com/macros/s/AKfycbx7dLvOeYrwxLIjvsrAe-5Ow1-kMTfNtOb-Z0R6ZRcXO-gnjP28dOit0bxIKiVIefWyGg/exec>
-
-## 왜 이렇게 했나
-
-Google Apps Script 웹앱은 `script.google.com`에서 직접 열면 상단에
-"이 애플리케이션은 Google Apps Script 사용자가 만들었습니다" 경고 배너가 붙습니다.
-이 배너는 앱 코드로 없앨 수 없지만, **다른 사이트의 iframe 안에서 열면 표시되지 않습니다.**
-(조건: Apps Script의 `doGet`이 `HtmlService.XFrameOptionsMode.ALLOWALL`을 반환해야 함 — 현재 배포본 v30에 적용되어 있음)
-
-그래서 앱을 그대로 iframe으로 띄우는 정적 페이지를 GitHub Pages에 올리고, PWA 설정을 붙여
-홈 화면에 추가했을 때 주소창·배너 없이 전체 화면으로 열리게 했습니다.
+- 앱 주소: <https://sinbilegal-beep.github.io/mj-progress/>
+- 데이터 API(Apps Script): `https://script.google.com/macros/s/AKfycbx7dLvOeYrwxLIjvsrAe-5Ow1-kMTfNtOb-Z0R6ZRcXO-gnjP28dOit0bxIKiVIefWyGg/exec`
+- 학부모 전용 진도표: `…/mj-progress/?p=토큰` (→ `p.html` 이 서버가 그리는 읽기 전용 페이지를 띄웁니다)
 
 ## 파일
 
 | 파일 | 역할 |
 |---|---|
-| `index.html` | 전체 화면 iframe + PWA 메타 태그 + 서비스 워커 등록 + 홈 화면 추가 안내 |
-| `manifest.json` | 앱 이름·아이콘·standalone 표시 설정 |
-| `sw.js` | 껍데기(HTML·아이콘)만 캐시하는 최소 서비스 워커. Apps Script 응답은 캐시하지 않음 |
-| `offline.html` | 오프라인일 때 안내 화면 |
-| `icons/` | 192·512·maskable·apple-touch 아이콘 (다크 네이비 + 골드 M&J) |
+| `index.html` | 앱 페이지 — 마크업 + CSS/JS 연결. `?p=` 로 들어오면 `p.html` 로 넘깁니다 |
+| `css/app.css` | 앱 화면 전체 스타일 |
+| `js/00-api.js` | 서버 통신 — `fetch(API, {POST, text/plain})` 로 `{fn, args}` 를 보내고 JSON 을 받습니다 |
+| `js/10-core.js` ~ `js/90-events.js` | 화면별 코드 (상태·캐시·시간대 큐·학사일정·입력·명단·조회·개념노트·할일·이벤트) |
+| `js/99-boot.js` | 앱 밖 동작 — 서비스 워커 등록·홈 화면 추가 안내 |
+| `p.html` | 학부모 진도표 껍데기 (서버 페이지를 전체 화면으로 띄움) |
+| `manifest.json` · `sw.js` · `offline.html` | PWA 설정 · 껍데기 캐시(네트워크 우선) · 오프라인 안내 |
+| `icons/` | 192·512·maskable·apple-touch 아이콘 |
 
-## 웹앱을 새 버전으로 배포했을 때
+## 왜 이렇게 했나 (v72)
 
-`script.google.com/.../exec` 주소와 배포 ID가 그대로라면 **이 저장소는 손댈 필요가 없습니다.**
-앱을 열면 항상 최신 배포본이 뜹니다.
-(주소나 배포 ID가 바뀌면 `index.html`의 `iframe src`와 `APP_URL`을 함께 고치고 커밋·푸시)
+예전에는 Apps Script 프로젝트 안에 화면(`Index.html`, 458KB)과 서버 코드(`Code.gs`)가 함께 있어,
+편집기를 열고 저장할 때마다 650KB 를 통째로 올려야 했습니다(2026-12-17 저장이 반복해서 막힌 원인).
+이제 화면은 이 저장소에 있고, Apps Script 에는 서버 코드만 남습니다.
+
+- 데이터는 `doPost` 하나로만 오갑니다: 본문 `{"fn":"apiSave","args":[…토큰]}` → 같은 이름의 서버 함수 실행 → JSON 응답.
+  `Content-Type: text/plain` 으로 보내 브라우저가 CORS 사전 요청(preflight)을 보내지 않습니다.
+- 접속 잠금(4자리 PIN)·토큰·시트 구조·화면 기능은 v71 그대로입니다.
+  (주소가 script.google.com 에서 이 저장소로 바뀌었으므로, 기기마다 비밀번호를 한 번 다시 넣습니다)
+
+## 앱을 새 버전으로 올릴 때
+
+1. 화면만 고쳤으면 이 저장소에 커밋·푸시하면 끝입니다(앱을 다시 열면 새 화면).
+2. 서버(`Code.gs`)도 고쳤으면 Apps Script 에서 저장 → `배포 관리` → 활성 배포 `수정` → `새 버전` → `배포`.
+   주소·배포 ID 가 그대로면 이 저장소는 손대지 않아도 됩니다.
 
 ## 홈 화면 추가
 
 - **안드로이드(Chrome)**: 주소 접속 → 오른쪽 위 ⋮ → "앱 설치" / "홈 화면에 추가"
 - **아이폰(Safari)**: 주소 접속 → 하단 공유 버튼 → "홈 화면에 추가"
-
-## 학부모 전용 진도표 링크 (`?p=토큰`) — v45
-
-학부모 문자에 넣는 주소는 **`https://sinbilegal-beep.github.io/mj-progress/?p=토큰`** 입니다.
-
-- 이 페이지는 주소의 `?p=` 값을 **앱(Apps Script) iframe 주소로 그대로 넘깁니다**(`?p=` + `encodeURIComponent`).
-- 앱이 토큰을 검증해 **그 학생 1명의 개념노트 진도표만** 담은 읽기 전용 모바일 화면을 돌려줍니다(비밀번호 없음).
-- 토큰은 학생마다 다른 HMAC 서명값이라 추측할 수 없고, 다른 학생·명단·교사 메모는 응답에 들어가지 않습니다.
-- 학부모 링크로 열었을 때는 **앱 설치 안내·서비스 워커를 쓰지 않습니다**(토큰이 든 주소를 캐시에 남기지 않게).
-- 토큰을 바꾸면(학생 이름·선생님 변경 등) 예전 링크는 열리지 않습니다. 새 링크를 문자로 다시 보내 주세요.

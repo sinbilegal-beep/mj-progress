@@ -2,121 +2,546 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>엠앤제이 수업진도 관리</title>
 <meta name="description" content="엠앤제이수학학원 수업진도·출결·학부모 문자·학사일정 관리 앱">
-<meta name="theme-color" content="#171a1f">
-<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#17324d">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="엠앤제이">
 <meta name="format-detection" content="telephone=no">
-
-<!-- v32 — 앱(Apps Script) 서버와 미리 연결해 iframe 첫 요청을 조금이라도 빨리 시작합니다 -->
+<meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="dns-prefetch" href="https://script.google.com">
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
-
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<style>
-  :root { --navy: #171a1f; --ink: #171a1f; --teal: #2aa89b; }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0; height: 100%; width: 100%;
-    background: var(--navy); color: #f8fafc;
-    -webkit-text-size-adjust: 100%;
-    -webkit-tap-highlight-color: transparent;
-  }
-  body {
-    position: fixed; inset: 0; overflow: hidden;
-    overscroll-behavior: none;
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard",
-                 "Malgun Gothic", "Noto Sans KR", sans-serif;
-  }
-  /* 상태바(노치) 영역만큼 여백을 주어 앱 상단 헤더가 가려지지 않게 한다 */
-  #wrap {
-    position: absolute; inset: 0;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  }
-  #app { display: block; width: 100%; height: 100%; border: 0; background: #f8fafc; }
-
-  /* 스플래시 — iframe 이 준비되는 동안 바로 이 화면이 보입니다(빈 화면 없음) */
-  #splash {
-    position: absolute; inset: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 16px;
-    background: radial-gradient(circle at 50% 30%, #20262e 0%, #14171c 62%, #0e1114 100%);
-    color: #e2e8f0; text-align: center; padding: 24px;
-    transition: opacity .28s ease;
-    z-index: 20;
-  }
-  #splash.hide { opacity: 0; pointer-events: none; }
-  .logo {
-    width: 108px; height: 108px; border-radius: 26px;
-    background: #171a1f url("icons/icon-192.png") center/cover no-repeat;
-    box-shadow: 0 14px 34px rgba(0,0,0,.45), 0 0 0 1px rgba(42,168,155,.28);
-  }
-  .spin {
-    width: 24px; height: 24px; border-radius: 50%;
-    border: 3px solid rgba(226,232,240,.22); border-top-color: var(--teal);
-    animation: spin .8s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  #splash p { margin: 0; font-size: 14px; line-height: 1.6; color: #c2ccd8; }
-  #splash .name { font-size: 16px; font-weight: 800; color: #f8fafc; letter-spacing: -.2px; }
-  #splash .sub { font-size: 12.5px; color: #93a1b3; letter-spacing: .2px; }
-  #fallback { display: none; margin-top: 4px; }
-  #fallback a {
-    display: inline-block; padding: 11px 18px; border-radius: 999px;
-    background: var(--teal); color: #10201e; font-weight: 800; text-decoration: none; font-size: 14px;
-  }
-
-  /* 홈 화면 추가 안내 (모바일 브라우저에서만, 한 번만) */
-  #tip {
-    position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; display: none;
-    padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
-    background: #f8fafc; color: #1e293b; border-radius: 20px 20px 0 0;
-    box-shadow: 0 -10px 30px rgba(0,0,0,.35);
-    font-size: 14px; line-height: 1.65;
-  }
-  #tip.show { display: block; animation: up .25s ease; }
-  @keyframes up { from { transform: translateY(100%); } to { transform: none; } }
-  #tip h2 { margin: 0 0 6px; font-size: 16px; }
-  #tip ol { margin: 0; padding-left: 20px; }
-  #tip li { margin: 3px 0; }
-  #tip .row { display: flex; gap: 8px; margin-top: 14px; }
-  #tip button {
-    flex: 1; padding: 12px 10px; border-radius: 12px; border: 1px solid #cbd5e1;
-    background: #fff; color: #1e293b; font-size: 14px; font-weight: 700; font-family: inherit;
-  }
-  #tip button.primary { background: #1e293b; border-color: #1e293b; color: #fff; }
-  #tip .hint { color: #64748b; font-size: 12.5px; margin-top: 10px; }
-</style>
+<link rel="stylesheet" href="css/app.css">
+<script>
+/* 학부모 전용 진도표(?p=토큰) — 학부모 링크는 예전 그대로 .../mj-progress/?p=토큰 입니다.
+ * 그 주소로 들어오면 앱(수업진도 화면) 대신 학부모용 읽기 전용 페이지(p.html)로 넘깁니다.
+ * 그 페이지는 서버가 그리는 화면을 그대로 띄우므로, 앱 잠금·명단·기록은 열리지 않습니다. */
+(function () {
+  var p = '';
+  try { p = new URLSearchParams(location.search).get('p') || ''; } catch (e) { p = ''; }
+  if (p) location.replace('p.html?p=' + encodeURIComponent(p));
+})();
+</script>
 </head>
-<body>
+<body class="locked">
 
-<div id="wrap">
-  <iframe id="app"
-    title="엠앤제이 수업진도 관리"
-    allow="clipboard-read; clipboard-write; fullscreen; geolocation; microphone; camera"
-    allowfullscreen></iframe>
+
+
+<!-- ───── v31 접속 잠금 — 인증 전에는 앱 화면(명단·기록)이 전혀 보이지 않습니다 ───── -->
+<div id="lock">
+  <div class="lkcard" id="lkcard">
+    <div class="lklogo" role="img" aria-label="엠앤제이수학학원"></div>
+    <h1>엠앤제이 수업진도 관리</h1>
+    <p class="lksub">비밀번호를 입력해 주세요</p>
+    <div class="lkrow">
+      <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="12"
+             placeholder="접속 비밀번호" aria-label="접속 비밀번호">
+      <button id="pinGo" type="button">열기</button>
+    </div>
+    <div class="lkmsg" id="lkmsg"></div>
+    <div class="lkfoot">엠앤제이수학학원 · 수업진도 관리</div>
+  </div>
 </div>
 
-<div id="splash">
-  <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
-  <div class="spin" aria-hidden="true"></div>
-  <p class="name">엠앤제이 수업진도 관리</p>
-  <p class="sub">수학 전문 학원 · 엠앤제이수학학원</p>
-  <p>앱을 불러오는 중입니다…<br>처음 열 때는 몇 초 걸릴 수 있어요.</p>
-  <p id="fallback"><a href="https://script.google.com/macros/s/AKfycbx7dLvOeYrwxLIjvsrAe-5Ow1-kMTfNtOb-Z0R6ZRcXO-gnjP28dOit0bxIKiVIefWyGg/exec" target="_blank" rel="noopener">앱이 안 열리면 여기를 눌러 주세요</a></p>
+
+<header class="top">
+  <div class="brand" role="button" tabindex="0" title="누르면 시간표가 열립니다">
+    <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
+    <div>
+      <div class="t">엠앤제이 수업진도 관리</div>
+      <div class="s">v72</div>
+    </div>
+  </div>
+  <div class="tbar">
+    <span class="tlbl">👨‍🏫 선생님</span>
+    <select id="teacherSel" title="선생님을 바꾸면 그 선생님 반 학생과 기록만 보입니다"></select>
+    <button class="tadd" id="btnTeacherAdd" title="새 선생님 추가 (빈 명단에서 시작합니다)">+ 선생님 추가</button>
+    <button class="tadd trename" id="btnTeacherRename" title="지금 선택된 선생님의 이름을 바꿉니다 (학생 명단·수업기록도 새 이름으로 이어집니다)">✏️<span class="tt"> 이름 수정</span></button>
+  </div>
+  <nav class="tabs">
+    <button id="tabInput" class="on" title="오늘의 수업 입력"><span class="tic">📋</span><span class="tfull">오늘의 수업 입력</span><span class="tshort">오늘수업</span></button>
+    <button id="tabTT" title="시간표"><span class="tic">🕒</span><span class="tfull">시간표</span><span class="tshort">시간표</span></button>
+    <button id="tabLookup" title="학생별 진도 조회"><span class="tic">🔍</span><span class="tfull">학생별 진도 조회</span><span class="tshort">진도조회</span></button>
+    <button id="tabMsg" title="학부모 문자"><span class="tic">📩</span><span class="tfull">학부모 문자</span><span class="tshort">학부모문자</span></button>
+    <button id="tabExam" title="학사일정"><span class="tic">📅</span><span class="tfull">학사일정</span><span class="tshort">학사일정</span></button>
+    <button id="tabTodo" title="할일·메모"><span class="tic">📝</span><span class="tfull">할일</span><span class="tshort">할일</span><span class="tbadge hidden" id="todoBadge">0</span></button>
+  </nav>
+  <div class="right">
+    <button class="btn-head" id="btnRoster">👥 명단 관리</button>
+    <button class="btn-head" id="btnSync" title="지금 선택된 선생님의 데이터만 시트에서 새로 불러옵니다">⟳ 동기화</button>
+    <span id="syncInfo"></span>
+    <a id="sheetLink" href="#" target="_blank">시트 열기 ↗</a>
+    <button class="btn-head" id="btnLock" title="이 기기를 잠급니다 — 다음에 열 때 비밀번호가 필요합니다">🔒 잠금</button>
+  </div>
+</header>
+
+<main>
+  <!-- ───── 입력 탭 ───── -->
+  <section id="view-input">
+    <div class="bar">
+      <div class="grp">
+        <span class="lbl">날짜</span>
+        <input type="date" id="dateInput">
+        <button type="button" class="tbtn" id="btnTodayInput" title="오늘 날짜로 바로 이동합니다">오늘</button>
+      </div>
+      <div class="grp seg" id="daySeg"></div>
+      <div class="grp mfchips" id="slotF" title="수업 시간대로 골라 보기"></div>
+      <div class="grp search">
+        <input id="q" placeholder="이름·초성 검색" title="이름 일부 또는 초성으로 찾기 (예: 이민교, ㅇㅁㄱ)">
+      </div>
+      <button class="btn extra mini" id="btnExtra">+ 오늘만 학생 추가(보강)</button>
+      <button class="btn ghost mini" id="btnGbManage" title="이번 달 결석 중 보강이 아직 없는 학생과 잡혀 있는 보강 일정을 한눈에 보고 예약·취소합니다">📋 보강 관리</button>
+      <div class="spacer"></div>
+      <span class="kbdhint"><kbd>Tab</kbd> 옆 칸 · <kbd>Enter</kbd> 다음 학생 · <kbd>Alt</kbd>+<kbd>Enter</kbd> 칸 안 줄바꿈 · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 이 학생 저장</span>
+      <button class="btn ghost" id="btnSel">선택 저장 <b id="selN">0</b></button>
+      <button class="btn primary" id="btnAll">전체 일괄 저장</button>
+    </div>
+
+    <div class="exjump hidden" id="exJump"></div>
+    <div class="gbmiss hidden" id="gbMiss"></div>
+
+    <div class="dday hidden closed" id="ddayBar">
+      <button class="ddh" id="ddHead"></button>
+      <div class="ddbody" id="ddBody"></div>
+    </div>
+
+    <div class="extra-bar hidden" id="extraBar">
+      <span class="lbl">오늘만(보강)</span>
+      <input id="extraName" list="allStudents" placeholder="학생 이름">
+      <datalist id="allStudents"></datalist>
+      <span class="lbl">시간</span>
+      <div class="daypick" id="extraSlot">
+        <button class="dchip" type="button" data-slot="5시">5시</button>
+        <button class="dchip" type="button" data-slot="7시">7시</button>
+        <button class="dchip on" type="button" data-slot="">미지정</button>
+      </div>
+      <!-- 칩은 고른 요일에 맞춰 다시 그립니다 (토요일은 10시·12시) — buildExtraSlotChips() -->
+      <button class="btn primary mini" id="btnExtraAdd">추가</button>
+      <button class="btn ghost mini" id="btnExtraCancel">취소</button>
+      <span class="hint">오늘 명단에 한 줄만 넣습니다. 명단에는 남지 않습니다.</span>
+    </div>
+
+    <div class="tablewrap" id="tableWrap">
+      <table class="grid">
+        <colgroup>
+          <col class="c-chk"><col class="c-who"><col class="c-last"><col class="c-today"><col class="c-note"><col class="c-test"><col class="c-memo"><col class="c-act">
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="c-chk"><input type="checkbox" id="chkAll" title="전체 선택"></th>
+            <th>학생</th>
+            <th>지난 수업 내용 · 특이사항</th>
+            <th>오늘 진도 입력</th>
+            <th>과제 및 특이사항</th>
+            <th class="th-test" title="일일테스트 결과 — 학부모 문자에도 함께 들어갑니다">📝 일일테스트<small>학부모 문자 포함</small></th>
+            <th class="th-memo" title="여기에 쓴 내용은 학부모 문자에 절대 들어가지 않습니다">🔒 교사 메모<small>학부모 비공개</small></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty hidden" id="emptyDay"></div>
+    </div>
+  </section>
+
+  <!-- ───── 조회 탭 ───── -->
+  <section id="view-lookup" class="hidden">
+    <aside class="side">
+      <div class="top"><input id="qLookup" placeholder="이름·초성 검색" title="이름 일부 또는 초성으로 찾기 (예: 이민교, ㅇㅁㄱ)">
+        <div class="gsbar" style="margin-top:7px"><button type="button" class="gschip" id="gsLookup" data-gs="lookup" aria-pressed="false" title="학년 오름차순 (중1→중3→고1→고3)">학년순</button><span class="gslbl">기본 → 학년 ↑ → 학년 ↓</span></div></div>
+      <div class="list" id="groups"></div>
+    </aside>
+    <div class="detail" id="detail">
+      <div class="ph">학생을 고르면<br>지금까지의 수업 기록이 시간순으로 나옵니다.</div>
+    </div>
+  </section>
+
+  <!-- ───── 학부모 문자 탭 ───── -->
+  <section id="view-msg" class="hidden">
+    <div class="bar">
+      <div class="grp">
+        <span class="lbl">날짜</span>
+        <input type="date" id="msgDate">
+        <button type="button" class="tbtn" id="btnTodayMsg" title="오늘 날짜로 바로 이동합니다">오늘</button>
+      </div>
+      <div class="grp seg" id="msgDaySeg"></div>
+      <div class="grp mfchips" id="msgSlotF" title="수업 시간대로 골라 보기"></div>
+      <label class="mopt"><input type="checkbox" id="msgOnlyFilled"> 미입력 학생 제외</label>
+      <div class="spacer"></div>
+      <div class="msgsum" id="msgSum"></div>
+    </div>
+    <div class="exjump hidden" id="msgExJump"></div>
+    <div class="mstylebar" id="msgToneBar">
+      <span class="sblbl">문구 분위기</span>
+      <button class="chipstyle on" data-tone="auto">✨ 자동(학생별 다양)</button>
+      <button class="chipstyle" data-tone="report">📋 학습 리포트</button>
+      <button class="chipstyle" data-tone="growth">📈 집중·성장</button>
+      <button class="chipstyle" data-tone="exam">🔥 시험 대비</button>
+      <button class="chipstyle" data-tone="hw">📝 과제·오답</button>
+    </div>
+    <div class="msgwrap">
+      <div class="mgrid" id="msgList"></div>
+      <div class="empty hidden" id="msgEmpty"></div>
+    </div>
+  </section>
+  <!-- ───── 🕒 시간표 탭 (v26) ───── -->
+  <section id="view-tt" class="hidden">
+    <div class="bar">
+      <div class="grp mfchips" id="ttF" title="선생님으로 골라 보기"></div>
+      <div class="grp">
+        <span class="lbl">오늘</span>
+        <span class="ttnow" id="ttToday"></span>
+      </div>
+      <div class="spacer"></div>
+      <span class="kbdhint">명단 관리에서 요일·시간대·학교·학년을 바꾸면 이 시간표도 그대로 따라옵니다</span>
+      <button class="btn ghost" id="btnTTExtra">＋ 보강 추가</button>
+    </div>
+    <div class="ttwrap">
+      <div class="ttmain">
+        <div class="ttgrid" id="ttGrid"></div>
+        <div class="ttcards" id="ttCards"></div>
+        <div class="empty hidden" id="ttEmpty"></div>
+      </div>
+      <!-- ───── v66 — 👥 학원생 전체 목록 (모든 선생님 통합 · PC 오른쪽 고정 패널 / 모바일 아래) ───── -->
+      <aside class="ttall" id="ttAll" aria-label="학원생 전체 목록">
+        <div class="ttallhd">
+          <div class="ttalltt"><b>👥 학원생 전체 목록</b><span class="ttalln" id="ttAllN">0명</span></div>
+          <input type="search" class="ttallq" id="ttAllSearch" placeholder="이름 · 초성 · 학교 검색"
+                 title="이름 일부·초성(예: ㅇㅁㄱ)·학교로 바로 찾기" autocomplete="off" maxlength="20">
+          <div class="ttallctl">
+            <!-- v68 — 정렬 칩(가나다순·학년순) + 선생님별 묶기 토글. 선생님별을 켜면 각 선생님 안에서 지금 정렬·방향을 적용 -->
+            <div class="ttallsort" id="ttAllSort" role="group" aria-label="정렬 (한 번 더 누르면 오름·내림차순 전환)">
+              <button type="button" class="ttasb on" data-ttsort="name" data-ttl="가나다순">가나다순 ↑</button>
+              <button type="button" class="ttasb" data-ttsort="grade" data-ttl="학년순">학년순</button>
+            </div>
+            <button type="button" class="ttallby" id="ttAllByTeacher" data-ttl="선생님별" aria-pressed="false"
+                    title="선생님별로 묶어 보기 — 각 선생님 안에서 지금 정렬을 적용합니다">선생님별</button>
+            <label class="ttallwon" title="휴원생도 함께 보기"><input type="checkbox" id="ttAllWon"> 휴원생 포함</label>
+          </div>
+        </div>
+        <div class="ttalllist" id="ttAllList"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ───── 📅 학사일정 탭 (v24) ───── -->
+  <section id="view-exam" class="hidden">
+    <div class="bar">
+      <div class="grp mfchips" id="examF" title="구분으로 골라 보기"></div>
+      <div class="grp mfchips" id="examLv" title="고등학교·중학교로 골라 보기"></div>
+      <div class="grp">
+        <span class="lbl">기준일</span>
+        <input type="date" id="examDate">
+        <button type="button" class="tbtn" id="btnTodayExam" title="기준일을 오늘로 되돌립니다">오늘</button>
+      </div>
+      <div class="spacer"></div>
+      <span class="kbdhint">기준일을 바꾸면 그 날 기준 D-day로 보입니다 · 수학시험일은 여러 개면 쉼표로 잇습니다</span>
+      <button class="btn primary" id="btnExamAdd">＋ 학사일정 추가</button>
+    </div>
+    <div class="exnote hidden" id="examUnreg"></div>
+    <div class="examwrap">
+      <div class="exgrid" id="examList"></div>
+      <div class="empty hidden" id="examEmpty"></div>
+    </div>
+  </section>
+  <!-- ───── 📝 할일 탭 (v58 · v59 3열 칸반 보드) — 학원 공통·선생님별 투두 + 자유 메모 ───── -->
+  <section id="view-todo" class="hidden">
+    <div class="bar">
+      <div class="grp mfchips" id="todoF" title="범위로 골라 보기">
+        <button class="mfchip on" data-tf="all">전체</button>
+        <button class="mfchip" data-tf="common">🏫 학원 공통</button>
+        <button class="mfchip" data-tf="mine">👤 내 할일</button>
+      </div>
+      <div class="tviewsw" id="todoView" role="group" aria-label="보기 방식 — 목록이나 3열 보드">
+        <button type="button" class="tvbtn" data-tv="list" title="한 줄 목록으로 보기">📋 목록</button>
+        <button type="button" class="tvbtn on" data-tv="board" title="할 일 · 진행 중 · 완료 3열 보드로 보기 (PC는 끌어서 옴기기)">🗂️ 보드</button>
+      </div>
+      <label class="mopt" id="todoHideDoneL"><input type="checkbox" id="todoHideDone" checked> 완료 숨기기</label>
+      <div class="spacer"></div>
+      <span class="todosum" id="todoSum"></span>
+      <button class="btn ghost mini" id="btnTodoClearDone" title="완료한 할일을 지웁니다 (공통 + 내 할일)">완료 일괄 정리</button>
+    </div>
+    <div class="todoadd">
+      <div class="daypick" id="todoScope" title="공통에 넣으면 선생님 모두, 내 할일에 넣으면 나만 봅니다">
+        <button class="dchip on" data-scope="공통">🏫 공통</button>
+        <button class="dchip" data-scope="me">👤 <span id="todoMe">내</span></button>
+      </div>
+      <input type="text" class="tinput" id="todoTitle" maxlength="200" autocomplete="off"
+        placeholder="할일을 적고 Enter — 예: 12월 수업료 청구서 확인">
+      <input type="date" id="todoDue" title="마감일 (선택)">
+      <button class="tstar" id="btnTodoStar" aria-pressed="false" title="중요 표시">⭐ 중요</button>
+      <button class="btn primary mini" id="btnTodoAdd">+ 추가</button>
+    </div>
+    <div class="todowrap" id="todoWrap">
+      <div class="todolist" id="todoList"></div>
+      <div class="todoboard hidden" id="todoBoard"></div>
+      <aside class="fncard">
+        <div class="fnhead">
+          <div class="daypick" id="fnScope" title="공통 메모는 선생님 모두, 내 메모는 나만 봅니다">
+            <button class="dchip on" data-scope="공통">🏫 학원 공통 메모</button>
+            <button class="dchip" data-scope="me">👤 내 메모</button>
+          </div>
+          <span class="fnstate" id="fnState"></span>
+        </div>
+        <textarea id="fnText" maxlength="3000" placeholder="함께 보는 메모를 자유롭게 적어 두세요"></textarea>
+        <div class="fnfoot">
+          <span class="fnhint">포커스를 벗어나거나 「저장」을 누르면 저장됩니다</span>
+          <button class="btn ghost mini" id="btnFnSave">저장</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<!-- ───── 명단 관리 모달 ───── -->
+<div class="modal hidden" id="rosterModal">
+  <div class="sheet roster">
+    <div class="mhead">
+      <b>👥 명단 관리</b>
+      <span class="mhint">요일을 누를 때마다 5시 → 7시 → 해제 순으로 바뀝니다 (토요일은 10시 → 12시 → 해제)</span>
+      <button type="button" class="gschip" id="gsRoster" data-gs="roster" aria-pressed="false" title="학년 오름차순 (중1→중3→고1→고3)">학년순</button>
+      <span class="mcount" id="rosterCount"></span>
+      <button class="mclose" id="rosterClose">✕</button>
+    </div>
+    <!-- v55 — ❄️ 방학특강 모드 (설정 시트 specialMode 에 저장 · 기본 ON) -->
+    <div class="sptop on" id="spModeBar">
+      <span class="splab">❄️ 방학특강 모드</span>
+      <button type="button" class="sw on" id="spModeTog" role="switch" aria-checked="true"
+        title="방학특강 기능을 켜고 끕니다 — 누적기록은 그대로 남습니다"><i></i></button>
+      <span class="spstate" id="spModeState">ON</span>
+      <span class="sphint">끄면 <b>❄️ 특강</b> 버튼·학생별 특강 요일·시간표 특강 줄이 숨고, 평상시 화면과 같아집니다.</span>
+      <!-- v56 — 누를 때는 화면만 바꾸고, 창을 닫을 때 한 번에 저장합니다 -->
+      <span class="spdirty" id="spDirty">닫을 때 자동 저장</span>
+    </div>
+    <div class="mbody">
+      <div class="addbox">
+        <input id="newName" placeholder="학생 이름" maxlength="20">
+        <div class="tags2">
+          <select id="newSch" title="학교 (등록된 학교 + 직접 입력)"></select>
+          <select id="newGr" title="학년"></select>
+        </div>
+        <div class="daypick" id="newDays"></div>
+        <button class="btn primary mini" id="btnAddStu">추가</button>
+      </div>
+      <div class="mlist" id="rosterList"></div>
+    </div>
+    <div class="mfoot">요일 칩은 <b>5시 → 7시 → 해제</b> 순으로 바뀝니다. <b>토요일은 10시 → 12시 → 해제</b> 순입니다. <b>요일을 고르지 않고 추가하면 🌱 신입생</b>으로 들어가고, 요일을 모두 해제하면 <b>⏸️ 휴원생</b>으로 내려갑니다. 명단에서 제외해도 누적기록의 과거 수업 내용은 지워지지 않습니다.</div>
+  </div>
 </div>
 
+<div class="modal hidden" id="teacherModal">
+  <div class="sheet small">
+    <div class="mhead">
+      <b>👨‍🏫 선생님 추가</b>
+      <span class="mhint">새 선생님은 빈 명단에서 시작합니다</span>
+      <button class="mclose" id="teacherClose">✕</button>
+    </div>
+    <div class="mbody">
+      <div class="addbox">
+        <input id="newTeacher" placeholder="선생님 이름" maxlength="20">
+        <button class="btn primary mini" id="btnAddTeacher">추가</button>
+      </div>
+      <div class="mtline">추가하면 상단 선생님 목록에 바로 생기고, 그 선생님 화면으로 전환됩니다.<br>기존 선생님의 학생·수업기록은 복사되지 않습니다.</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="renameModal">
+  <div class="sheet small">
+    <div class="mhead">
+      <b>✏️ 선생님 이름 수정</b>
+      <span class="mhint">학생 명단과 지난 수업 기록도 새 이름으로 그대로 이어집니다</span>
+      <button class="mclose" id="renameClose">✕</button>
+    </div>
+    <div class="mbody">
+      <div class="addbox">
+        <input id="renameTeacher" placeholder="새 선생님 이름" maxlength="20">
+        <button class="btn primary mini" id="btnRenameTeacher">저장</button>
+      </div>
+      <div class="mtline" id="renameHint"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="examModal">
+  <div class="sheet wide">
+    <div class="mhead">
+      <b id="examModalTitle">📅 학사일정 추가</b>
+      <span class="mhint">수학시험일이 여러 개면 쉼표로 잇고, 과목·교시는 / 로 순서를 맞춥니다</span>
+      <button class="mclose" id="examClose">✕</button>
+    </div>
+    <div class="mbody">
+      <div class="efgrid">
+        <label class="efield"><span>학교</span>
+          <input id="exSchool" list="exSchoolList" placeholder="예: 영동일고" maxlength="30" autocomplete="off">
+          <datalist id="exSchoolList"></datalist>
+        </label>
+        <label class="efield"><span>학년</span>
+          <input id="exGrade" list="exGradeList" placeholder="예: 2 / 1·2 / 전체" maxlength="10" autocomplete="off">
+          <datalist id="exGradeList"><option value="1"></option><option value="2"></option><option value="3"></option><option value="1·2"></option><option value="고3"></option><option value="전체"></option></datalist>
+        </label>
+        <label class="efield"><span>구분</span>
+          <select id="exKind">
+            <option value="정기고사">정기고사</option>
+            <option value="고3">고3 (모의고사·대입)</option>
+            <option value="방학·개학">방학·개학</option>
+            <option value="휴업·행사">휴업·행사</option>
+          </select>
+        </label>
+        <label class="efield wide"><span>일정명</span>
+          <input id="exTitle" placeholder="예: 2026 2학기 기말고사" maxlength="60">
+        </label>
+        <label class="efield"><span>시작일</span><input type="date" id="exStart"></label>
+        <label class="efield"><span>종료일</span><input type="date" id="exEnd"></label>
+        <label class="efield wide"><span>수학시험일 <i>— 여러 개는 쉼표, 시간은 08:30 처럼</i></span>
+          <input id="exMath" placeholder="예: 2026-12-10 08:30, 2026-12-15 14:10" maxlength="120">
+        </label>
+        <label class="efield wide"><span>과목·교시 <i>— / 로 순서를 맞춤</i></span>
+          <input id="exSubject" placeholder="예: 미적분Ⅰ 1교시 / 인공지능수학 4교시" maxlength="120">
+        </label>
+        <label class="efield wide"><span>비고</span>
+          <input id="exMemo" placeholder="메모 (선택)" maxlength="120">
+        </label>
+      </div>
+      <div class="erow2">
+        <button class="btn primary" id="exSave">저장</button>
+        <button class="btn ghost" id="exCancel">취소</button>
+        <span class="ehint" id="exHint"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- v40 — 이 '＋ 보강 추가' 모달은 더 이상 화면에서 열지 않습니다(보강 학생 선택 팝업으로 통일).
+     되돌릴 때를 위해 남겨 둡니다. -->
+<div class="modal hidden" id="ttModal">
+  <div class="sheet small">
+    <div class="mhead">
+      <b>＋ 보강 추가</b>
+      <span class="mhint">그 날짜·시간대에만 들어갑니다 (명단은 그대로)</span>
+      <button class="mclose" id="ttClose">✕</button>
+    </div>
+    <div class="mbody">
+      <div class="efgrid">
+        <label class="efield"><span>선생님</span><select id="ttTeacherSel"></select></label>
+        <label class="efield"><span>날짜</span><input type="date" id="ttDate"></label>
+        <label class="efield wide"><span>학생 이름</span>
+          <input id="ttName" list="allStudents" placeholder="예: 이민교" maxlength="20" autocomplete="off">
+        </label>
+        <label class="efield wide"><span>시간대 <i>— 그 날짜 요일 기준 (토요일은 10시·12시)</i></span>
+          <div class="daypick" id="ttSlotChips"></div>
+        </label>
+      </div>
+      <div class="erow2">
+        <button class="btn primary" id="ttAdd">추가</button>
+        <button class="btn ghost" id="ttCancel">취소</button>
+        <span class="ehint" id="ttHint"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───── 🕒 v36/v40 보강 학생 선택 팝업 (PC·모바일 공용) ─────
+     '＋ 보강 추가'(시간표)·'＋ 오늘만 학생 추가(보강)'(오늘의 수업 입력)을 누르면 뜹니다.
+     모바일(≤768px)은 아래에서 올라오는 바텀시트, PC(≥769px)는 화면 가운데 모달 카드(v40). -->
+<div class="modal hidden" id="mobPick">
+  <div class="sheet mpick">
+    <div class="mhead">
+      <b id="mpTitle">보강 학생 선택</b>
+      <button class="mclose" id="mpClose" title="닫기">✕</button>
+    </div>
+    <div class="mpmeta" id="mpMeta">
+      <label class="efield"><span>선생님</span><select id="mpTeacher"></select></label>
+      <label class="efield"><span>날짜</span><input type="date" id="mpDate"></label>
+    </div>
+    <div class="mpslot" id="mpSlots"></div>
+    <div class="mpsearch">
+      <input id="mpQ" placeholder="이름·초성 검색 (예: 이민교, ㅇㅁㄱ)" autocomplete="off" maxlength="20">
+      <button type="button" class="mpqclear hidden" id="mpQClear" title="검색 지우기">✕</button>
+    </div>
+    <div class="mbody" id="mpBody"></div>
+    <div class="mfoot" id="mpFoot">이름을 누르면 그 날짜·시간대 보강으로 바로 들어갑니다. 명단은 그대로입니다.</div>
+  </div>
+</div>
+
+<!-- ───── v71 · 📋 보강 관리 — 이번 달 결석(보강 미정) | 잡혀 있는 보강 일정을 나란히 ───── -->
+<div class="modal hidden" id="gbModal">
+  <div class="sheet gb">
+    <div class="mhead">
+      <b>📋 보강 관리</b>
+      <span class="mhint">왼쪽은 보강이 아직 없는 결석 학생, 오른쪽은 잡혀 있는 보강 일정입니다 — 그 자리에서 예약·취소합니다</span>
+      <button class="mclose" id="gbClose" title="닫기">✕</button>
+    </div>
+    <div class="mbody gbbody" id="gbBody"></div>
+    <div class="mfoot" id="gbFoot"></div>
+  </div>
+</div>
+
+<!-- ───── 📊 개념노트 진도표 (v41, v42, v43, v44, v45, v46, v64) ─────
+     진입: 🔍 학생별 진도 조회 상단 「📊 개념노트 진도표」 · 📋 오늘의 수업 입력 「오늘 진도 입력」 칸 위 「개념노트」 (v43).
+     단원을 누를 때마다 예정(□) ↔ 완료(■) 로 바뀌고(v64 — 「진행 중」 단계 없앰 · 한 번 누르면 바로 완료), 화면은 즉시 반영됩니다 (v44 — 서버 통신 없음).
+     바뀐 단원은 모달을 닫을 때(✕·배경 클릭·Esc) apiNoteProgressBatch 한 번으로 저장합니다 (v44).
+     「오늘의 수업 입력」에서 열었을 때는 그 학생의 「오늘 진도 입력」 칸에 「[개념노트] 과목 중단원」이 함께 적힙니다 (v42, v43).
+     📩 학부모 문자는 이미 기록된 진도로 「• 개념노트 : …」 줄을 자동으로 넣고,
+     카드의 「🔗 진도표 링크」 칩을 켜면 학부모가 여는 전용 주소(「• 상세 진도표 : …」)가 한 줄 들어갑니다 (v45).
+     진도표 그림은 이 모달의 「🖼️ 이미지 저장(PNG)」에서만 만듭니다(문자 카드의 이미지 버튼은 v45에서 없앱니다 — 파일이 쌓이지 않게).
+     v46 — 위 스위치 두 개: 「📋 오늘 진도에 적기」(ON 이면 오늘 진도 칸에도, OFF 면 진도표만),
+     「⚡ 여기까지 일괄 완료」(켜고 단원(k)을 누르면 1~k단원을 한 번에 완료 · 오늘 진도 칸에는 적지 않고 한 번 쓰면 스스로 OFF). -->
+<div class="modal hidden" id="noteModal">
+  <div class="sheet note">
+    <div class="mhead notehead">
+      <b>📊 개념노트 진도표</b>
+      <span class="who" id="noteWho"></span>
+      <button class="mclose" id="noteClose" title="닫기">✕</button>
+    </div>
+    <div class="notebar">
+      <div class="nsubj" id="noteSubj"></div>
+      <span class="nrate" id="noteRate"></span>
+    </div>
+    <div class="nopt" id="noteOpt">
+      <button type="button" class="ntog on" id="noteTodayTog" aria-pressed="true"
+        title="켜면 단원을 누를 때 「오늘 진도 입력」 칸에도 «[개념노트] 과목 중단원» 을 함께 적습니다. 끄면 진도표만 바꿉니다">📋 오늘 진도에 적기<span class="sw"><i></i></span></button>
+      <button type="button" class="ntog amber" id="noteBulkTog" aria-pressed="false"
+        title="켜고 단원을 누르면 1번부터 그 단원까지 한꺼번에 「완료」로 채웁니다 (오늘 진도 칸에는 적지 않습니다)">⚡ 여기까지 일괄 완료<span class="sw"><i></i></span></button>
+      <span class="noptmsg" id="noteOptMsg"></span>
+    </div>
+    <div class="nprog"><div class="bar"><i id="noteBar"></i></div></div>
+    <div class="nwrap">
+      <div class="mbody nbody" id="noteBody"></div>
+      <div class="nprev">
+        <div class="nprevhead">학부모 문자용 이미지 미리보기</div>
+        <canvas id="noteCanvas" width="1520" height="1000"></canvas>
+        <div class="nprevbtns"><button type="button" class="btn ghost mini" id="noteImgCopy">🖼️ 이미지 복사</button></div>
+      </div>
+    </div>
+    <div class="nfoot">
+      <span class="nhint" id="noteHint"></span>
+      <span class="nsave" id="noteSave"></span>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost mini hidden" id="noteAuto">누적기록으로 자동 채우기</button>
+      <button type="button" class="btn ghost mini" id="noteTextBtn">📋 텍스트 표 복사</button>
+      <button type="button" class="btn primary mini" id="noteImgBtn">🖼️ 이미지 저장(PNG)</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="dndLine"></div>
+
+<!-- 홈 화면에 추가 안내 (모바일 브라우저에서 한 번만) -->
 <div id="tip" role="dialog" aria-labelledby="tip-title">
   <h2 id="tip-title">홈 화면에 추가하면 앱처럼 쓸 수 있어요</h2>
   <ol id="tip-steps"></ol>
@@ -127,129 +552,18 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script>
-(function () {
-  var APP_URL = "https://script.google.com/macros/s/AKfycbx7dLvOeYrwxLIjvsrAe-5Ow1-kMTfNtOb-Z0R6ZRcXO-gnjP28dOit0bxIKiVIefWyGg/exec";
-
-  /* v45 — 학부모 전용 진도표 링크(?p=토큰)
-   * 학부모 문자에 넣는 주소는 https://sinbilegal-beep.github.io/mj-progress/?p=토큰 입니다.
-   * 이 페이지는 주소의 ?p= 값을 **앱(Apps Script) iframe 주소로 그대로 넘겨**,
-   * 학부모가 0529 비밀번호 없이 자기 자녀 진도표만 보게 합니다(앱이 토큰을 검사합니다).
-   * ✓ 구글 경고 배너는 iframe 안에서 열릴 때 나오지 않습니다. */
-  var P = '';
-  try { P = (new URLSearchParams(location.search)).get('p') || ''; } catch (e) { P = ''; }
-  var PARENT = !!P;
-  var APP_SRC = APP_URL + (P ? '?p=' + encodeURIComponent(P) : '');
-
-  var frame = document.getElementById('app');
-  var splash = document.getElementById('splash');
-  var fallback = document.getElementById('fallback');
-  var loaded = false;
-
-  if (PARENT) {
-    // 학부모 화면 — 앱 설치 안내·서비스 워커(토큰 주소 캐시) 없이 진도표만 띄웁니다.
-    document.title = '개념노트 진도표 · 엠앤제이수학학원';
-    try {
-      var noidx = document.createElement('meta');
-      noidx.name = 'robots'; noidx.content = 'noindex,nofollow';
-      document.head.appendChild(noidx);
-    } catch (e) {}
-    var tipEl = document.getElementById('tip');
-    if (tipEl && tipEl.parentNode) tipEl.parentNode.removeChild(tipEl);
-    var nm = splash.querySelector('.name'), sb = splash.querySelector('.sub'), tx = splash.querySelector('p:not(.name):not(.sub)');
-    if (nm) nm.textContent = '개념노트 진도표';
-    if (sb) sb.textContent = '엠앤제이수학학원';
-    if (tx) tx.innerHTML = '진도표를 불러오는 중입니다…<br>잠시만 기다려 주세요.';
-  }
-  frame.src = APP_SRC;
-  if (fallback && fallback.querySelector('a')) fallback.querySelector('a').href = APP_SRC;
-
-  function hideSplash() {
-    if (loaded) return;
-    loaded = true;
-    splash.classList.add('hide');
-    setTimeout(function () { splash.style.display = 'none'; }, 320);
-  }
-
-  /* v32 — 앱이 '화면 준비됨'을 알려 오면 그때 스플래시를 걷습니다.
-   * (iframe load 만으로 걷으면 앱 안에서 '불러오는 중…'이 보입니다)
-   * 알림이 없으면 load 뒤 1.6초, 그래도 없으면 20초에 걷습니다. */
-  var frameLoaded = false;
-  frame.addEventListener('load', function () {
-    frameLoaded = true;
-    setTimeout(hideSplash, 1600);
-  });
-  window.addEventListener('message', function (e) {
-    var d = e && e.data;
-    if (d && d.mj === 'ready') hideSplash();
-  });
-  setTimeout(function () { if (!loaded) fallback.style.display = 'block'; }, 12000);
-  setTimeout(hideSplash, 20000);
-
-  /* ---------- 서비스 워커 ----------
-     v45 — 학부모 링크(?p=)로 열었을 때는 등록하지 않습니다(토큰이 든 주소를 캐시에 남기지 않게). */
-  if (!PARENT && 'serviceWorker' in navigator) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
-    });
-  }
-
-  /* ---------- 홈 화면 추가 안내 ---------- */
-  var standalone = window.matchMedia('(display-mode: standalone)').matches ||
-                   window.matchMedia('(display-mode: fullscreen)').matches ||
-                   window.navigator.standalone === true;
-  var ua = navigator.userAgent || '';
-  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var isAndroid = /Android/.test(ua);
-  var isMobile = isIOS || isAndroid || /Mobile/.test(ua);
-  var TIP_KEY = 'mj_install_tip_v1';
-  var deferredPrompt = null;
-
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault();
-    deferredPrompt = e;
-    var btn = document.getElementById('tip-install');
-    if (btn) btn.style.display = 'block';
-    // 모바일에서만 자동으로 띄운다 (PC는 주소창의 설치 아이콘으로도 설치할 수 있다)
-    if (isMobile && !localStorage.getItem(TIP_KEY) && !standalone) showTip();
-  });
-
-  function showTip() {
-    var tip = document.getElementById('tip');
-    var steps = document.getElementById('tip-steps');
-    if (!tip || !steps) return;
-    if (isIOS) {
-      steps.innerHTML = '<li>Safari 하단의 <b>공유</b> 버튼을 누릅니다.</li>' +
-                        '<li><b>홈 화면에 추가</b>를 선택합니다.</li>' +
-                        '<li>오른쪽 위 <b>추가</b>를 누르면 끝!</li>';
-    } else if (isAndroid) {
-      steps.innerHTML = '<li>Chrome 오른쪽 위 <b>⋮</b> 메뉴를 엽니다.</li>' +
-                        '<li><b>홈 화면에 추가</b>(또는 <b>앱 설치</b>)를 선택합니다.</li>' +
-                        '<li><b>추가</b>를 누르면 바탕화면에 아이콘이 생깁니다.</li>';
-    } else {
-      steps.innerHTML = '<li>브라우저 주소창 오른쪽의 <b>설치</b> 아이콘 또는 <b>⋮</b> 메뉴를 엽니다.</li>' +
-                        '<li><b>앱 설치</b>를 선택하면 바탕화면에 아이콘이 생깁니다.</li>';
-    }
-    tip.classList.add('show');
-  }
-
-  function closeTip() {
-    document.getElementById('tip').classList.remove('show');
-    try { localStorage.setItem(TIP_KEY, '1'); } catch (e) {}
-  }
-
-  document.getElementById('tip-close').addEventListener('click', closeTip);
-  document.getElementById('tip-install').addEventListener('click', function () {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    deferredPrompt.userChoice.then(function () { deferredPrompt = null; closeTip(); });
-  });
-
-  // 첫 방문(모바일 브라우저)에서만 안내를 띄운다
-  if (!standalone && isMobile && !localStorage.getItem(TIP_KEY)) {
-    setTimeout(showTip, 2500);
-  }
-})();
-</script>
+<script src="js/00-api.js"></script>
+<script src="js/10-core.js"></script>
+<script src="js/20-cache.js"></script>
+<script src="js/30-queue.js"></script>
+<script src="js/40-exams.js"></script>
+<script src="js/45-common.js"></script>
+<script src="js/50-input.js"></script>
+<script src="js/55-roster.js"></script>
+<script src="js/60-lookup.js"></script>
+<script src="js/70-note.js"></script>
+<script src="js/80-todo.js"></script>
+<script src="js/90-events.js"></script>
+<script src="js/99-boot.js"></script>
 </body>
 </html>

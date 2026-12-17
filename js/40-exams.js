@@ -1,0 +1,1305 @@
+/* 40-exams.js
+ * 📅 학사일정 탭 · ＋ 보강 추가 모달
+ */
+/* ───── 📅 학사일정 탭 ───── */
+function paintExamF(){
+  var wrap = $('#examF');
+  if (!wrap) return;
+  var all = S.exams || [];
+  var html = '<button class="mfchip' + (S.examF === '전체' ? ' on' : '') + '" data-ef="전체">전체<span class="n">' + all.length + '</span></button>';
+  EXAM_KINDS.forEach(function(k){
+    var n = all.filter(function(r){ return r.kind === k; }).length;
+    html += '<button class="mfchip' + (S.examF === k ? ' on' : '') + '" data-ef="' + k + '">' + k + '<span class="n">' + n + '</span></button>';
+  });
+  wrap.innerHTML = html;
+}
+function examRowSort(a, b){
+  var ka = (a.kind === '정기고사') ? 0 : 1, kb = (b.kind === '정기고사') ? 0 : 1;
+  if (ka !== kb) return ka - kb;
+  var as = a.start || '9999-12-31', bs = b.start || '9999-12-31';   // v48 — 날짜 없는 안내 줄(※)은 맨 뒤로
+  if (as !== bs) return as < bs ? -1 : 1;
+  return String(a.grade) < String(b.grade) ? -1 : 1;
+}
+/** 그 학교·학년 재원생 — 지금 선생님 반을 먼저, 그다음 다른 선생님 반 (학생DB 학교·학년 기준) */
+function examStudents(school, grade){
+  var res = [], seen = {};
+  var ts = Object.keys(S.schools || {});
+  ts.sort(function(a, b){ return (a === S.t ? -1 : 0) - (b === S.t ? -1 : 0); });
+  ts.forEach(function(t){
+    var m = (S.schools || {})[t] || {};
+    var names = (t === S.t && (S.students || []).length) ? S.students.slice() : Object.keys(m);
+    names.forEach(function(n){
+      var inf = m[n];
+      if (!inf || inf.school !== school) return;
+      if (grade !== undefined && !gradeMatch(grade, inf.grade)) return;
+      var k = n + '|' + t;
+      if (seen[k]) return;
+      seen[k] = 1;
+      res.push({ name: n, teacher: t, grade: inf.grade || '' });   // v61 — 학년별 인원을 세려고 학년도 함께 넘깁니다
+    });
+  });
+  return res;
+}
+/** v61 — 재원생 목록 → 학년별 인원 (학년 번호 오름차순) + 학년 미지정 인원
+ *  · 학생DB 학년(K열)은 '고1'·'중2'처럼 오지만, 학교 줄마다 학교급이 하나라 화면에는 '1학년'으로 적습니다.
+ *  · 같은 학교에 중·고가 섞여 같은 번호가 겹칠 때만 앞 글자를 붙입니다('중3·고3학년'). */
+function examGradeStat(kids){
+  var map = {}, order = [], unknown = 0;
+  (kids || []).forEach(function(k){
+    var g = String(k.grade == null ? '' : k.grade).trim();
+    var n = gradeNum(g);
+    if (!n){ unknown++; return; }                       // 학년이 비어 있는 학생
+    var key = String(n);
+    if (!map[key]){ map[key] = { n: n, count: 0, raw: {} }; order.push(key); }
+    map[key].count++;
+    map[key].raw[g.replace(/학년$/, '').replace(/\s+/g, '') || key] = 1;
+  });
+  order.sort(function(a, b){ return (+a) - (+b); });
+  var parts = order.map(function(key){
+    var x = map[key], raw = Object.keys(x.raw);
+    var label = x.n + '학년';
+    if (raw.length > 1){
+      var pre = raw.filter(function(r){ return /[^\d]/.test(r); });
+      if (pre.length > 1) label = pre.join('·') + '학년';
+    }
+    return { n: x.n, label: label, count: x.count };
+  });
+  return { total: (kids || []).length, parts: parts, unknown: unknown };
+}
+/** v61 — 학년별 인원 한 줄 ('1학년 2명 · 2학년 4명 · 학년 미지정 1명') */
+function examGradeLine(gs){
+  var out = gs.parts.map(function(p){ return p.label + ' ' + p.count + '명'; });
+  if (gs.unknown) out.push('학년 미지정 ' + gs.unknown + '명');
+  return out.join(' · ');
+}
+/** v61 — 학교 줄의 학생 수 칸: 한 학년뿐이면 '2학년 6명', 여러 학년이면 '6명' + 학년별 줄 */
+function examStuCountHtml(m){
+  var kids = m.students || [];
+  if (!kids.length) return '<span class="sNum">' +
+    (m.b.mok.length ? '고3 일정 ' + exMokDated(m.b.mok) + '건' : '재원생 없음') + '</span>';
+  var gs = examGradeStat(kids);
+  if (gs.parts.length === 1 && !gs.unknown)
+    return '<span class="sNum">' + esc(gs.parts[0].label) + ' ' + gs.total + '명</span>';
+  return '<span class="sNum">' + gs.total + '명</span>';
+}
+/** v61 — 학년별 인원은 따로 한 줄(.sGrd). 학교 이름·총원·상태 배지가 먼저 앉고 그 아래로 갑니다. */
+function examGrdHtml(m){
+  var kids = m.students || [];
+  if (!kids.length) return '';
+  var gs = examGradeStat(kids);
+  if (gs.parts.length === 1 && !gs.unknown) return '';
+  return '<span class="sGrd">' + esc(examGradeLine(gs)) + '</span>';
+}
+/** 일정 하나 → 비교 표에서 어느 열로 가는가 (v25 · v48 모의고사 열) */
+function examBucketOf(r){
+  var t = String((r && r.title) || '');
+  var k = (r && r.kind) || '정기고사';
+  if (k === '정기고사') return 'exam';
+  if (k === '고3') return 'mok';    // v54 — 고3(학평·모평·수능·사설 + 수시·정시 입시) 전용 열
+  if (t.indexOf('방학') >= 0) return 'vac';
+  return 'etc';                       // 개학식 · 종업식 · 졸업식 · 재량휴업 등
+}
+/** 'YYYY-MM-DD' → '12.11(금)' */
+function mdWd(iso){
+  var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return mdDot(iso);
+  var wd = ['일', '월', '화', '수', '목', '금', '토'][new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()];
+  return mdDot(iso) + '(' + wd + ')';
+}
+/** 일정 기간 → '12.10~12.16' */
+function exSpanText(r){
+  var a = mdDot((r && r.start) || '');
+  return a + (r.end && r.end !== r.start ? '~' + mdDot(r.end) : '');
+}
+/** 일정명 → 짧은 이름 (종업식 → 종업, 종업식·졸업식 → 졸업·종업) */
+function exShortTitle(title){
+  var t = String(title || ''), out = [];
+  if (t.indexOf('졸업') >= 0) out.push('졸업');
+  if (t.indexOf('종업') >= 0) out.push('종업');
+  if (t.indexOf('개학') >= 0) out.push('개학');
+  if (t.indexOf('재량휴업') >= 0) out.push('재량휴업');
+  if (out.length) return out.join('·');
+  if (t.indexOf('방학') >= 0) return '방학';
+  return t;
+}
+/** 열 제목 — 실제 일정명에 맞춰 (2학기 기말 / 겨울방학) */
+function examColLabels(){
+  var ex = [], vac = [];
+  (S.exams || []).forEach(function(r){
+    var b = examBucketOf(r), t = String(r.title || '');
+    if (b === 'exam') ex.push(t);
+    if (b === 'vac') vac.push(t);
+  });
+  var exAll = ex.length && ex.every(function(t){ return t.indexOf('기말') >= 0; });
+  var vacAll = vac.length && vac.every(function(t){ return t.indexOf('겨울방학') >= 0; });
+  return {
+    exam: exAll ? '2학기 기말' : '정기고사',
+    math: '수학 시험일',
+    mok: '고3',                        // v54 — 고3(학평·모평·수능·사설 + 수시·정시 입시)
+    vac: vacAll ? '겨울방학' : '방학',
+    etc: '개학·종업·휴업'
+  };
+}
+/** 그 구분을 고를 때 이 열을 밝게 볼지 */
+function examColOn(key, f){
+  if (!f || f === '전체') return true;
+  if (key === 'mok') return f === '고3';   // v54
+  if (key === 'exam' || key === 'math') return f === '정기고사';
+  if (key === 'vac') return f === '방학·개학';
+  return f === '휴업·행사' || f === '방학·개학';
+}
+/** 학년별 기간 줄 — 기간이 같으면 학년만 옆에 붙입니다 */
+function exGradeSpans(list){
+  var out = [], seen = {};
+  list.forEach(function(r){
+    var g = gradeTagOf(r.grade), k = g + '§' + r.start + '§' + (r.end || r.start);
+    if (seen[k]) return;
+    seen[k] = 1;
+    out.push({ grade: g, span: exSpanText(r) });
+  });
+  return out;
+}
+function exCellExam(list){
+  if (!list.length) return '<span class="none">—</span>';
+  var gs = exGradeSpans(list);
+  var same = gs.length > 1 && gs.every(function(g){ return g.span === gs[0].span; });
+  if (same){
+    var grades = gs.map(function(g){ return g.grade; }).filter(function(x){ return x; });
+    grades = grades.map(function(x){ return x.replace(/학년$/, ''); }).join('·');
+    return '<span class="ln"><b class="dt">' + esc(gs[0].span) + '</b>' +
+      (grades ? '<span class="dp"> ' + esc(grades) + '학년</span>' : '') + '</span>';
+  }
+  return gs.map(function(g){
+    return '<span class="ln">' + (g.grade ? '<span class="gl">' + esc(g.grade) + '</span>' : '') +
+      '<b class="dt">' + esc(g.span) + '</b></span>';
+  }).join('');
+}
+function exCellMath(list){
+  var lines = [];
+  list.forEach(function(r){
+    var g = gradeTagOf(r.grade), items = parseMathItems(r);
+    if (!items.length){ lines.push({ grade: g, html: '<span class="none">시험일 미게시</span>' }); return; }
+    items.forEach(function(it, i){
+      lines.push({
+        grade: i === 0 ? g : '',
+        html: '<b class="dt">' + esc(mdWd(it.date)) + '</b>' +
+          (it.subject ? '<span class="dp"> ' + esc(it.subject) + '</span>' : '') +
+          (it.time ? '<span class="dp"> ' + esc(it.time) + '</span>' : '')
+      });
+    });
+  });
+  if (!lines.length) return '<span class="none">—</span>';
+  return lines.map(function(x){
+    return '<span class="ln">' + (x.grade ? '<span class="gl">' + esc(x.grade) + '</span>' : '') + x.html + '</span>';
+  }).join('');
+}
+function exCellVac(list){
+  if (!list.length) return '<span class="none">—</span>';
+  return list.map(function(r){
+    var rest = String(r.title || '').replace(/겨울방학|봄방학|여름방학|학년말방학/, '').trim();
+    return '<span class="ln"><b class="dt">' + esc(exSpanText(r)) + '</b>' +
+      (rest ? '<span class="dp"> ' + esc(rest) + '</span>' : '') + '</span>';
+  }).join('');
+}
+function exCellEtc(list){
+  if (!list.length) return '<span class="none">—</span>';
+  return '<span class="ln wrap">' + list.map(function(r){
+    var g = gradeTagOf(r.grade), sp = exSpanText(r);
+    var date = r.start && r.end && r.end !== r.start ? sp : mdDot(r.start || '');
+    return '<span class="it">' + (g ? '<span class="gl">' + esc(g.replace(/학년$/, '')) + '</span>' : '') +
+      '<em>' + esc(exShortTitle(r.title)) + '</em><b class="dt">' + esc(date) + '</b></span>';
+  }).join('<span class="sepdot">·</span>') + '</span>';
+}
+/** v54 — 고3 일정 한 건의 성격. 제목 꼬리표([교육청]·[평가원]·[수능]·[대입]·[대성 더프]·[종로])로 세 층을 나눕니다.
+ *   t1 = 평가원·교육청·수능(공식) / t2 = 대입 입시(수시·정시·추가모집) / t3 = 사설 모의고사 */
+function mokItemOf(r){
+  var title = String((r && r.title) || '');
+  var m = title.match(/^\s*\[([^\]]+)\]\s*(.*)$/);
+  var tag = m ? String(m[1]).trim() : '';
+  var body = m ? String(m[2]).trim() : title.trim();
+  var tier = /^(교육청|평가원|수능)$/.test(tag) ? 't1' : (tag === '대입' ? 't2' : 't3');
+  return { tag: tag, body: body, tier: tier, name: mokNameOf(tag, body) };
+}
+/** 일정명 → 칸에 넣을 짧은 이름 (3월 학평 · 6월 모평 · 2028 수능 · 수시 원서접수 · 더프) */
+function mokNameOf(tag, body){
+  var s = String(body || '').replace(/\s+/g, ' ').trim();
+  if (tag === '교육청' || tag === '평가원'){
+    return s.replace(/전국연합학력평가/g, '학평').replace(/모의평가/g, '모평').trim() || tag;
+  }
+  if (tag === '수능'){
+    if (s.indexOf('성적') >= 0) return '성적통지';
+    var y = (s.match(/(\d{4})/) || [])[1];
+    return (y ? y + ' ' : '') + '수능';
+  }
+  if (tag === '대입'){
+    return s.replace(/합격자\s*/g, '').replace(/전형기간/g, '전형').replace(/미등록\s*/g, '').replace(/\s+/g, ' ').trim() || tag;
+  }
+  if (tag) return tag.replace(/^대성\s*/, '');   // 대성 더프 → 더프 · 종로 → 종로
+  return s;
+}
+/** 일정 기간 → 칸에 넣을 짧은 날짜 (03.24 / 09.20~23 / 01.31~02.07) */
+function mokDateText(r){
+  var a = String((r && r.start) || ''), b = String((r && r.end) || '');
+  if (!a) return '';
+  if (!b || b === a) return mdDot(a);
+  if (a.slice(0, 7) === b.slice(0, 7)) return mdDot(a) + '~' + b.slice(8);
+  return mdDot(a) + '~' + mdDot(b);
+}
+/** v54 — 고3 칸: 달마다 한 줄로 묶고(1~12월, 다음 해 1~2월은 연도를 붙임) 날짜 옆에 일정 이름을 붙입니다.
+ *  유형별 배지(t1 공식 · t2 대입 · t3 사설)로 위계를 주고, 날짜 없는 안내 줄(※)은 상세에서 봅니다. */
+function exCellMok(list){
+  if (!list.length) return '<span class="none">—</span>';
+  var byM = {}, order = [], notes = 0, tips = [];
+  list.forEach(function(r){
+    var a = String((r && r.start) || '');
+    var title = String((r && r.title) || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a)){ notes++; tips.push(title); return; }   // 날짜 없는 안내 줄(※)은 상세에서
+    var k = a.slice(0, 7);
+    if (!byM[k]) { byM[k] = []; order.push(k); }
+    byM[k].push(r);
+    tips.push(mokDateText(r) + ' ' + title + (r.memo ? ' — ' + r.memo : ''));
+  });
+  order.sort();
+  var y0 = order.length ? order[0].slice(0, 4) : '';
+  var html = order.map(function(k){
+    var y = k.slice(0, 4), mo = +k.slice(5, 7);
+    var arr = byM[k].slice().sort(function(a, b){
+      var as = String(a.start), bs = String(b.start);
+      return as < bs ? -1 : (as > bs ? 1 : 0);
+    });
+    var wide = (y !== y0);
+    var items = arr.map(function(r){
+      var it = mokItemOf(r);
+      return '<span class="mi ' + it.tier + '"><b>' + esc(mokDateText(r)) + '</b><i>' + esc(it.name) + '</i></span>';
+    }).join('');
+    return '<span class="mm' + (wide ? ' wide' : '') + '"><em class="mo">' + (wide ? '<i class="yr">' + y + '</i>' : '') + mo + '월</em>' +
+      '<span class="mis">' + items + '</span></span>';
+  }).join('');
+  if (notes) html += '<span class="mnote">※ 안내 ' + notes + '건 · 펼쳐 보기</span>';
+  return '<span title="' + esc(tips.join(' / ')) + '">' + html + '</span>';
+}
+/** 학교별 비교 표 모델 — 학교마다 열별 일정 + 재원생 + 가장 급한 상태 */
+function examSchoolModel(date){
+  var byS = {}, order = [];
+  (S.exams || []).forEach(function(r){
+    var s = r.school || '(학교 미지정)';
+    if (!byS[s]) { byS[s] = []; order.push(s); }
+    byS[s].push(r);
+  });
+  return order.map(function(school){
+    var list = byS[school].slice().sort(examRowSort);
+    var b = { exam: [], math: [], mok: [], vac: [], etc: [] }, hasKind = {};
+    list.forEach(function(r){
+      var k = examBucketOf(r);
+      b[k].push(r);
+      if (k === 'exam') b.math.push(r);          // 수학 시험일은 정기고사 줄에서 뽑습니다
+      var kd = r.kind || '정기고사';
+      hasKind[kd] = (hasKind[kd] || 0) + 1;
+    });
+    var prio = 99, best = null;
+    list.forEach(function(r){
+      var t = examTagOf(examStateOf(r, date));
+      if (t && t.prio < prio){ prio = t.prio; best = t; }
+    });
+    return { school: school, list: list, students: examStudents(school),
+      level: schoolLevel(school, list),
+      book: bookOf(school),                       // v29 — 📚 수학교과서·부교재
+      best: best, prio: prio, b: b, hasKind: hasKind };
+  });
+}
+/** v54 — 고3 줄에서 **날짜가 있는 일정 수** (날짜 없는 안내 줄 ※ 은 빼고 셈) */
+function exMokDated(list){
+  var n = 0;
+  (list || []).forEach(function(r){ if (/^\d{4}-\d{2}-\d{2}$/.test(String((r && r.start) || ''))) n++; });
+  return n;
+}
+/** 표 한 줄(요약) + 펼쳤을 때의 상세 */
+function examRowHtml(m, date, f){
+  var on = !!S.examOpen[m.school];
+  function cellCls(key){
+    return 'cell c' + key.charAt(0).toUpperCase() + key.slice(1) +
+      (examColOn(key, f) ? '' : ' dimc') +
+      (m.b[key].length ? '' : ' empty');
+  }
+  var dimRow = (f && f !== '전체' && !m.hasKind[f]) ? ' dim' : '';
+  var bk = m.book || { book: '', sub: '' };
+  function bookCell(field, label, mlbl, val){
+    return '<div class="cell cBook' + (val ? '' : ' bnone') + '" data-eact="book" data-field="' + field + '"' +
+      ' data-school="' + esc(m.school) + '" data-label="' + esc(label) + '" data-mlabel="' + esc(mlbl) + '"' +
+      ' role="button" tabindex="0" title="' + esc((val || (label + ' 없음')) + ' — 클릭해서 수정') + '">' +
+      (val ? '<span class="bk">' + esc(val) + '</span>' : '<span class="none">—</span>') +
+      '<i class="pen">✏︎</i></div>';
+  }
+  return '<div class="exRow' + (on ? ' open' : '') + dimRow + '" data-school="' + esc(m.school) + '">' +
+    '<div class="exSum" data-eact="toggle" role="button" tabindex="0" aria-expanded="' + (on ? 'true' : 'false') + '">' +
+      '<div class="cSch"><span class="sWho"><b>' + esc(m.school) + '</b>' +
+        examStuCountHtml(m) + '</span>' +                     // v61 — 이름과 총원은 한 줄에 붙여 둡니다
+        (m.best ? '<span class="st ' + m.best.cls + '">' + esc(m.best.text) + '</span>' : '') +
+        examGrdHtml(m) +                                     // v61 — 학년별 인원은 그 아래 한 줄
+      '</div>' +
+      bookCell('book', '수학교과서', '교과서', bk.book) +
+      bookCell('sub', '부교재', '부교재', bk.sub) +
+      '<div class="' + cellCls('exam') + '" data-label="' + esc(examColLabels().exam) + '" data-mlabel="기말">' + exCellExam(m.b.exam) + '</div>' +
+      '<div class="' + cellCls('math') + '" data-label="수학 시험일" data-mlabel="수학일">' + exCellMath(m.b.math) + '</div>' +
+      '<div class="' + cellCls('mok') + '" data-label="고3" data-mlabel="고3">' + exCellMok(m.b.mok) + '</div>' +
+      '<div class="' + cellCls('vac') + '" data-label="' + esc(examColLabels().vac) + '" data-mlabel="방학">' + exCellVac(m.b.vac) + '</div>' +
+      '<div class="' + cellCls('etc') + '" data-label="개학·종업·휴업" data-mlabel="개학·종업">' + exCellEtc(m.b.etc) + '</div>' +
+      '<div class="cMore"><span class="mlbl">상세</span><i class="ar">▾</i></div>' +
+    '</div>' +
+    examDetHtml(m, date) +
+  '</div>';
+}
+function examDetHtml(m, date){
+  var rows = m.list.map(function(r){
+    var st = examStateOf(r, date), tag = examTagOf(st);
+    var math = st.math.map(function(it){
+      return mdWd(it.date) + (it.time ? ' ' + it.time : '') + (it.subject ? ' ' + it.subject : '');
+    }).join(' / ');
+    var g = gradeTagOf(r.grade);
+    return '<div class="drow" data-row="' + r.row + '">' +
+      (g ? '<span class="dg">' + esc(g) + '</span>' : '') +
+      '<span class="dk ' + (EXAM_KIND_CLS[r.kind] || 'k1') + '">' + esc(r.kind || '정기고사') + '</span>' +
+      '<b class="dti">' + esc(r.title) + '</b>' +
+      '<span class="dsp">' + esc(exSpanText(r)) + '</span>' +
+      (tag ? '<span class="st ' + tag.cls + '">' + esc(tag.text) + '</span>' : '') +
+      (((r.kind || '정기고사') === '정기고사' && math) ? '<span class="dm">수학 ' + esc(math) + '</span>' : '') +
+      (r.memo ? '<span class="dmemo">' + esc(r.memo) + '</span>' : '') +
+      '<span class="dact">' +
+        '<button data-eact="edit" title="이 일정 수정">✏️ 수정</button>' +
+        '<button class="del" data-eact="del" title="이 일정 삭제">🗑</button>' +
+      '</span>' +
+    '</div>';
+  }).join('');
+  var kids = m.students || [];
+  var gstat = examGradeStat(kids);          // v61 — 학년별 인원 요약
+  var gline = kids.length ? examGradeLine(gstat) : '';
+  var stu = kids.length ? kids.map(function(k){
+    var gn = gradeNum(k.grade);
+    return '<button class="exstu' + (k.teacher === S.t ? '' : ' other') + '" data-eact="gostu" data-name="' + esc(k.name) +
+      '" data-teacher="' + esc(k.teacher) + '" title="' + esc(k.name + ' (' + k.teacher + ' 반' + (gn ? ' · ' + gn + '학년' : '') + ') 진도 조회로 이동') + '">' +
+      esc(k.name) + (k.teacher === S.t ? '' : '<i>' + esc(k.teacher) + '</i>') +
+      (gn ? '<i class="gr" title="' + esc(String(k.grade).trim() || gn + '학년') + '">' + gn + '학년</i>' : '') + '</button>';
+  }).join('') : '<span class="detEmpty">명단 관리에서 이 학교·학년을 넣으면 여기에 나옵니다.</span>';
+  return '<div class="exDet">' +
+    bookDetHtml(m) +
+    '<div class="detSec"><div class="detH">세부 일정 <span class="n">' + m.list.length + '</span>' +
+      '<span class="detEmpty" style="font-weight:700">일정 줄의 ✏️ 수정 · 🗑 으로 고치거나 지웁니다</span></div>' + rows + '</div>' +
+    '<div class="detSec"><div class="detH">재원생 <span class="n">' + kids.length + '명</span>' +
+      (kids.length ? '<span class="dgr">' + esc(gline) + '</span>' : '') + '</div>' +
+      '<div class="detStu">' + stu + '</div></div>' +
+  '</div>';
+}
+/** 펼친 상세의 교재 줄 (v29) */
+function bookDetHtml(m){
+  var bk = m.book || { book: '', sub: '', memo: '' };
+  if (!bk.book && !bk.sub && !bk.memo) return '';
+  return '<div class="detSec booksec"><div class="detH">📚 수학교과서 · 부교재' +
+      '<span class="detEmpty" style="font-weight:700">표의 교과서·부교재 칸을 눌러 바로 고칩니다</span></div>' +
+    '<div class="bookrow"><span class="bl">교과서</span><b>' + esc(bk.book || '—') + '</b>' +
+      '<span class="bl">부교재</span><b>' + esc(bk.sub || '—') + '</b></div>' +
+    (bk.memo ? '<div class="bmemo">' + esc(bk.memo) + '</div>' : '') +
+  '</div>';
+}
+function renderExams(){
+  var wrap = $('#examList');
+  if (!wrap) return;
+  var date = S.examDate || S.date || ymd(new Date());
+  S.examDate = date;
+  var dEl = $('#examDate');
+  if (dEl && dEl.value !== date) dEl.value = date;
+  paintTodayBtns();
+  paintExamF();
+  paintExamUnreg();       // v40 — 학사일정 미등록 학교 안내
+  var f = S.examF || '전체';
+  var empty = $('#examEmpty');
+  if (!(S.exams || []).length){
+    wrap.innerHTML = '';
+    if (empty){
+      empty.classList.remove('hidden');
+      empty.innerHTML = S.booted
+        ? '<div class="emptybox"><div class="big">등록된 학사일정이 없습니다.</div>' +
+          '<div class="sub">＋ 학사일정 추가로 학교별 기말고사·방학·개학을 넣어 두면<br>입력 화면 D-day와 학생 이름 옆 배지에 자동으로 나옵니다.</div></div>'
+        : '<div class="emptybox"><div class="big">학사일정을 불러오는 중입니다.</div>' +
+          '<div class="sub">시트에서 일정을 읽고 있습니다. 잠시 기다리거나 위의 ⟳ 동기화를 눌러 주세요.</div></div>';
+    }
+    return;
+  }
+  if (empty) empty.classList.add('hidden');
+  var labels = examColLabels();
+  var model = examSchoolModel(date);
+  model.sort(function(a, b){
+    if (f !== '전체'){
+      var ha = a.hasKind[f] ? 0 : 1, hb = b.hasKind[f] ? 0 : 1;
+      if (ha !== hb) return ha - hb;
+    }
+    if (a.prio !== b.prio) return a.prio - b.prio;
+    return a.school < b.school ? -1 : (a.school > b.school ? 1 : 0);
+  });
+  function hcls(key){
+    if (f === '전체') return '';
+    return examColOn(key, f) ? ' on' : ' off';
+  }
+  var head = '<div class="exHead">' +
+    '<div class="hd">학교</div>' +
+    '<div class="hd hbook">수학교과서</div>' +
+    '<div class="hd hbook">부교재</div>' +
+    '<div class="hd' + hcls('exam') + '">' + esc(labels.exam) + '</div>' +
+    '<div class="hd' + hcls('math') + '">' + esc(labels.math) + '</div>' +
+    '<div class="hd' + hcls('mok') + '">' + esc(labels.mok) + '</div>' +
+    '<div class="hd' + hcls('vac') + '">' + esc(labels.vac) + '</div>' +
+    '<div class="hd' + hcls('etc') + '">' + esc(labels.etc) + '</div>' +
+    '<div class="hd"></div>' +
+  '</div>';
+  // v26 — 고등학교 / 중학교 섹션으로 나눠 그립니다 (섹션 안은 시험 임박 순 그대로)
+  paintExamLv(model);
+  var lv = S.examLv || '전체';
+  var SECTIONS = [
+    { key: '고', label: '🏫 고등학교', cls: 'lv-h' },
+    { key: '중', label: '🎒 중학교', cls: 'lv-m' },
+    { key: '', label: '🏷️ 학교급 미지정', cls: 'lv-n' }
+  ];
+  var byLv = { '고': [], '중': [], '': [] };
+  model.forEach(function(m){ (byLv[m.level || ''] || (byLv[m.level || ''] = [])).push(m); });
+  var body = '', shown = 0;
+  SECTIONS.forEach(function(sec){
+    if (lv !== '전체' && sec.key !== (lv === '고등학교' ? '고' : '중')) return;
+    var arr = byLv[sec.key] || [];
+    if (!arr.length) return;
+    shown += arr.length;
+    body += '<div class="exSec ' + sec.cls + '"><b>' + sec.label + '</b>' +
+      '<span class="n">' + arr.length + '개교</span><span class="ln"></span></div>' +
+      arr.map(function(m){ return examRowHtml(m, date, f); }).join('');
+  });
+  if (!shown){
+    wrap.innerHTML = '<div class="exTbl">' + head + '<div class="exSec ' + (lv === '중학교' ? 'lv-m' : 'lv-h') + '">' +
+      '<b>' + esc(lv) + '</b><span class="n">0개교</span><span class="ln"></span></div>' +
+      '<div class="detEmpty" style="padding:16px 18px">' + esc(lv) + ' 일정이 없습니다.</div></div>';
+    return;
+  }
+  wrap.innerHTML = '<div class="exTbl">' + head + body + '</div>';
+}
+/** 📅 학사일정 학교급 필터 칩 (고등학교 7 · 중학교 4 …) — v26 */
+function paintExamLv(model){
+  var wrap = $('#examLv');
+  if (!wrap) return;
+  var lv = S.examLv || '전체';
+  var m = model || examSchoolModel(S.examDate || S.date || ymd(new Date()));
+  var h = 0, j = 0;
+  m.forEach(function(x){ if (x.level === '고') h++; else if (x.level === '중') j++; });
+  wrap.innerHTML =
+    '<button class="mfchip' + (lv === '전체' ? ' on' : '') + '" data-lv="전체">전체 학교<span class="n">' + m.length + '</span></button>' +
+    '<button class="mfchip' + (lv === '고등학교' ? ' on' : '') + '" data-lv="고등학교">🏫 고등학교<span class="n">' + h + '</span></button>' +
+    '<button class="mfchip' + (lv === '중학교' ? ' on' : '') + '" data-lv="중학교">🎒 중학교<span class="n">' + j + '</span></button>';
+}
+/** v25 — 학교 줄 접기/펼치기 (다시 그리지 않고 그 자리에서) */
+function toggleExamRow(sum){
+  var host = sum.closest('.exRow');
+  if (!host) return;
+  var sch = host.dataset.school || '';
+  var on = !host.classList.contains('open');
+  if (sch) S.examOpen[sch] = on;
+  host.classList.toggle('open', on);
+  sum.setAttribute('aria-expanded', on ? 'true' : 'false');
+}
+
+/** 학사일정 편집 모달 열기 (row 없으면 새 일정) */
+function openExamModal(row){
+  S.exRow = row ? row.row : 0;
+  var t = $('#examModalTitle');
+  if (t) t.textContent = row ? '✏️ 학사일정 수정' : '📅 학사일정 추가';
+  var schools = examSchools();
+  var dl = $('#exSchoolList');
+  if (dl) dl.innerHTML = schools.map(function(s){ return '<option value="' + esc(s) + '"></option>'; }).join('');
+  $('#exSchool').value = row ? row.school : '';
+  $('#exGrade').value = row ? (row.grade || '') : (examSchools().length ? '' : '');
+  $('#exKind').value = row ? (row.kind || '정기고사') : '정기고사';
+  $('#exTitle').value = row ? row.title : '';
+  $('#exStart').value = row ? (row.start || '') : (S.examDate || S.date || '');
+  $('#exEnd').value = row ? (row.end || '') : (S.examDate || S.date || '');
+  $('#exMath').value = row ? (row.math || '') : '';
+  $('#exSubject').value = row ? (row.subject || '') : '';
+  $('#exMemo').value = row ? (row.memo || '') : '';
+  $('#exHint').innerHTML = row
+    ? '이 일정만 바뀝니다. 지우면 입력 화면 배지에서도 바로 빠집니다.'
+    : '학생 이름 옆 배지와 입력 화면 D-day 바에 바로 반영됩니다.';
+  $('#examModal').classList.remove('hidden');
+  setTimeout(function(){ var el = $('#exSchool'); if (el) el.focus(); }, 30);
+}
+function closeExamModal(){ $('#examModal').classList.add('hidden'); }
+function saveExam(){
+  var payload = {
+    row: S.exRow || 0,
+    school: ($('#exSchool').value || '').trim(),
+    grade: ($('#exGrade').value || '').trim(),
+    kind: $('#exKind').value,
+    title: ($('#exTitle').value || '').trim(),
+    start: $('#exStart').value,
+    end: $('#exEnd').value || $('#exStart').value,
+    math: ($('#exMath').value || '').trim(),
+    subject: ($('#exSubject').value || '').trim(),
+    memo: ($('#exMemo').value || '').trim()
+  };
+  if (!payload.school){ toast('학교 이름을 넣어 주세요.'); $('#exSchool').focus(); return; }
+  if (!payload.title){ toast('일정명을 넣어 주세요.'); $('#exTitle').focus(); return; }
+  if (!payload.start && payload.kind !== '고3'){ toast('시작일을 넣어 주세요.'); $('#exStart').focus(); return; }
+  var btn = $('#exSave');
+  btn.disabled = true; btn.textContent = '저장 중…';
+  call('apiExamSave', [payload], function(res){
+    btn.disabled = false; btn.textContent = '저장';
+    if (!res || !res.ok){ toast((res && res.message) || '학사일정을 저장하지 못했습니다.', true); return; }
+    S.exams = res.exams || S.exams;
+    closeExamModal();
+    renderExams();
+    renderDday();
+    renderRows();
+    toast(payload.school + ' · ' + payload.title + (res.updated ? ' 일정을 고쳤습니다.' : ' 일정을 넣었습니다.'));
+  }, function(err){
+    btn.disabled = false; btn.textContent = '저장';
+    toast('저장 실패: ' + (err && err.message ? err.message : err), true);
+  });
+}
+function deleteExam(row, btn){
+  call('apiExamDelete', [{ row: row.row, school: row.school, grade: row.grade, title: row.title }], function(res){
+    if (!res || !res.ok){ toast((res && res.message) || '삭제하지 못했습니다.', true); return; }
+    S.exams = res.exams || S.exams.filter(function(r){ return r.row !== row.row; });
+    renderExams();
+    renderDday();
+    renderRows();
+    toast(row.school + ' · ' + row.title + ' 일정을 지웠습니다.');
+  }, function(err){
+    toast('삭제 실패: ' + (err && err.message ? err.message : err), true);
+  });
+}
+function examRowByNum(n){ var hit = null; (S.exams || []).forEach(function(r){ if (r.row === n) hit = r; }); return hit; }
+
+/* ── v29 — 📚 학교 줄의 수학교과서·부교재 칸을 그 자리에서 고칩니다 (v30 — 여러 줄) ── */
+function startBookEdit(cell){
+  if (!cell || cell.dataset.editing === '1') return;
+  var school = cell.dataset.school || '';
+  var field = cell.dataset.field === 'sub' ? 'sub' : 'book';
+  if (!school) return;
+  var label = cell.dataset.label || (field === 'sub' ? '부교재' : '수학교과서');
+  var cur = bookOf(school)[field] || '';
+  var lines = String(cur).split('\n').length;
+  cell.dataset.editing = '1';
+  cell.classList.remove('bnone');
+  cell.innerHTML = '<textarea class="bkEdit" rows="' + Math.max(2, Math.min(8, lines)) + '" maxlength="400"' +
+    ' placeholder="' + esc(label + ' 입력 — Enter 저장, Shift+Enter 줄바꿈') + '">' + esc(cur) + '</textarea>';
+  var inp = cell.querySelector('textarea');
+  if (!inp) return;
+  var done = false;
+  function fit(){
+    inp.style.height = 'auto';
+    inp.style.height = Math.min(180, Math.max(18, inp.scrollHeight + 2)) + 'px';
+  }
+  function finish(save){
+    if (done) return;
+    done = true;
+    var val = String(inp.value || '').trim();
+    if (!save || val === cur){ renderExams(); return; }
+    var payload = { school: school };
+    payload[field] = val;
+    cell.classList.add('saving');
+    call('apiBookSave', [payload], function(res){
+      if (!res || !res.ok){ toast((res && res.message) || '교과서 정보를 저장하지 못했습니다.', true); renderExams(); return; }
+      S.books = res.bySchool || S.books;
+      renderExams();
+      toast(school + ' ' + label + ' ' + (val ? '저장했습니다.' : '칸을 비웠습니다.'));
+    }, function(err){
+      toast('저장 실패: ' + (err && err.message ? err.message : err), true);
+      renderExams();
+    });
+  }
+  inp.addEventListener('keydown', function(e){
+    // Enter 저장 · Shift+Enter(또는 Alt+Enter) 줄바꿈 · Esc 취소
+    if (e.key === 'Enter' && !e.shiftKey && !e.altKey){ e.preventDefault(); finish(true); }
+    else if (e.key === 'Escape'){ e.preventDefault(); finish(false); }
+  });
+  inp.addEventListener('input', fit);
+  inp.addEventListener('blur', function(){ finish(true); });
+  setTimeout(function(){ try { inp.focus(); inp.select(); fit(); } catch(eM){} }, 20);
+}
+
+/* ───────────────────── 🕒 시간표 탭 (v26) ─────────────────────
+ * 학생DB 한 곳(S.allDays·S.slots·S.schools)에서 바로 그립니다 — 명단 관리에서 요일·시간대·
+ * 학교·학년을 바꾸거나 입력 화면 배지로 시간대를 바꾸면 이 탭도 그대로 따라옵니다.
+ *   · 세로: 1부 / 2부 / 시간 미지정 · 가로: 월~토
+ *   · 평일 1부 '5시'(17:00~20:00) · 2부 '7시'(19:00~22:00)
+ *     토요일 1부 '10시'(10:00~13:00) · 2부 '12시'(12:00~15:00)
+ *   · 보강(오늘 이후만)
+ *     ① 보강예약 시트 — '＋ 보강 추가' · '오늘만 학생 추가(보강)' 으로 넣은 보강 (새로고침 유지)
+ *     ② 누적기록에 저장된 보강 — 그 날짜 요일이 학생DB 정규 요일에 없는 학생의 기록
+ *     지난 날짜 보강은 서버(보강예약)에서도 정리되고 화면에서도 빠집니다. 누적기록은 그대로.
+ */
+var ttSlotSel = '';   // 보강 추가 모달에서 고른 시간대 (그 날짜 요일 이름표 | '')
+var CURTAB = 'input'; // 지금 보고 있는 탭 ('input' | 'tt' | 'lookup' | 'msg' | 'exam' | 'todo') — 보강 바로가기가 어느 날짜를 바꿀지 (v28)
+
+function todayYmd(){ return ymd(new Date()); }
+
+/** 이번 주(월요일 시작) 그 요일의 날짜 'YYYY-MM-DD' */
+function ttWeekDate(day){
+  var now = new Date();
+  var i = DAYS.indexOf(day);
+  var dow = now.getDay();                              // 0=일 … 6=토
+  var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((dow + 6) % 7));
+  return ymd(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
+}
+/** 시간표에 보일 선생님 목록 (선생님DB + 학생DB) */
+function ttTeacherList(){
+  var out = [];
+  (S.teachers || []).forEach(function(t){ if (t && out.indexOf(t) < 0) out.push(t); });
+  Object.keys(S.allDays || {}).forEach(function(t){ if (t && out.indexOf(t) < 0) out.push(t); });
+  return out;
+}
+/** 그 선생님·그 요일의 정규 명단 (지금 고른 선생님이 아니어도 조회) */
+function rosterOfDay(teacher, day){
+  var m = (S.allDays || {})[teacher];
+  return (m && m[day]) ? m[day] : [];
+}
+function inRosterOf(teacher, name, day){ return rosterOfDay(teacher, day).indexOf(name) >= 0; }
+/** 그 선생님 반 학생의 그 요일 시간대 — 그 요일 이름표 | '' */
+function ttSlotOf(teacher, name, day){
+  var m = (S.slots || {})[teacher];
+  var o = m ? m[name] : null;
+  return (o && o[day]) ? slotForDay(o[day], day) : '';
+}
+function ttOrderRank(teacher){
+  var rank = {};
+  ((S.orders || {})[teacher] || []).forEach(function(n, i){ rank[n] = i; });
+  return rank;
+}
+/** ❄️ 그 선생님·그 요일의 특강 학생 (반 순서 · 휴원생 제외) — v55 */
+function ttSpecialOf(teacher, day){
+  if (!spMode() || !day) return [];
+  var m = (S.special || {})[teacher] || {};
+  var order = ttOrderRank(teacher);
+  var out = Object.keys(m).filter(function(n){
+    var sp = m[n];
+    if (!sp || !sp.on) return false;
+    if ((sp.days || []).indexOf(day) < 0) return false;
+    return !isWonStudent(n, teacher);
+  });
+  out.sort(function(a, b){ var ra = order[a] === undefined ? 1e9 : order[a], rb = order[b] === undefined ? 1e9 : order[b]; return ra - rb; });
+  return out;
+}
+/** '영동일고2' — 학교 + 학년 숫자 (학교·학년이 없으면 있는 것만) */
+function ttPrefixOf(teacher, name){
+  var m = ((S.schools || {})[teacher] || {})[name] || {};
+  var sch = String(m.school || '').trim();
+  var gr = String(m.grade || '').trim();
+  var gn = (gr.match(/\d/) || [''])[0];
+  if (sch && gn) return sch + gn;
+  if (sch) return sch;
+  return gr;
+}
+/**
+ * 그 선생님·그 요일의 보강 — [{date, name, slot, day, res, rec}]
+ *   res = 보강예약(＋ 보강 추가·오늘만 추가), rec = 누적기록에 저장된 보강
+ * 오늘(Asia/Seoul) 이전 날짜는 넣지 않습니다.
+ */
+function ttExtrasOf(teacher, day){
+  var today = todayYmd();
+  var out = [], seen = {};
+  function add(x){
+    if (!x.name || !x.date) return;
+    if (isXdOf(teacher, x.date, x.name)) return;     // v28 — 오늘 목록에서 ✕로 뺀 보강은 시간표에도 안 보입니다
+    var k = x.date + '|' + x.name;
+    if (seen[k]) return;
+    seen[k] = 1;
+    out.push(x);
+  }
+  // ① 이번 화면에서 방금 추가한 보강 (아직 서버에 저장되기 전일 수 있음)
+  Object.keys(S.extra || {}).forEach(function(k){
+    var p = k.split('|'), t = p[0], d = p[1];
+    if (t !== teacher || !d || d < today) return;
+    if (dayOfDate(d) !== day) return;
+    (S.extra[k] || []).forEach(function(x){
+      add({ date: d, name: x.n, slot: slotForDay(x.s || '', day), day: day, res: true });
+    });
+  });
+  // ② 보강예약 시트 (새로고침해도 남는 보강)
+  (S.extras || []).forEach(function(e){
+    if (e.teacher !== teacher || !e.date || e.date < today) return;
+    if ((e.day || dayOfDate(e.date)) !== day) return;
+    if (inRosterOf(teacher, e.name, day)) return;      // 그 요일 정규 명단에 있으면 위 칸에 이미 나옵니다
+    add({ date: e.date, name: e.name, slot: slotForDay(e.slot || '', day), day: day, res: true });
+  });
+  // ③ 누적기록에 이미 저장된 보강 — 그 날짜 요일이 정규 요일에 없는 학생
+  (S.byT[teacher] || []).forEach(function(r){
+    if (!r.date || r.date < today) return;
+    var wd = dayOfDate(r.date);
+    if (!wd || wd !== day) return;
+    if (inRosterOf(teacher, r.name, wd)) return;
+    add({ date: r.date, name: r.name, slot: '', day: wd, rec: true });
+  });
+  out.sort(function(a, b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+  return out;
+}
+/** 한 칸(선생님 · 요일 · 부)에 들어갈 사람 — rank 0=1부, 1=2부, 2=시간 미지정 */
+function ttCell(teacher, day, rank){
+  var order = ttOrderRank(teacher);
+  var reg = rosterOfDay(teacher, day).filter(function(n){
+    return slotRank(ttSlotOf(teacher, n, day)) === rank;
+  }).sort(function(a, b){
+    var ra = order[a] === undefined ? 1e9 : order[a];
+    var rb = order[b] === undefined ? 1e9 : order[b];
+    if (ra !== rb) return ra - rb;
+    return a < b ? -1 : (a > b ? 1 : 0);
+  });
+  var ex = ttExtrasOf(teacher, day).filter(function(e){ return slotRank(e.slot) === rank; });
+  return { reg: reg, ex: ex };
+}
+function ttRowLabel(rank){
+  if (rank === 0) return { t: '1부', a: '5시 · 17:00~20:00', b: '토 10시 · 10:00~13:00' };
+  if (rank === 1) return { t: '2부', a: '7시 · 19:00~22:00', b: '토 12시 · 12:00~15:00' };
+  return { t: '시간 미지정', a: '요일만 정해진 학생', b: '' };
+}
+/** 학생 한 명 — 학교학년 이름 (누르면 진도 조회) */
+function ttStuHtml(teacher, name){
+  var pre = ttPrefixOf(teacher, name);
+  return '<div class="ttstu" data-name="' + esc(name) + '" data-teacher="' + esc(teacher) + '" role="button" tabindex="0"' +
+    ' title="' + esc(name + (pre ? ' · ' + pre : ' · 학교·학년 미지정') + ' — 누르면 진도 조회로 이동') + '">' +
+    (pre ? '<i class="sc">' + esc(pre) + '</i> ' : '') + '<b>' + esc(name) + '</b></div>';
+}
+/** 보강 한 명 — 이름 + `보강` 배지 + (오늘이 아니면) 날짜 + 예약이면 ✕ */
+function ttExHtml(teacher, e){
+  var pre = ttPrefixOf(teacher, e.name);
+  var today = todayYmd();
+  var md = mdDot(e.date);
+  var when = (e.date === today) ? '오늘' : md + '(' + (dayOfDate(e.date) || '') + ')';
+  var tip = when + ' 보강' + (e.slot ? ' · ' + e.slot : ' · 시간 미지정') +
+    (e.rec ? ' · 누적기록에 저장된 보강' : ' · 보강예약') + ' — 이름을 누르면 진도 조회';
+  return '<div class="ttstu ex" data-name="' + esc(e.name) + '" data-teacher="' + esc(teacher) + '" role="button" tabindex="0"' +
+    ' title="' + esc(tip) + '">' +
+    (pre ? '<i class="sc">' + esc(pre) + '</i> ' : '') + '<b>' + esc(e.name) + '</b>' +
+    '<em class="bx">보강</em>' + (e.date !== today ? '<span class="bd">' + esc(md) + '</span>' : '') +
+    (e.res ? '<button class="ttx" data-ttrm="' + esc(e.date) + '" data-name="' + esc(e.name) + '"' +
+      ' title="보강 취소 — 보강예약에서 뺍니다 (누적기록은 그대로)">✕</button>' : '') +
+  '</div>';
+}
+function ttCellHtml(teacher, day, rank){
+  var c = ttCell(teacher, day, rank);
+  return c.reg.map(function(n){ return ttStuHtml(teacher, n); }).join('') +
+    c.ex.map(function(e){ return ttExHtml(teacher, e); }).join('');
+}
+/** 그 선생님 반 — 서로 다른 재원생 수 + 이번 주 보강 수 */
+function ttBlockCounts(teacher){
+  var seen = {}, reg = 0, ex = 0;
+  DAYS.forEach(function(d){
+    rosterOfDay(teacher, d).forEach(function(nm){ if (!seen[nm]) { seen[nm] = 1; reg++; } });
+    ex += ttExtrasOf(teacher, d).length;
+  });
+  return { reg: reg, ex: ex };
+}
+/** 선생님 한 분 시간표 — PC 표 */
+function ttBlockHtml(teacher){
+  var today = todayYmd(), td = dayOfDate(today);
+  var cnt = ttBlockCounts(teacher), regN = cnt.reg, exN = cnt.ex;
+  var head = '<tr><th class="ttc0">시간</th>' + DAYS.map(function(d){
+    var n = rosterOfDay(teacher, d).length + ttExtrasOf(teacher, d).length;
+    return '<th class="ttd' + (d === td ? ' today' : '') + '">' + d + '<span class="n">' + n + '</span></th>';
+  }).join('') + '</tr>';
+  function row(rank){
+    var L = ttRowLabel(rank);
+    var cells = DAYS.map(function(d){
+      var inner = ttCellHtml(teacher, d, rank);
+      return '<td class="ttcell r' + rank + (d === td ? ' today' : '') + (inner ? '' : ' empty') + '">' + inner + '</td>';
+    }).join('');
+    return '<tr class="r' + rank + '"><th class="ttc0"><b>' + L.t + '</b><span>' + L.a + '</span>' +
+      (L.b ? '<span>' + L.b + '</span>' : '') + '</th>' + cells + '</tr>';
+  }
+  var anyUn = DAYS.some(function(d){ var c = ttCell(teacher, d, 2); return c.reg.length || c.ex.length; });
+  // ❄️ 특강 줄 (v55) — 그 요일 특강 수강생이 한 명이라도 있으면 추가
+  var anySp = spMode() && DAYS.some(function(d){ return ttSpecialOf(teacher, d).length; });
+  function rowSp(){
+    var cells = DAYS.map(function(d){
+      var list = ttSpecialOf(teacher, d);
+      var inner = list.map(function(n){ return ttStuHtml(teacher, n); }).join('');
+      return '<td class="ttcell sp' + (d === td ? ' today' : '') + (inner ? '' : ' empty') + '">' + inner + '</td>';
+    }).join('');
+    return '<tr class="rsp"><th class="ttc0"><b>❄️ 특강</b><span>13:00~16:00</span></th>' + cells + '</tr>';
+  }
+  var spN = 0;
+  DAYS.forEach(function(d){ spN += ttSpecialOf(teacher, d).length; });
+  return '<div class="ttblock" data-teacher="' + esc(teacher) + '">' +
+    '<div class="ttbh"><b>' + esc(teacher) + '</b><span class="role">선생님</span>' +
+      '<span class="st">재원생 <b>' + regN + '</b>명</span>' +
+      (exN ? '<span class="st ex">보강 <b>' + exN + '</b>명</span>' : '') +
+      (spN ? '<span class="st sp">특강 <b>' + spN + '</b>명</span>' : '') +
+    '</div>' +
+    '<table class="mjtt"><colgroup><col class="c0">' + DAYS.map(function(){ return '<col>'; }).join('') + '</colgroup>' +
+    '<thead>' + head + '</thead><tbody>' + row(0) + row(1) + (anyUn ? row(2) : '') + (anySp ? rowSp() : '') + '</tbody></table>' +
+  '</div>';
+}
+/** 선생님 한 분 시간표 — 모바일: 요일별 세로 카드 */
+function ttCardsBlockHtml(teacher){
+  var today = todayYmd(), td = dayOfDate(today);
+  var cnt = ttBlockCounts(teacher), regN = cnt.reg, exN = cnt.ex;
+  var cards = DAYS.map(function(d){
+    var spList = spMode() ? ttSpecialOf(teacher, d) : [];
+    var n = rosterOfDay(teacher, d).length + ttExtrasOf(teacher, d).length + spList.length;
+    var parts = '';
+    [0, 1, 2].forEach(function(rank){
+      var c = ttCell(teacher, d, rank);
+      if (!c.reg.length && !c.ex.length) return;
+      var L = ttRowLabel(rank);
+      var sub = (rank === 2) ? '요일만' : partLabel(d, rank + 1);
+      parts += '<div class="ttdr"><span class="pl">' + L.t + '<i>' + esc(sub) + '</i></span>' +
+        '<div class="ttdv">' + ttCellHtml(teacher, d, rank) + '</div></div>';
+    });
+    if (spList.length){
+      parts += '<div class="ttdr sp"><span class="pl">❄️ 특강<i>13:00~16:00</i></span>' +
+        '<div class="ttdv">' + spList.map(function(nm){ return ttStuHtml(teacher, nm); }).join('') + '</div></div>';
+    }
+    return '<div class="ttdc' + (d === td ? ' today' : '') + '">' +
+      '<div class="ttdh"><b>' + d + '</b><span class="d">' + esc(mdDot(ttWeekDate(d))) + '</span>' +
+        (d === td ? '<span class="tdy">오늘</span>' : '') +
+        '<span class="n">' + n + '명</span></div>' +
+      (parts || '<div class="ttdr"><span class="pl">수업 없음</span><div class="ttdv"></div></div>') +
+    '</div>';
+  }).join('');
+  return '<div class="ttmblock" data-teacher="' + esc(teacher) + '">' +
+    '<div class="ttbh"><b>' + esc(teacher) + '</b><span class="role">선생님</span>' +
+      '<span class="st">재원생 <b>' + regN + '</b>명</span>' +
+      (exN ? '<span class="st ex">보강 <b>' + exN + '</b>명</span>' : '') +
+    '</div>' + cards + '</div>';
+}
+function paintTTF(){
+  var wrap = $('#ttF');
+  if (!wrap) return;
+  var f = S.ttF || '전체';
+  var html = '<button class="mfchip' + (f === '전체' ? ' on' : '') + '" data-ttf="전체">전체 선생님</button>';
+  ttTeacherList().forEach(function(t){
+    html += '<button class="mfchip' + (f === t ? ' on' : '') + '" data-ttf="' + esc(t) + '">' + esc(t) + '</button>';
+  });
+  wrap.innerHTML = html;
+}
+/* ───── 🕒 v66 — 👥 학원생 전체 목록 (모든 선생님 통합 · 시간표 오른쪽 패널) ─────
+ * 부팅 응답(S.allDays·slots·orders·schools·statuses·sum)만으로 만듭니다 — 서버 호출 없음.
+ * 목록은 선생님 필터(S.ttF)와 무관하게 항상 전체 학원생입니다.
+ *   · 재원생 = 요일이 하나라도 있는 학생 · 신입생 = 비배정 + 상태 '신입' · 휴원생 = 비배정 + 상태 '휴원'
+ *   · 휴원생은 기본 숨김(S.ttAllWon=false), 켜면 흐리게 + 「휴원」 배지
+ *   · 이름을 누르면 시간표와 똑같이 ttGoStudent() → 🔍 학생별 진도 조회
+ */
+function ttAllData(){
+  var out = [], seen = {}, ts = ttTeacherList();
+  ts.forEach(function(t){
+    var names = [], nseen = {};
+    function add(n){
+      n = String(n == null ? '' : n).trim();
+      if (n && !nseen[n]){ nseen[n] = 1; names.push(n); }
+    }
+    ((S.orders || {})[t] || []).forEach(add);
+    DAYS.forEach(function(d){ rosterOfDay(t, d).forEach(add); });
+    Object.keys((S.slots || {})[t] || {}).forEach(add);
+    var scm = (S.schools || {})[t] || {};
+    Object.keys(scm).forEach(add);
+    Object.keys((S.statuses || {})[t] || {}).forEach(add);
+    Object.keys((S.special || {})[t] || {}).forEach(add);
+    Object.keys((S.sum || {})[t] || {}).forEach(add);
+    if (t === S.t) (S.students || []).forEach(add);
+    else (S.byT[t] || []).forEach(function(r){ add(r.name); });
+    names.forEach(function(n){
+      var k = t + '|' + n;
+      if (seen[k]) return;
+      seen[k] = 1;
+      var st = 'reg';
+      if (unassignedOf(t, n)) st = (statusOf(n, t) === '휴원') ? 'won' : 'new';
+      var inf = scm[n] || {};
+      out.push({ name: n, teacher: t,
+        school: String(inf.school || '').trim(), grade: String(inf.grade || '').trim(), status: st });
+    });
+  });
+  return out;
+}
+/** 검색어에 맞는가 — 이름 일부 · 초성(ㅇㅁㄱ) · 학교/학년 */
+function ttAllMatch(stu, q){
+  var s = String(q || '').replace(/\s+/g, '').toLowerCase();
+  if (!s) return true;
+  var n = String(stu.name || '').toLowerCase();
+  if (n.indexOf(s) >= 0 || choOf(n).indexOf(s) >= 0) return true;
+  var sc = (String(stu.school || '') + String(stu.grade || '')).replace(/\s+/g, '').toLowerCase();
+  return sc.indexOf(s) >= 0;
+}
+/** 선생님 배지 색 — 선생님 목록 순서대로 4색 반복 */
+function ttAllTeacherCls(t){
+  var ts = ttTeacherList(), i = ts.indexOf(t);
+  if (i < 0) i = 0;
+  return 'tc' + (i % 4);
+}
+/** 지금 검색·정렬·방향·휴원 토글로 보일 목록 — v68: 선생님별 묶기 + 안에서 정렬 · v69: 학년순 중·고등 분리
+ *   · 가나다순 ↑ 이름 ㄱ→ㅎ / ↓ 이름 ㅎ→ㄱ (동점이면 선생님 순서)
+ *   · 학년순   ↑ 중1→중2→중3→고1→고2→고3 / ↓ 고3→고2→고1→중3→중2→중1 (v69 — 중·고등 분리),
+ *             학년 미지정은 ↑·↓ 모두 맨 아래, 같은 학년은 이름 ㄱ→ㅎ
+ *   · 선생님별(S.ttAllByTeacher) OFF = 전체를 통합 정렬 / ON = 선생님DB 순서(정현 → 민지애)로 묶고
+ *     각 선생님 안에서 위 정렬과 방향(↑/↓)을 그대로 적용합니다. 선생님 묶음 순서는 방향과 무관하게 DB 순서입니다.
+ */
+function ttAllSorted(){
+  var q = S.ttAllQ || '', sort = (S.ttAllSort === 'grade') ? 'grade' : 'name', ts = ttTeacherList();
+  var desc = (S.ttAllDir === 'desc');
+  var tRank = {};
+  ts.forEach(function(t, i){ tRank[t] = i; });
+  var out = ttAllData().filter(function(stu){
+    if (!S.ttAllWon && stu.status === 'won') return false;
+    return ttAllMatch(stu, q);
+  });
+  /** 이름 ㄱ→ㅎ (동점이면 선생님 순서) — ↑·↓ 모두 이 기준을 씁니다 */
+  function cmpName(a, b){
+    if (a.name !== b.name) return a.name < b.name ? -1 : 1;
+    var ra = (tRank[a.teacher] === undefined) ? 99 : tRank[a.teacher];
+    var rb = (tRank[b.teacher] === undefined) ? 99 : tRank[b.teacher];
+    return ra - rb;
+  }
+  /** 선생님 한 명 안(또는 전체 통합)에서 적용하는 정렬 — v68 · 학년 키는 v69 */
+  function cmpWithin(a, b){
+    if (sort === 'grade'){
+      // v69 — 숫자만 비교하면 중1·고1이 섞이므로 학교급+학년 키로 비교합니다 (중1=1 … 고3=6, 미지정=99)
+      var ga = gradeSortKey(a.grade), gb = gradeSortKey(b.grade);
+      if (ga !== gb){
+        if (ga === 99) return 1;            // 학년 미지정은 ↑·↓ 모두 맨 아래
+        if (gb === 99) return -1;
+        return desc ? gb - ga : ga - gb;    // ↓는 고3 → … → 중1
+      }
+      return cmpName(a, b);
+    }
+    if (a.name !== b.name) return (desc ? (a.name > b.name) : (a.name < b.name)) ? -1 : 1;
+    return cmpName(a, b);
+  }
+  out.sort(function(a, b){
+    if (S.ttAllByTeacher){
+      var ta = tRank[a.teacher] === undefined ? 99 : tRank[a.teacher];
+      var tb = tRank[b.teacher] === undefined ? 99 : tRank[b.teacher];
+      if (ta !== tb){
+        if (ta === 99) return 1;            // 목록에 없는 선생님은 항상 맨 뒤
+        if (tb === 99) return -1;
+        return ta - tb;                     // 선생님DB 순서(정현 → 민지애) — ↑·↓ 무관
+      }
+    }
+    return cmpWithin(a, b);
+  });
+  return out;
+}
+/** 선생님별 묶음 — 선생님DB 순서, 검색 결과가 0명인 선생님은 뺌 — v68 */
+function ttAllTeacherGroups(rows){
+  var ts = ttTeacherList(), seen = {}, out = [];
+  ts.forEach(function(t){ seen[t] = 1; });
+  (rows || []).forEach(function(stu){
+    if (stu.teacher && !seen[stu.teacher]){ seen[stu.teacher] = 1; ts.push(stu.teacher); }
+  });
+  ts.forEach(function(t){
+    var list = (rows || []).filter(function(stu){ return stu.teacher === t; });
+    if (list.length) out.push({ teacher: t, rows: list });
+  });
+  return out;
+}
+function ttAllGroupHtml(g){
+  return '<div class="ttallgrp"><span class="ttallgt">' + esc(g.teacher) + ' 선생님</span>' +
+    '<span class="ttallgn">' + g.rows.length + '명</span></div>';
+}
+/** v71 — 👥 학원생 전체 목록 설정(정렬·방향·선생님별 묶기·휴원생 포함)을 기기에 기억합니다 */
+var TTALLKEY = 'mj_ttall_v71';
+function ttAllPrefsLoad(){
+  try {
+    var o = JSON.parse(localStorage.getItem(TTALLKEY) || 'null');
+    if (!o || typeof o !== 'object') return;
+    if (o.sort === 'grade' || o.sort === 'name') S.ttAllSort = o.sort;
+    if (o.dir === 'asc' || o.dir === 'desc') S.ttAllDir = o.dir;
+    S.ttAllByTeacher = !!o.byTeacher;
+    S.ttAllWon = !!o.won;
+  } catch(e){}
+}
+function ttAllPrefsSave(){
+  try {
+    localStorage.setItem(TTALLKEY, JSON.stringify({
+      sort: (S.ttAllSort === 'grade') ? 'grade' : 'name',
+      dir: (S.ttAllDir === 'desc') ? 'desc' : 'asc',
+      byTeacher: !!S.ttAllByTeacher,
+      won: !!S.ttAllWon
+    }));
+  } catch(e){}
+}
+/** v71 — 그 선생님 반 학생의 학부모 전용 진도표 주소 (?p=토큰). 토큰이 없으면 '' */
+function ttAllLinkFor(teacher, name){
+  var m = (S.noteLinks || {})[teacher] || {};
+  var tk = String(m[name] == null ? '' : m[name]);
+  return tk ? PV_URL + '?p=' + tk : '';
+}
+/** v71 — 전체 목록 행의 🔗 버튼 — 학부모 진도표 링크를 클립보드에 복사 (휴원생은 기존 정책대로 막음) */
+function ttAllCopyLink(btn){
+  if (!btn) return false;
+  var name = btn.dataset.name || '', teacher = btn.dataset.teacher || S.t;
+  var stu = null;
+  ttAllData().forEach(function(x){ if (!stu && x.name === name && x.teacher === teacher) stu = x; });
+  if (stu && stu.status === 'won'){
+    toast(name + ' 님은 휴원생이라 학부모 진도표 링크를 제공하지 않습니다.', true);
+    return false;
+  }
+  var link = ttAllLinkFor(teacher, name);
+  if (!link){
+    toast(name + ' 님은 개념노트 진도 기록이 아직 없어 학부모 진도표 링크가 없습니다.', true);
+    return false;
+  }
+  writeClipboard(link, function(){
+    toast(name + ' 학부모용 진도표 링크를 복사했습니다. 보낼 곳에 붙여넣기 하세요.');
+  }, function(){
+    toast('복사하지 못했습니다. 링크를 직접 선택해 복사해 주세요.', true);
+  });
+  return true;
+}
+function ttAllRowHtml(stu){
+  var cls = 'ttallrow' + (stu.status === 'won' ? ' won' : '');
+  var sb = stu.status === 'new' ? '<span class="sb new">신입</span>'
+    : (stu.status === 'won' ? '<span class="sb won">휴원</span>' : '');
+  var meta = (stu.school || stu.grade)
+    ? esc(stu.school || '학교 미지정') + (stu.grade ? ' · ' + esc(stu.grade) : '')
+    : '<i>학교·학년 미지정</i>';
+  // v71 — 학부모 전용 진도표 링크(?p=) 원클릭 복사 — 휴원생·기록 없는 학생은 비활성(안내 툴팁)
+  var link = (stu.status === 'won') ? '' : ttAllLinkFor(stu.teacher, stu.name);
+  var cpOn = (stu.status !== 'won' && !!link);
+  var cpTip = stu.status === 'won'
+    ? '휴원생은 학부모 진도표 링크를 제공하지 않습니다 — 재원하면 다시 열립니다'
+    : (link ? '학부모 전용 진도표 링크 복사 — ' + link : '개념노트 진도 기록이 아직 없어 학부모 링크가 없습니다');
+  return '<div class="' + cls + '" data-name="' + esc(stu.name) + '" data-teacher="' + esc(stu.teacher) + '"' +
+    ' role="button" tabindex="0" title="' + esc(stu.name + ' · ' + stu.teacher + ' 선생님 — 누르면 진도 조회로 이동') + '">' +
+    '<b class="nm">' + esc(stu.name) + '</b>' + sb +
+    '<span class="meta">' + meta + '</span>' +
+    '<span class="tb ' + ttAllTeacherCls(stu.teacher) + '">' + esc(stu.teacher) + '</span>' +
+    '<button type="button" class="ttallcp' + (cpOn ? '' : ' dis') + '" data-ttcopy="1" data-name="' + esc(stu.name) +
+      '" data-teacher="' + esc(stu.teacher) + '"' + (cpOn ? '' : ' disabled') +
+      ' title="' + esc(cpTip) + '" aria-label="' + esc(stu.name + ' 학부모 진도표 링크 복사') + '">🔗</button>' +
+    '</div>';
+}
+function paintTTAllChips(){
+  var wrap = $('#ttAllSort'), desc = (S.ttAllDir === 'desc');
+  if (wrap) $$('[data-ttsort]', wrap).forEach(function(b){
+    var on = (b.dataset.ttsort || 'name') === (S.ttAllSort || 'name');
+    b.classList.toggle('on', on);
+    // v67 — 활성 칩에만 방향 화살표(↑/↓)를 붙여 지금 오름·내림차순인지 한눈에 보이게
+    var lbl = (b.dataset && b.dataset.ttl) || String(b.textContent || '').replace(/[\u2191\u2193]/g, '').trim() || '정렬';
+    b.textContent = on ? (lbl + (desc ? ' ↓' : ' ↑')) : lbl;
+    if (b.setAttribute) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.title = on
+      ? (lbl + (desc ? ' 내림차순' : ' 오름차순') + ' — 한 번 더 누르면 ' + (desc ? '오름차순' : '내림차순') + '으로 바뀝니다')
+      : (lbl + '로 정렬합니다');
+  });
+  // v68 — 선생님별 묶기 토글 칩
+  var byBtn = $('#ttAllByTeacher');
+  if (byBtn){
+    var onBy = !!S.ttAllByTeacher;
+    byBtn.classList.toggle('on', onBy);
+    if (byBtn.setAttribute) byBtn.setAttribute('aria-pressed', onBy ? 'true' : 'false');
+    byBtn.title = onBy
+      ? '선생님별 묶기 켜짐 — 다시 누르면 전체 통합 정렬로 돌아갑니다'
+      : '선생님별로 묶어 보기 — 각 선생님 안에서 지금 정렬을 적용합니다';
+  }
+  var ck = $('#ttAllWon');
+  if (ck) ck.checked = !!S.ttAllWon;
+}
+function paintTTAllList(){
+  var list = $('#ttAllList');
+  if (!list) return;
+  var rows = ttAllSorted();
+  var nEl = $('#ttAllN');
+  if (nEl) nEl.textContent = rows.length + '명';
+  if (!rows.length){
+    list.innerHTML = '<div class="ttallempty">' + ((S.ttAllQ || '').trim() ? '검색 결과가 없습니다.' : '표시할 학생이 없습니다.') + '</div>';
+    return;
+  }
+  if (S.ttAllByTeacher){
+    list.innerHTML = ttAllTeacherGroups(rows).map(function(g){
+      return ttAllGroupHtml(g) + g.rows.map(ttAllRowHtml).join('');
+    }).join('');
+  } else {
+    list.innerHTML = rows.map(ttAllRowHtml).join('');
+  }
+}
+function renderTTAll(){
+  var q = $('#ttAllSearch');
+  if (q && q.value !== (S.ttAllQ || '')) q.value = S.ttAllQ || '';
+  paintTTAllChips();
+  paintTTAllList();
+}
+function renderTT(){
+  var grid = $('#ttGrid'), cards = $('#ttCards'), empty = $('#ttEmpty');
+  if (!grid || !cards) return;
+  paintTTF();
+  renderTTAll();   // v66 — 👥 학원생 전체 목록도 함께 최신화
+  var today = todayYmd();
+  var tEl = $('#ttToday');
+  if (tEl){
+    var dow = dayOfDate(today);
+    tEl.innerHTML = today.slice(5).replace('-', '.') + (dow ? '(' + dow + ')' : '') +
+      '<i>이번 주 ' + mdDot(ttWeekDate('월')) + '~' + mdDot(ttWeekDate('토')) + ' · 보강은 오늘 이후만</i>';
+  }
+  var ts = ttTeacherList();
+  var f = S.ttF || '전체';
+  var list = (f === '전체') ? ts : ts.filter(function(t){ return t === f; });
+  if (!ts.length || !list.length){
+    grid.innerHTML = ''; cards.innerHTML = '';
+    if (empty){
+      empty.classList.remove('hidden');
+      empty.innerHTML = '<div class="emptybox"><div class="big">' + (ts.length ? '이 선생님 반 학생이 없습니다.' : '아직 학생 명단이 없습니다.') + '</div>' +
+        '<div class="sub">👥 명단 관리에서 학생과 요일(5시·7시 / 토 10시·12시)을 넣으면<br>이 시간표에 그대로 나옵니다.</div>' +
+        '<button class="btn primary" data-act="openroster">명단 관리 열기</button></div>';
+    }
+    return;
+  }
+  if (empty) empty.classList.add('hidden');
+  grid.innerHTML = list.map(ttBlockHtml).join('');
+  cards.innerHTML = list.map(ttCardsBlockHtml).join('');
+}
+/** 시간표 탭이 보일 때만 다시 그립니다 (다른 화면에서 데이터가 바뀌었을 때 부름) */
+function paintTT(){
+  var v = $('#view-tt');
+  if (!v || v.classList.contains('hidden')) return;
+  renderTT();
+}
+/** 학생 이름 → 🔍 학생별 진도 조회 */
+function ttGoStudent(name, teacher){
+  if (!name) return;
+  if (teacher && teacher !== S.t && (S.teachers || []).indexOf(teacher) >= 0) setTeacher(teacher);
+  showTab('lookup');
+  selectStudent(name);
+}
+/** 보강예약(서버) → S.extras + S.extra(그 선생님·그 날짜 목록) */
+function applyExtras(list){
+  S.extras = (list || []).slice();
+  var today = todayYmd();
+  var map = {};
+  S.extras.forEach(function(e){
+    if (!e || !e.date || e.date < today) return;
+    var k = e.teacher + '|' + e.date;
+    var arr = map[k] || (map[k] = []);
+    if (!arr.some(function(x){ return x.n === e.name; })) arr.push({ n: e.name, s: e.slot || '' });
+  });
+  S.extra = map;
+}
+/** 보강 저장 — 화면 먼저, 서버는 뒤 (새로고침해도 남게) */
+function addExtraFor(teacher, date, name, slot, cb){
+  var key = teacher + '|' + date;
+  setXdOf(teacher, date, name, false);      // v28 — 전에 ✕로 뺐어도 다시 넣으면 보입니다
+  var arr = (S.extra[key] || []).slice();
+  arr = arr.filter(function(x){ return x.n !== name; });
+  arr.push({ n: name, s: slot || '' });
+  S.extra[key] = arr;
+  if (!(S.extras || []).some(function(e){ return e.teacher === teacher && e.date === date && e.name === name; })){
+    S.extras = (S.extras || []).concat([{ date: date, teacher: teacher, name: name, slot: slot || '', day: dayOfDate(date) }]);
+  }
+  call('apiExtraAdd', [{ teacher: teacher, date: date, name: name, slot: slot || '' }], function(res){
+    if (!res || !res.ok){
+      toast('보강 저장 실패: ' + ((res && res.message) || '알 수 없는 오류') + ' — 시트에서 다시 불러옵니다.', true);
+      sync(true);
+      return;
+    }
+    applyExtras(res.extras);
+    if (teacher === S.t && date === S.date) renderRows();
+    paintTT();
+    paintExJump();
+    if (cb) cb(res);
+  }, function(err){
+    toast('보강 저장 실패: ' + (err && err.message ? err.message : err) + ' — 시트에서 다시 불러옵니다.', true);
+    sync(true);
+  });
+}
+/** 보강 취소 — 보강예약에서 뺍니다 (누적기록의 수업 내용은 지우지 않습니다) */
+function removeExtra(teacher, date, name, silent){
+  var key = teacher + '|' + date;
+  setXdOf(teacher, date, name, true);        // v28 — 그 날짜 목록에서 뺀 보강은 다시 넣지 않습니다
+  if (S.extra[key]){
+    S.extra[key] = S.extra[key].filter(function(x){ return x.n !== name; });
+    if (!S.extra[key].length) delete S.extra[key];
+  }
+  S.extras = (S.extras || []).filter(function(e){
+    return !(e.teacher === teacher && e.date === date && e.name === name);
+  });
+  if (teacher === S.t && date === S.date) renderRows();
+  paintTT();
+  paintExJump();
+  call('apiExtraRemove', [{ teacher: teacher, date: date, name: name }], function(res){
+    if (!res || !res.ok){
+      toast('보강 취소 실패: ' + ((res && res.message) || '알 수 없는 오류') + ' — 시트에서 다시 불러옵니다.', true);
+      sync(true);
+      return;
+    }
+    applyExtras(res.extras);
+    if (teacher === S.t && date === S.date) renderRows();
+    paintTT();
+    if (!silent) toast(name + ' 님 보강을 취소했습니다.');
+  }, function(err){
+    toast('보강 취소 실패: ' + (err && err.message ? err.message : err) + ' — 시트에서 다시 불러옵니다.', true);
+    sync(true);
+  });
+}
+/* ── ＋ 보강 추가 모달 ── */
+function ttModalDay(){
+  var d = $('#ttDate') ? ($('#ttDate').value || '') : '';
+  return dayOfDate(d) || dayOfDate(todayYmd());
+}
+function buildTTSlotChips(){
+  var wrap = $('#ttSlotChips');
+  if (!wrap) return;
+  var day = ttModalDay() || '월';
+  var L = partLabels(day);
+  wrap.innerHTML =
+    '<button class="dchip" type="button" data-slot="' + L[0] + '">' + L[0] + '</button>' +
+    '<button class="dchip" type="button" data-slot="' + L[1] + '">' + L[1] + '</button>' +
+    '<button class="dchip" type="button" data-slot="">미지정</button>';
+  ttSlotSel = slotForDay(ttSlotSel, day);
+  paintTTSlotChips();
+}
+function paintTTSlotChips(){
+  $$('#ttSlotChips .dchip').forEach(function(b){
+    var s = b.dataset.slot || '';
+    b.className = dchipClass(s === ttSlotSel, s);
+  });
+}
+function openTTModal(){
+  var ts = ttTeacherList();
+  var sel = $('#ttTeacherSel');
+  if (sel){
+    sel.innerHTML = ts.map(function(t){ return '<option value="' + esc(t) + '">' + esc(t) + ' 선생님</option>'; }).join('');
+    var pref = (S.ttF && S.ttF !== '전체') ? S.ttF : (S.t || ts[0] || '');
+    if (ts.indexOf(pref) < 0) pref = ts[0] || '';
+    sel.value = pref;
+  }
+  var d = (S.date && S.date >= todayYmd()) ? S.date : todayYmd();
+  if ($('#ttDate')) $('#ttDate').value = d;
+  if ($('#ttName')) $('#ttName').value = '';
+  ttSlotSel = '';
+  buildTTSlotChips();
+  fillDatalist();
+  if ($('#ttHint')) $('#ttHint').innerHTML = '그 날짜·그 시간대에만 들어갑니다. 명단은 그대로입니다.';
+  $('#ttModal').classList.remove('hidden');
+  setTimeout(function(){ if ($('#ttName')) $('#ttName').focus(); }, 30);
+}
+function closeTTModal(){ $('#ttModal').classList.add('hidden'); }
+function addExtraFromModal(){
+  var teacher = $('#ttTeacherSel') ? $('#ttTeacherSel').value : S.t;
+  var date = $('#ttDate') ? ($('#ttDate').value || '') : '';
+  var name = $('#ttName') ? ($('#ttName').value || '').trim() : '';
+  if (!name){ toast('학생 이름을 입력해 주세요.'); if ($('#ttName')) $('#ttName').focus(); return; }
+  if (!dayOfDate(date)){ toast('날짜를 골라 주세요. (일요일은 수업이 없습니다)'); return; }
+  if (date < todayYmd()){ toast('지난 날짜에는 보강을 넣을 수 없습니다.', true); return; }
+  var day = dayOfDate(date);
+  if (inRosterOf(teacher, name, day)){ toast(name + ' 님은 ' + day + '요일 정규 명단에 이미 있습니다.'); return; }
+  var slot = slotForDay(ttSlotSel, day);
+  var btn = $('#ttAdd');
+  if (btn){ btn.disabled = true; btn.textContent = '추가 중…'; }
+  addExtraFor(teacher, date, name, slot, function(){
+    if (btn){ btn.disabled = false; btn.textContent = '추가'; }
+    closeTTModal();
+    toast(name + ' 님을 ' + mdDot(date) + '(' + day + ') ' + (slot || '시간 미지정') + ' 보강으로 넣었습니다.');
+  });
+}
+function onTTClick(e){
+  var rm = e.target.closest('[data-ttrm]');
+  if (rm){
+    var host = rm.closest('.ttstu');
+    var t = (host && host.dataset.teacher) || S.t;
+    removeExtra(t, rm.dataset.ttrm, rm.dataset.name);
+    return;
+  }
+  var st = e.target.closest('.ttstu');
+  if (!st) return;
+  ttGoStudent(st.dataset.name, st.dataset.teacher);
+}

@@ -1,0 +1,1293 @@
+/* 50-input.js
+ * 📋 오늘의 수업 입력 탭 — 시간대 칩 · 줄 그리기 · 저장 · 결석 · 보강
+ */
+/* ───────────────────────── 입력 탭 ───────────────────────── */
+function buildDaySeg(){
+  var seg = $('#daySeg');
+  seg.innerHTML = '';
+  DAYS.forEach(function(d){
+    var b = document.createElement('button');
+    b.textContent = d; b.dataset.day = d;
+    b.addEventListener('click', function(){ setDay(d); });
+    seg.appendChild(b);
+  });
+  buildMsgDaySeg();
+  buildMsgSlotF();
+}
+
+/* ───── 🕙 시간대 필터 칩 (입력 탭 · 문자 탭) ───── */
+/** 시간대별 인원 — {1: 1부 인원, 2: 2부 인원, 0: 미지정} */
+function slotCountsOf(entries){
+  var c = { 1: 0, 2: 0, 0: 0 };
+  entries.forEach(function(e){ c[slotPart(e.s)] += 1; });
+  return c;
+}
+function slotChipHtml(val, label, n, cls, cur){
+  return '<button class="mfchip' + (cur === val ? ' on ' + cls : '') + '" data-filter="' + (val === '' ? '미지정' : val) + '" ' +
+    'title="' + esc(label) + ' ' + n + '명">' + esc(label) + '<span class="n">' + n + '</span></button>';
+}
+function paintSlotF(){
+  var wrap = $('#slotF');
+  if (!wrap) return;
+  S.slotF = slotFForDay(S.slotF, S.day);   // 요일이 바뀌면 이름표도 그 요일 것으로 (v22)
+  if (!spMode() && S.slotF === '특강') S.slotF = 'all';   // v55 — 모드를 끄면 특강 화면에서 밖으로
+  var L = partLabels(S.day);
+  var entries = viewEntries(S.day, S.date);
+  var c = slotCountsOf(entries.filter(function(e){ return e.s !== '특강'; }));
+  var spN = spMode() ? specialEntries(S.day, S.date).length : 0;   // v55
+  var html = slotChipHtml('all', '전체', entries.length, '', S.slotF)
+    + slotChipHtml(L[0], L[0], c[1], 's5', S.slotF)
+    + slotChipHtml(L[1], L[1], c[2], 's7', S.slotF);
+  if (c[0] > 0 || S.slotF === '미지정') html += slotChipHtml('미지정', '미지정', c[0], '', S.slotF);
+  if (spMode() && S.day) html += slotChipHtml('특강', '❄️ 특강', spN, 'sp', S.slotF);
+  html += gsChipHtml('input', 'mfchip');   // v71 — 입력 줄 학년순 정렬 칩
+  wrap.innerHTML = html;
+  var all = $('#btnAll');
+  if (all) all.textContent = (S.slotF === 'all' ? '전체 일괄 저장' : S.slotF + ' 일괄 저장');
+}
+function paintDaySeg(){
+  $$('#daySeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.day === S.day); });
+}
+function dateForDay(day, base){
+  var d = new Date(String(base || S.date).replace(/-/g,'/'));
+  var dow = d.getDay();
+  var toMonday = (dow === 0) ? 1 : 1 - dow;
+  var monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + toMonday);
+  var idx = DAYS.indexOf(day);
+  return ymd(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx));
+}
+/** 서버 호출 없이 0ms 전환 — 캐시에서 바로 그립니다. (v32: 그 날짜 기록이 없으면 apiDay 로 한 번) */
+function setDay(day){
+  S.day = day;
+  S.date = dateForDay(day);
+  $('#dateInput').value = S.date;
+  paintDaySeg();
+  S.slotF = slotFForDay(S.slotF, day);          // 필터도 그 요일 이름표로 (v22)
+  if (!$('#extraBar').classList.contains('hidden')){ extraSlotSel = ''; buildExtraSlotChips(); }
+  renderRows();
+  ensureDay(S.date);
+  var first = $('#tbody textarea');
+  if (first) first.focus();
+}
+
+/* ── v32 지연 로드 — 그 날짜·그 학생 기록만 서버에서 받아 옵니다 ──
+ * 경량 부팅은 오늘 기록 + 학생별 직전 1건만 들고 있으므로, 다른 날짜로 가거나
+ * 조회 탭에서 지난 달을 열면 그때 필요한 만큼만 받아 캐시에 합칩니다.
+ */
+function dayLoaded(date, teacher){
+  teacher = teacher || S.t;
+  if (!S.slim) return true;
+  // 오늘·앞으로 날짜는 부팅 데이터(오늘 기록 + 학생별 직전 1건)로 충분합니다.
+  if (date && S.today && date >= S.today) return true;
+  return !!S.dayLoad[teacher + '|' + date];
+}
+function ensureDay(date, cb){
+  var teacher = S.t;
+  if (!date || dayLoaded(date, teacher)){ if (cb) cb(false); return; }
+  var k = teacher + '|' + date;
+  if (S.dayBusy[k]){ if (cb) cb(false); return; }
+  S.dayBusy[k] = 1;
+  call('apiDay', [date, teacher], function(res){
+    delete S.dayBusy[k];
+    if (res && res.ok){
+      mergeDay(teacher, date, res);
+      S.dayLoad[k] = 1;
+      afterDayLoad(date);
+      if (cb) cb(false);
+    } else if (cb) cb(true);
+  }, function(){ delete S.dayBusy[k]; if (cb) cb(true); });
+}
+/** apiDay 응답({last, today})을 기록 캐시에 합칩니다(같은 날짜·이름·구분은 새 값으로 교체).
+ *  v55 — 특강 기록은 키 끝에 '\u0001특강'이 붙어 옵니다(같은 날 정규·특강을 모두 들을 때). */
+function mergeDay(teacher, date, res){
+  var list = S.byT[teacher] || (S.byT[teacher] = []);
+  var add = [], seen = {};
+  function pushKey(key, o, dt){
+    if (!o) return;
+    var kind = String(key).indexOf('\u0001') >= 0 ? '특강' : '';
+    var nm = String(key).split('\u0001')[0];
+    add.push({ date: dt, name: nm, content: o.content || '', note: o.note || '',
+      memo: o.memo || '', test: o.test || '', teacher: teacher, kind: kind });
+  }
+  Object.keys(res.today || {}).forEach(function(k){ pushKey(k, res.today[k], date); });
+  Object.keys(res.last || {}).forEach(function(k){ var o = res.last[k]; if (o && o.date) pushKey(k, o, o.date); });
+  add.forEach(function(a){ seen[a.date + '|' + a.name + '|' + a.kind] = 1; });
+  var out = list.filter(function(r){ return !seen[r.date + '|' + r.name + '|' + (r.kind || '')]; });
+  add.forEach(function(a){ out.push(a); });
+  out.sort(function(x, y){ return x.date < y.date ? 1 : (x.date > y.date ? -1 : 0); });
+  S.byT[teacher] = out;
+  if (teacher === S.t){ S.recs = out.slice(); rebuildIndex(); rebuildStudents(); }
+}
+/** 그 날짜 기록을 받아 온 뒤 화면만 다시 그립니다(입력 중 초안은 그대로). */
+function afterDayLoad(date){
+  if (!date || S.date === date){
+    renderRows();
+    if (S.current) renderStudent(S.current, true);
+  }
+  if ((!date || M.date === date) && !$('#view-msg').classList.contains('hidden')) renderMsg();
+  if (!$('#view-lookup').classList.contains('hidden')) updateLookupCounts();
+  paintTT();
+}
+function showEmpty(msg){
+  var el = $('#emptyDay');
+  el.classList.remove('hidden');
+  el.textContent = msg;
+  $('#tbody').innerHTML = '';
+}
+/** 빈 반·빈 요일 안내 (버튼 포함) */
+function showEmptyBox(html){
+  var el = $('#emptyDay');
+  el.classList.remove('hidden');
+  el.innerHTML = html;
+  $('#tbody').innerHTML = '';
+}
+function emptyStateHtml(){
+  var btn = '<button class="btn primary" data-act="openroster">👥 명단 관리 열기</button>';
+  if (!S.day){
+    return '<div class="emptybox"><div class="big">일요일은 수업이 없습니다.</div>' +
+      '<div class="sub">다른 요일을 골라 주세요.</div></div>';
+  }
+  if (!S.students.length){
+    return '<div class="emptybox">' +
+      '<div class="big"><span class="tname">' + esc(S.t) + '</span> 선생님 반에 등록된 학생이 없습니다.</div>' +
+      '<div class="sub">상단 <b>👥 명단 관리</b>에서 학생을 추가해 주세요.<br>학생을 넣으면 요일별 명단과 오늘의 수업 입력이 바로 열립니다.</div>' +
+      btn + '</div>';
+  }
+  return '<div class="emptybox">' +
+    '<div class="big">' + esc(S.day) + '요일 명단이 비어 있습니다.</div>' +
+    '<div class="sub"><b>👥 명단 관리</b>에서 ' + esc(S.day) + '요일 학생을 추가해 주세요.</div>' +
+    btn + '</div>';
+}
+
+/** 🕙 묶음 머리줄 — 요일에 맞는 이름표·아이콘 (v22) */
+function groupIcon(rank, day){
+  if (rank === 2) return '🕘';
+  var s = partLabel(day, rank + 1);
+  return s === '10시' ? '🕙' : (s === '12시' ? '🕛' : (s === '7시' ? '🕖' : '🕔'));
+}
+function groupTitle(rank, day){
+  if (rank === 2) return '시간 미지정';
+  return partLabel(day, rank + 1) + ' 수업';
+}
+/** 🕙 1부 · 2부 묶음 머리줄 (표 한 줄 전체) */
+function groupRowEl(rank, cnt){
+  var tr = document.createElement('tr');
+  tr.className = 'grprow g' + (rank === 0 ? '5' : (rank === 1 ? '7' : '0'));
+  tr.dataset.grp = String(rank);
+  var L = partLabels(S.day);
+  var ic = groupIcon(rank, S.day);
+  var ttl = groupTitle(rank, S.day);
+  var hint = rank === 2 ? '<span class="hint">배지를 누르면 ' + L[0] + '·' + L[1] + '로 바뀝니다</span>' : '';
+  tr.innerHTML = '<td colspan="8"><div class="gin"><i class="ic">' + ic + '</i>' +
+    '<span class="ttl">' + ttl + '</span><span class="cnt">' + cnt + '명</span>' +
+    '<span class="ln"></span>' + hint + '</div></td>';
+  return tr;
+}
+/** ❄️ 특강 묶음 머리줄 (v55) — 정규 수업 묶음과 나란히, 맨 아래에 */
+function groupRowSp(cnt){
+  var tr = document.createElement('tr');
+  tr.className = 'grprow gsp';
+  tr.dataset.grp = 'sp';
+  tr.innerHTML = '<td colspan="8"><div class="gin"><i class="ic">❄️</i>' +
+    '<span class="ttl">방학특강</span><span class="cnt">' + cnt + '명</span>' +
+    '<span class="ln"></span><span class="hint">13:00~16:00 · 정규 수업과 따로 저장됩니다</span></div></td>';
+  return tr;
+}
+
+/* ───── 🕒 보강 바로가기 (v28) ─────
+ * 시간표에서 보강을 잡아 두면 그 날짜가 이번 주가 아닐 때가 많습니다(예: 12.18 금·12.19 토).
+ * 그럴 때 날짜를 일일이 치지 않아도 한 번에 그 날짜 입력으로 갈 수 있게, 앞으로 잡힌 보강 날짜를 칩으로 보여 줍니다.
+ */
+function exJumpList(curDate){
+  var today = todayYmd(), byDate = {}, order = [];
+  function push(date, name, slot){
+    if (!date || date < today) return;
+    var nm = String(name == null ? '' : name).trim();
+    if (!nm || isXdOf(S.t, date, nm)) return;
+    var wd = dayOfDate(date) || '';
+    if (rosterHas(S.t, nm, wd)) return;        // 그 요일 정규 명단 학생은 보강이 아닙니다
+    var arr = byDate[date] || (byDate[date] = []);
+    if (!arr.some(function(x){ return x.n === nm; })) arr.push({ n: nm, s: slotForDay(slot || '', wd) });
+  }
+  Object.keys(S.extra || {}).forEach(function(k){
+    var p = k.split('|');
+    if (p[0] !== S.t || !p[1]) return;
+    (S.extra[k] || []).forEach(function(x){ push(p[1], x.n, x.s); });
+  });
+  (S.extras || []).forEach(function(e){ if (e.teacher === S.t) push(e.date, e.name, e.slot); });
+  (S.byT[S.t] || []).forEach(function(r){ push(r.date, r.name, ''); });
+  Object.keys(byDate).sort().forEach(function(d){
+    if (d === curDate) return;                 // 지금 보고 있는 날짜는 빼고
+    order.push({ date: d, names: byDate[d] });
+  });
+  return order;
+}
+function paintExJump(){
+  [['#exJump', S.date], ['#msgExJump', M.date]].forEach(function(p){
+    var bar = $(p[0]);
+    if (!bar) return;
+    var list = exJumpList(p[1]);
+    if (!list.length){ bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+    var html = '<span class="lab">🕒 보강</span>';
+    list.slice(0, 6).forEach(function(it){
+      var d = it.date, wd = dayOfDate(d) || '', first = it.names[0];
+      var who = it.names.length > 1 ? (first.n + ' 외 ' + (it.names.length - 1) + '명') : first.n;
+      html += '<button data-exjump="' + esc(d) + '" title="' +
+        esc(mdDot(d) + '(' + wd + ') 보강 — 누르면 그 날짜 입력으로 이동합니다') + '">' +
+        '<span class="d">' + esc(mdDot(d)) + '(' + esc(wd) + ')</span>' +
+        '<span class="n">' + esc(who) + (it.names.length === 1 && first.s ? ' · ' + esc(first.s) : '') + '</span></button>';
+    });
+    if (list.length > 6) html += '<span class="lab">외 ' + (list.length - 6) + '일</span>';
+    bar.innerHTML = html;
+    bar.classList.remove('hidden');
+  });
+  paintGangboMiss();      // v51 — 이번 달 결석 중 보강이 아직 없는 학생 한 줄
+}
+/* ───── v51 · 이번 달 결석 중 「보강 미정」 ─────────────────────────────
+ * 이번 달 누적기록에 결석이 있는데, 그 결석일 **뒤로** 보강예약(보강예약 시트 + 이 화면에서
+ * 넣은 보강)도 없고 보강 수업 기록(그 요일 정규 명단에 없는 학생의 기록)도 아직 없는 학생을
+ * 조용히 한 줄로만 알려 줍니다. 강제 팝업·모달은 쓰지 않고, 없으면 줄 자체를 숨깁니다.
+ * 보강을 무조건 잡으라고 하는 것이 아니라 「깜빡하지 않게」 보여 주는 용도입니다.
+ */
+function monthAbsencesOf(teacher, ym){
+  var out = [];
+  (S.byT[teacher] || []).forEach(function(r){
+    if (!r.date || String(r.date).slice(0, 7) !== ym) return;
+    if (isAbsentRec(r)) out.push({ name: r.name, date: r.date });
+  });
+  return out;
+}
+/** 그 결석일 뒤에 보강이 잡혔거나 보강 수업이 기록됐는가 */
+function gangboAfter(teacher, name, date){
+  var hit = false;
+  (S.extras || []).forEach(function(e){
+    if (e.teacher === teacher && e.name === name && e.date && e.date >= date) hit = true;
+  });
+  if (!hit){
+    Object.keys(S.extra || {}).forEach(function(k){
+      if (hit) return;
+      var p = k.split('|');
+      if (p[0] !== teacher || !(p[1] >= date)) return;
+      (S.extra[k] || []).forEach(function(x){ if (x.n === name) hit = true; });
+    });
+  }
+  if (!hit) (S.byT[teacher] || []).forEach(function(r){
+    if (hit || r.name !== name || !r.date) return;
+    if (r.date <= date) return;                         // 결석일 자신·그 이전 기록은 보강이 아닙니다
+    var wd = dayOfDate(r.date);
+    if (wd && !rosterHas(teacher, name, wd)) hit = true; // 그 요일 정규 명단에 없으면 보강 수업
+  });
+  return hit;
+}
+/** 이번 달 결석(보강 미정) — [{n:이름, d:마지막 결석일}] (반 순서) */
+function gangboMissList(){
+  var ym = todayYmd().slice(0, 7);
+  var last = {}, order = [];
+  monthAbsencesOf(S.t, ym).forEach(function(a){
+    if (last[a.name] === undefined) order.push(a.name);
+    if (!last[a.name] || a.date > last[a.name]) last[a.name] = a.date;
+  });
+  var out = [];
+  order.forEach(function(n){
+    if (!gangboAfter(S.t, n, last[n])) out.push({ n: n, d: last[n] });
+  });
+  return out;
+}
+/** v53 — 이 줄을 접어 둘지(기본) 펼쳤는지. 화면을 새로 열면 항상 접힌 채로 시작하고,
+ *  입력·저장으로 이 줄을 다시 그려도 보고 있던 상태를 그대로 둡니다. */
+var GBOPEN = false;
+function paintGangboMiss(){
+  var el = $('#gbMiss');
+  if (!el) return;
+  var list = gangboMissList();
+  if (!list.length){ GBOPEN = false; el.classList.add('hidden'); el.classList.remove('open'); el.innerHTML = ''; return; }
+  el.classList.remove('hidden');
+  if (GBOPEN) el.classList.add('open'); else el.classList.remove('open');
+  el.innerHTML = '<button type="button" class="gbtog" data-gbtoggle="1" aria-expanded="' + (GBOPEN ? 'true' : 'false') + '"' +
+      ' title="' + (GBOPEN ? '누르면 결석 학생 명단을 접습니다' : '누르면 결석 학생 명단이 펼쳐집니다') + '">' +
+      '<span class="lab">🧩 이번 달 결석(보강 미정)</span>' +
+      '<span class="cnt">' + list.length + '명</span>' +
+      '<span class="ar">' + (GBOPEN ? '▴' : '▾') + '</span>' +
+    '</button>' +
+    '<button type="button" class="gbmng" data-gbopen="1" title="보강 미정 학생과 잡혀 있는 보강 일정을 한눈에 보고 예약·취소합니다">📋 보강 관리</button>' +   // v71
+    '<div class="gbnames">' + list.map(function(x){
+      return '<button type="button" data-gbname="' + esc(x.n) + '" title="' +
+        esc(mdDot(x.d) + ' 결석 — 이 뒤로 보강이 없습니다. 누르면 ' + x.n + ' 학생 진도 조회로 갑니다') + '">' +
+        esc(x.n) + '</button>';
+    }).join('<span class="sep">·</span>') + '</div>';
+}
+/** v53 — 머리 칩을 누를 때마다 접기 ↔ 펼치기 (화살표도 ▾ / ▴ 로 바뀝니다) */
+function toggleGbMiss(){
+  GBOPEN = !GBOPEN;
+  paintGangboMiss();
+}
+
+/* ───── v71 · 📋 보강 관리 모달 — 보강 미정 학생과 잡혀 있는 보강을 한눈에 ─────
+ * 왼쪽: 이번 달 누적기록 결석 뒤로 보강(보강예약·보강 수업)이 아직 없는 학생 (gangboMissList 와 같은 규칙).
+ *       학생마다 날짜·시간대를 고르고 「예약」 → addExtraFor(apiExtraAdd) 로 보강예약에 바로 저장합니다.
+ * 오른쪽: 지금 잡혀 있는 보강 일정(S.extras — 오늘 이후 · 지금 선생님 반). 「취소」로 바로 뺍니다.
+ */
+var GB = { open: false, date: '' };
+/** 보강 기본 날짜 — 내일(일요일이면 월요일), 결석일보다 앞서지 않게 */
+function gbDefaultDate(absDate){
+  var d = addDaysISO(todayYmd(), 1);
+  if (!dayOfDate(d)) d = addDaysISO(d, 1);
+  if (absDate && absDate > d) d = absDate;
+  if (!dayOfDate(d)) d = addDaysISO(d, 1);
+  return d;
+}
+/** 그 날짜 요일에 맞는 보강 시간대 옵션 (월~금 5시·7시 / 토 10시·12시 / 미지정) */
+function gbSlotOptionsHtml(date, want){
+  var day = dayOfDate(date) || '';
+  var L = day ? partLabels(day) : [];
+  var list = L.concat(['']);
+  var has = (want === undefined || want === null) ? (L[0] || '') : (list.indexOf(want) >= 0 ? want : '');
+  return list.map(function(s){
+    return '<option value="' + esc(s) + '"' + (s === has ? ' selected' : '') + '>' + esc(s || '미지정') + '</option>';
+  }).join('');
+}
+/** 보강 미정 학생 — 학년순(gb) 설정이 있으면 학년순 */
+function gbMissSorted(){
+  var list = gangboMissList();
+  var dir = gsOf('gb');
+  if (dir !== 'asc' && dir !== 'desc') return list;
+  var map = {}, order = [];
+  list.forEach(function(x){ map[x.n] = x; order.push(x.n); });
+  return gradeSortedList(order, dir, function(n){ return stuGrade(n); }).map(function(n){ return map[n]; });
+}
+/** 지금 잡혀 있는 보강 일정 (오늘 이후 · 지금 선생님 반) — 날짜 → 시간대 → 이름 순 */
+function gbExtrasSorted(){
+  var today = todayYmd();
+  return (S.extras || []).filter(function(e){
+    return e && e.teacher === S.t && e.date && e.date >= today;
+  }).slice().sort(function(a, b){
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    var sa = (a.slot === '특강') ? 9 : slotRank(a.slot || ''), sb = (b.slot === '특강') ? 9 : slotRank(b.slot || '');
+    if (sa !== sb) return sa - sb;
+    return String(a.name) < String(b.name) ? -1 : (String(a.name) > String(b.name) ? 1 : 0);
+  });
+}
+function gbRowHtml(x){
+  var d = GB.date || gbDefaultDate(x.d);
+  return '<div class="gbrow" data-name="' + esc(x.n) + '">' +
+    '<div class="gbwho"><b>' + esc(x.n) + '</b><span class="gbabs">' + esc(mdDot(x.d)) + ' 결석</span></div>' +
+    '<input type="date" class="gbdate" value="' + esc(d) + '" aria-label="' + esc(x.n + ' 보강 날짜') + '" title="보강 날짜 (오늘 이후 · 일요일 제외)">' +
+    '<select class="gbslot" aria-label="' + esc(x.n + ' 보강 시간') + '" title="보강 시간대 (고른 날짜 요일 기준)">' + gbSlotOptionsHtml(d) + '</select>' +
+    '<button type="button" class="btn primary mini gbbook" data-gbbook="1" title="' + esc(x.n + ' 님의 보강을 이 날짜·시간에 예약합니다') + '">예약</button>' +
+  '</div>';
+}
+function gbExRowHtml(e){
+  var wd = dayOfDate(e.date) || e.day || '';
+  var when = mdDot(e.date) + (wd ? '(' + wd + ')' : '') + ' · ' + (e.slot ? e.slot : '시간 미지정');
+  return '<div class="gbrow gbex" data-name="' + esc(e.name) + '" data-date="' + esc(e.date) + '">' +
+    '<div class="gbwho"><b>' + esc(e.name) + '</b><span class="gbwhen"><span class="d">' + esc(when) + '</span></span></div>' +
+    '<button type="button" class="btn ghost mini gbcancel" data-gbcancel="1" title="' + esc(e.name + ' 님의 ' + mdDot(e.date) + ' 보강 예약을 취소합니다') + '">취소</button>' +
+  '</div>';
+}
+function gbBodyHtml(){
+  var miss = gbMissSorted(), exs = gbExtrasSorted();
+  var left = miss.length
+    ? miss.map(gbRowHtml).join('')
+    : '<div class="gbempty">이번 달 결석 중 보강이 아직 없는 학생이 없습니다.</div>';
+  var right = exs.length
+    ? exs.map(gbExRowHtml).join('')
+    : '<div class="gbempty">잡혀 있는 보강 일정이 없습니다.<br>보강을 잡으면 여기에 나옵니다.</div>';
+  return '<div class="gbcols">' +
+    '<section class="gbcol" aria-label="보강 미정">' +
+      '<div class="gbcolh"><b>보강 미정</b><span class="n">' + miss.length + '명</span>' + gsChipHtml('gb') + '</div>' +
+      '<div class="gblist">' + left + '</div>' +
+    '</section>' +
+    '<section class="gbcol" aria-label="잡혀 있는 보강">' +
+      '<div class="gbcolh"><b>잡혀 있는 보강</b><span class="n">' + exs.length + '건</span></div>' +
+      '<div class="gblist">' + right + '</div>' +
+    '</section>' +
+  '</div>';
+}
+function renderGbModal(){
+  var body = $('#gbBody');
+  if (!body) return;
+  body.innerHTML = gbBodyHtml();
+  var foot = $('#gbFoot');
+  if (foot) foot.textContent = S.t + ' 선생님 반 · 이번 달(' + todayYmd().slice(0, 4) + '.' + todayYmd().slice(5, 7) + ') 결석 기준 — 왼쪽 학생 옆에서 날짜·시간을 고르고 「예약」을 누르면 보강예약에 바로 저장됩니다. 오른쪽 「취소」는 그 보강예약을 뺍니다(누적기록은 그대로).';
+  paintGsChips();
+}
+function openGbModal(){
+  GB.open = true; GB.date = '';
+  var m = $('#gbModal');
+  if (m) m.classList.remove('hidden');
+  renderGbModal();
+  paintGsChips();
+}
+function closeGbModal(){
+  GB.open = false;
+  var m = $('#gbModal');
+  if (m) m.classList.add('hidden');
+}
+/** 학생 줄의 날짜가 바뀌면 그 요일 이름표로 시간대 선택지를 다시 채웁니다 */
+function gbFillSlot(row){
+  if (!row) return;
+  var di = row.querySelector('.gbdate'), se = row.querySelector('.gbslot');
+  if (!di || !se) return;
+  var day = dayOfDate(di.value) || '';
+  var L = day ? partLabels(day) : [];
+  var list = L.concat(['']);
+  var cur = se.value || '';
+  var has = list.indexOf(cur) >= 0 ? cur : (L[0] || '');
+  se.innerHTML = list.map(function(s){
+    return '<option value="' + esc(s) + '"' + (s === has ? ' selected' : '') + '>' + esc(s || '미지정') + '</option>';
+  }).join('');
+  se.value = has;
+}
+/** 「예약」 — 그 학생 옆에서 바로 보강 날짜·시간을 잡아 보강예약(apiExtraAdd)에 저장 */
+function gbBookRow(btn){
+  var row = btn ? btn.closest('.gbrow') : null;
+  if (!row) return;
+  var name = row.dataset.name || '';
+  var di = row.querySelector('.gbdate'), se = row.querySelector('.gbslot');
+  var date = di ? String(di.value || '') : '';
+  if (!date){ toast('보강 날짜를 골라 주세요.', true); return; }
+  if (date < todayYmd()){ toast('지난 날짜에는 보강을 넣을 수 없습니다.', true); return; }
+  var day = dayOfDate(date);
+  if (!day){ toast('일요일은 수업이 없습니다. 다른 날짜를 골라 주세요.', true); return; }
+  var slot = se ? slotForDay(se.value || '', day) : '';
+  addExtraFor(S.t, date, name, slot, function(){
+    renderGbModal();
+    toast(name + ' 님을 ' + mdDot(date) + '(' + day + ')' + (slot ? ' ' + slot : '') + ' 보강으로 예약했습니다.');
+  });
+  renderGbModal();     // 화면 먼저 — 보강 미정에서 빠지고 잡혀 있는 보강으로 올라갑니다
+  paintGangboMiss();
+}
+/** 「취소」 — 잡혀 있는 보강예약을 뺍니다 (누적기록은 그대로) */
+function gbCancelRow(btn){
+  var row = btn ? btn.closest('.gbrow') : null;
+  if (!row) return;
+  var name = row.dataset.name || '', date = row.dataset.date || '';
+  if (!name || !date) return;
+  removeExtra(S.t, date, name);
+  renderGbModal();
+  paintGangboMiss();
+}
+
+/** 보강 날짜 칩 → 그 날짜의 입력/문자 화면으로 (지금 보고 있는 탭에 맞춰) */
+function jumpToDate(date){
+  if (!date) return;
+  var wd = dayOfDate(date);
+  if (!wd){ toast('일요일은 수업이 없습니다.'); return; }
+  if (CURTAB === 'msg'){
+    M.date = date; M.day = wd;
+    var md = $('#msgDate'); if (md) md.value = date;
+    renderMsg();
+    ensureDay(date);
+  } else {
+    S.date = date; S.day = wd;
+    var di = $('#dateInput'); if (di) di.value = date;
+    paintDaySeg();
+    renderRows();
+    ensureDay(date);
+  }
+  toast(mdDot(date) + '(' + wd + ') 보강 날짜로 이동했습니다.');
+}
+
+/* ── v35 「오늘」 버튼 — 지금 보고 있는 날짜를 오늘로 되돌립니다 ─────────────
+ * 입력 탭·학부모 문자 탭·학사일정 탭의 날짜 칸 바로 옆에 있고, 이미 오늘이면
+ * 버튼을 흐리게(disabled) 두어 지금이 오늘임을 알 수 있게 합니다.
+ */
+function goToday(kind){
+  var t = todayYmd();
+  if (kind === 'msg'){
+    if (M.date === t) return;
+    M.date = t; M.day = dayOfDate(t);
+    var md = $('#msgDate'); if (md) md.value = t;
+    renderMsg();
+    ensureDay(t);
+    return;
+  }
+  if (kind === 'exam'){
+    if (S.examDate === t) return;
+    S.examDate = t;
+    renderExams();
+    return;
+  }
+  if (S.date === t) return;
+  S.date = t; S.day = dayOfDate(t);
+  var di = $('#dateInput'); if (di) di.value = t;
+  paintDaySeg();
+  S.slotF = slotFForDay(S.slotF, S.day);      // 요일이 바뀌면 시간대 필터 이름표도 그 요일 것으로
+  if (!$('#extraBar').classList.contains('hidden')){ extraSlotSel = ''; buildExtraSlotChips(); }
+  renderRows();
+  ensureDay(t);
+}
+/** 세 화면의 「오늘」 버튼을 지금 날짜에 맞춰 흐리게/진하게 바꿉니다. */
+function paintTodayBtns(){
+  var t = todayYmd();
+  [['#btnTodayInput', S.date], ['#btnTodayMsg', M.date], ['#btnTodayExam', S.examDate]].forEach(function(p){
+    var b = $(p[0]);
+    if (b) b.disabled = (p[1] === t);
+  });
+}
+
+function renderRows(){
+  var tb = $('#tbody');
+  paintExJump();
+  paintTodayBtns();
+  var all = viewEntries(S.day, S.date);                    // v55 — 전체에는 특강 학생도 함께
+  var entries = (S.slotF === '특강')
+    ? (spMode() ? specialEntries(S.day, S.date) : [])
+    : all.filter(function(e){ return slotFilterOk(e.s); });
+  // v71 — 학년순 정렬(시간대 묶음 안) + 화면 차례 번호 GS_NO
+  var gsDir = gsOf('input');
+  GS_NO = null;
+  if (gsDir){
+    entries = gradeSortedEntries(entries, gsDir);
+    GS_NO = {};
+    var gsCnt = {};
+    entries.forEach(function(e){
+      if (e.s === '특강' || e.x) return;
+      var gk = slotRank(e.s);
+      gsCnt[gk] = (gsCnt[gk] || 0) + 1;
+      GS_NO[e.n] = gsCnt[gk];
+    });
+  }
+  tb.innerHTML = '';
+  if (!entries.length){
+    if (!all.length){
+      showEmptyBox(emptyStateHtml());
+    } else if (S.slotF === '특강'){
+      showEmptyBox('<div class="emptybox"><div class="big">' + esc(S.day || '') + '요일 특강 학생이 없습니다.</div>' +
+        '<div class="sub"><b>👥 명단 관리</b>에서 학생 이름 아래 <b>❄️ 특강</b>을 켜고 ' + esc(S.day || '') + '요일을 골라 주세요.<br>' +
+        '오늘만 특강으로 오는 학생은 <b>＋ 오늘만 학생 추가(보강)</b>에서 시간을 <b>특강</b>으로 넣으면 됩니다.</div>' +
+        '<button class="btn primary" data-act="openroster">👥 명단 관리 열기</button></div>');
+    } else {
+      showEmptyBox('<div class="emptybox"><div class="big">' + esc(S.slotF) + ' 시간대 학생이 없습니다.</div>' +
+        '<div class="sub">' + esc(S.day || '') + '요일 명단에 ' + esc(S.slotF) + ' 학생이 없습니다.<br>' +
+        '학생 이름 옆 <b>배지</b>를 눌러 시간대를 정하거나 <b>전체</b>로 보세요.</div>' +
+        '<button class="btn primary" data-act="allslot">전체로 보기</button></div>');
+    }
+    paintSlotF();
+    return;
+  }
+  $('#emptyDay').classList.add('hidden');
+  var frag = document.createDocumentFragment();
+  var showHead = (S.slotF === 'all');
+  var lastKey = null;
+  entries.forEach(function(e, i){
+    if (showHead){
+      var key = (e.s === '특강') ? 'sp' : slotRank(e.s);
+      if (key !== lastKey){
+        frag.appendChild(e.s === '특강'
+          ? groupRowSp(entries.filter(function(z){ return z.s === '특강'; }).length)
+          : groupRowEl(key, entries.filter(function(z){ return z.s !== '특강' && slotRank(z.s) === key; }).length));
+        lastKey = key;
+      }
+    }
+    frag.appendChild(rowFor(e.n, i, entries.length, e.s === '특강'));
+  });
+  tb.appendChild(frag);
+  $$('#tbody tr:not(.grprow)').forEach(autoSizeRow);
+  applySearch();
+  updateSelCount();
+  paintSlotF();
+  renderDday();
+  paintTT();      // v26 — 🕒 시간표 탭이 보이면 함께 갱신
+}
+
+/** 입력 칸 자동 높이 (한 줄로 시작해 내용이 늘면 늘어남) */
+function autoSizeTa(el){
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = Math.max(32, el.scrollHeight + 2) + 'px';
+}
+function autoSizeRow(tr){
+  if (!tr) return;
+  $$('textarea', tr).forEach(autoSizeTa);
+}
+
+/** v71 — 그 날짜 이전의 최근 기록 n건 (날짜 내림차순 → 최신이 먼저). 추가 서버 호출 없이 S.idx 캐시만 씁니다. */
+function recentBefore(name, date, n){
+  var list = S.idx[name] || [], out = [];
+  for (var i = 0; i < list.length && out.length < n; i++){
+    if (list[i].date < date) out.push(list[i]);
+  }
+  return out;
+}
+/** v71 — 직전 수업 한 건(작은 블록) — 날짜 · 진도 · 과제/특이사항 (최신 것만 테스트·메모도 함께) */
+function lastRecHtml(r, older){
+  return '<div class="lrec' + (older ? ' older' : '') + '">' +
+    '<div class="ld">' + esc(dshort(r.date)) + (r.kind === '특강' ? ' · 특강' : '') + (older ? ' <span class="old">이전</span>' : '') + '</div>' +
+    (r.content ? '<div class="lc">' + esc(r.content) + '</div>' : '') +
+    (r.note ? '<div class="ln">' + esc(r.note) + '</div>' : '') +
+    (!older && r.test ? '<div class="lt" title="' + esc(testLabel(r.test)) + '">📝 테스트 · ' + esc(testLabel(r.test)) + '</div>' : '') +
+    (!older && r.memo ? '<div class="lm" title="' + esc(r.memo) + '">🔒 내부메모 · ' + esc(r.memo) + '</div>' : '') +
+  '</div>';
+}
+/** v71 — 지난 수업 칸: 직전 수업 1~2건(날짜·진도·과제/특이사항)을 작게 쌓아 보여 줍니다. 최신 1건이 맨 위. */
+function lastCellHtml(name){
+  var recs = recentBefore(name, S.date, 2).filter(function(r){
+    return !!(r.content || r.note || r.memo || r.test);
+  });
+  if (recs.length){
+    var latest = recs[0];
+    var html = recs.map(function(r, i){ return lastRecHtml(r, i > 0); }).join('');
+    html += '<button class="copy" data-act="copy"' + (latest.content ? '' : ' disabled') + '>↩ 지난 진도 그대로</button>';
+    return html;
+  }
+  return '<div class="lc none">이전 기록 없음</div>' +
+    '<button class="copy" data-act="copy" disabled>↩ 지난 진도 그대로</button>';
+}
+
+function rowFor(name, idx, total, isSpRow, entry){
+  var isSp = !!isSpRow;                                    // v55 — ❄️ 특강 줄
+  var rec = recOn(name, S.date, isSp ? '특강' : '');
+  var draft = draftOf(S.date, name);
+  var content = draft ? draft.content : (rec ? rec.content : '');
+  var note = draft ? draft.note : (rec ? rec.note : '');
+  var memo = draft ? (draft.memo || '') : (rec ? (rec.memo || '') : '');
+  var test = draft ? (draft.test || '') : (rec ? (rec.test || '') : '');
+  var tp = testSplit(test);
+  var exOn = isSp ? null : extraOf(name, S.date, S.day);
+  var isExtra = isSp ? !!(entry && entry.x) : !!exOn;
+  var pending = !!S.tx[k2(S.date, name)];
+  var absState = absentStateOf(rec, draft);      // v60 — 결석 표시(지금 화면 / 저장됨)
+  // 🕙 시간대 배지 — 이 요일 시간(1부/2부, 토요일은 10시/12시). 누르면 1부 ↔ 2부 (v22)
+  var slot = isSp ? '특강' : (isExtra ? exOn.s : slotOf(name, S.day));
+  var no = (isSp || isExtra) ? 0 : ((GS_NO && GS_NO[name]) ? GS_NO[name] : groupNo(name));   // 이 시간대 묶음 안에서 1,2,3… (v23 · v71 학년순이면 화면 차례)
+  var canDrag = !isSp && !isExtra && !GS_NO && groupListOf(name).length > 1;   // v71 — 학년순 정렬 중에는 순서 끌기 잠금
+  var tr = document.createElement('tr');
+  tr.dataset.name = name;
+  tr.dataset.slot = slot;
+  tr.dataset.kind = isSp ? '특강' : '';                   // v55 — 저장할 때 수업시간 = 특강
+  if (isSp) tr.classList.add('is-sp');
+  if (rec) tr.classList.add('has-rec');
+  if (absState.live) tr.classList.add('absent');                  // v60 — 이름 취소선·흐린 톤
+  if (absState.saved) tr.classList.add('absent-saved');            // v60 — 연한 빨강 줄 + 붉은 강조선
+  if (S.sel[k2(S.date, name)]) tr.classList.add('checked');
+  tr.innerHTML =
+    '<td class="c-chk">' +
+      '<input type="checkbox" class="rowchk"' + (S.sel[k2(S.date, name)] ? ' checked' : '') + '>' +
+    '</td>' +
+    '<td class="who">' +
+      '<div class="whohead">' +
+        '<button class="wno' + (no ? '' : ' off') + '" data-act="no" title="' +
+          (isSp ? '방학특강 줄은 정규 순번과 따로 셈합니다' : (isExtra ? '보강 학생은 순번이 없습니다' : '클릭하여 이 시간대 안에서 순번 이동')) + '">' + (no ? no : '–') + '</button>' +
+        '<div class="nm">' + esc(name) + '</div>' +
+        (isSp
+          ? '<button class="sbadge sp" data-act="spinfo" title="방학특강 (13:00~16:00) — 정규 수업과 따로 저장됩니다. 특강 요일은 명단 관리에서 바꿉니다">특강</button>'
+          : '<button class="sbadge ' + slotClass(slot) + '" data-act="slot" title="' +
+            (isExtra ? '오늘만 적용되는 시간대 — 누르면 ' + partLabels(S.day).join(' ↔ ') + '로 바뀝니다'
+                     : '누르면 이 요일 시간대가 ' + partLabels(S.day).join(' → ') + '로 바뀝니다') +
+            '">' + esc(slotName(slot)) + '</button>') +
+        '<button class="dh" data-act="drag" title="' +
+          (isSp ? '방학특강 줄은 순서를 바꿀 수 없습니다' : (isExtra ? '보강 학생은 순서를 바꿀 수 없습니다' : (canDrag ? '끌어서 순서 바꾸기' : '같은 시간대 학생이 없어 순서를 바꿀 수 없습니다'))) +
+          '"' + (canDrag ? '' : ' disabled') + ' aria-label="순서 끌어놓기">⋮⋮</button>' +
+      '</div>' +
+      '<div class="row2">' +
+        examBadgeHtml(name, S.date) +
+        '<button class="abs' + (absState.live ? ' on' : '') + '" data-act="abs">결석</button>' +
+        '<span class="badge-saved' + (absState.saved ? ' abs-saved' : '') + (rec ? '' : ' hidden') + '">' +
+          (absState.saved ? '✕ 결석 저장됨' : '✓ 저장됨') + '</span>' +
+        (isSp ? '<span class="tag-sp">[특강]</span>' : '') +
+        (isExtra ? '<span class="tag-extra">' + (isSp ? '오늘만' : '보강') + '</span><button class="rmx" data-act="rmextra" title="오늘 목록에서 빼기">✕</button>' : '') +
+      '</div>' +
+    '</td>' +
+    '<td class="last">' + lastCellHtml(name) + '</td>' +
+    '<td class="today">' +
+      '<div class="qbtns">' +
+        '<button type="button" class="qb note" data-act="note" title="이 학생의 개념노트 단원별 진도표를 엽니다 — 단원을 누르면 아래 칸에 [개념노트] 과목 단원이 함께 적힙니다">개념노트</button>' +
+        '<button type="button" class="qb" data-act="qprob" title="오늘 진도 칸에 [문제풀이] 줄을 넣고 바로 이어 적을 수 있게 합니다">문제풀이</button>' +
+        '<button type="button" class="qb" data-act="qexam" title="오늘 진도 칸에 [시험대비] 줄을 넣고 바로 이어 적을 수 있게 합니다">시험대비</button>' +
+      '</div>' +
+      '<textarea rows="1" placeholder="오늘 다룬 진도 (교재·단원·페이지)">' + esc(content) + '</textarea></td>' +
+    '<td class="note"><textarea rows="1" placeholder="과제·특이사항">' + esc(note) + '</textarea></td>' +
+    '<td class="test"><div class="ttp">' +
+      '<input type="text" class="tp-n" autocomplete="off" placeholder="시험명 (예: 고차방정식)" title="시험명만 써도 되고, 점수와 함께 써도 됩니다. 예: 일일테스트, 고차방정식 — 이 내용은 학부모 문자에도 함께 들어갑니다." value="' + esc(tp.name) + '">' +
+      '<input type="text" class="tp-s" autocomplete="off" placeholder="점수 (예: 8/10, 85점)" title="점수만 써도 되고, 시험명과 함께 써도 됩니다. 예: 8/10, 85점 — 이 내용은 학부모 문자에도 함께 들어갑니다." value="' + esc(tp.score) + '">' +
+    '</div></td>' +
+    '<td class="memo"><textarea rows="1" placeholder="🔒 학부모에게 보내지 않는 메모" title="여기에 쓴 내용은 학부모 문자에 들어가지 않습니다. Alt+Enter로 줄바꿈">' + esc(memo) + '</textarea></td>' +
+    '<td class="act"><button class="btnrow' + (rec ? ' on' : '') + (pending ? ' pending' : '') + '" data-act="save">' +
+      (pending ? '저장 중…' : (rec ? '수정 저장' : '저장')) + '</button></td>';
+  return tr;
+}
+
+function rowByName(name, kind){
+  var rows = $$('#tbody tr');
+  for (var i = 0; i < rows.length; i++){
+    if (rows[i].dataset.name !== name) continue;
+    if (rows[i].classList.contains('grprow')) continue;
+    // v55 — kind 를 주면 그 구분의 줄만 (정규 '' / 특강 '특강'). 안 주면 어느 줄이든.
+    if (kind !== undefined && (rows[i].dataset.kind === '특강' ? '특강' : '') !== (kind === '특강' ? '특강' : '')) continue;
+    return rows[i];
+  }
+  return null;
+}
+
+function patchRow(tr){
+  if (!tr) return;
+  var name = tr.dataset.name;
+  var rec = recOn(name, S.date, tr.dataset.kind);
+  var draft = draftOf(S.date, name);
+  var absState = absentStateOf(rec, draft);       // v60 — rec(저장됨)·초안(저장 전)을 함께 봅니다
+  var pending = !!S.tx[k2(S.date, name)];
+  tr.classList.toggle('has-rec', !!rec);
+  tr.classList.toggle('absent', absState.live);                 // 이름 취소선
+  tr.classList.toggle('absent-saved', absState.saved);          // 연한 빨강 줄 (저장된 결석)
+  var absBtn = tr.querySelector('.abs');
+  if (absBtn) absBtn.classList.toggle('on', absState.live);      // 결석 버튼 빨간 활성
+  var badge = tr.querySelector('.badge-saved');
+  if (badge){
+    badge.classList.toggle('hidden', !rec);
+    badge.classList.toggle('abs-saved', absState.saved);
+    badge.textContent = absState.saved ? '✕ 결석 저장됨' : '✓ 저장됨';
+  }
+  var btn = tr.querySelector('td.act .btnrow');
+  if (btn){
+    btn.classList.toggle('on', !!rec);
+    btn.classList.toggle('pending', pending);
+    btn.textContent = pending ? '저장 중…' : (rec ? '수정 저장' : '저장');
+  }
+}
+function refreshLastCells(){
+  $$('#tbody tr').forEach(function(tr){
+    var cell = tr.querySelector('td.last');
+    if (cell) cell.innerHTML = lastCellHtml(tr.dataset.name);
+  });
+}
+
+function applySearch(){
+  var q = ($('#q').value || '').trim();
+  $$('#tbody tr').forEach(function(tr){
+    if (tr.classList.contains('grprow')){ tr.classList.toggle('hidden', !!q); return; }
+    tr.classList.toggle('hidden', !mpMatch(tr.dataset.name || '', q));   // v40 — 이름 일부 또는 초성
+  });
+}
+function visibleRows(){
+  return $$('#tbody tr').filter(function(tr){
+    return !tr.classList.contains('hidden') && !tr.classList.contains('grprow');
+  });
+}
+function focusCell(tr, which){
+  if (!tr) return;
+  var el = which === 'note' ? tr.querySelector('td.note textarea')
+    : (which === 'test' ? tr.querySelector('td.test .tp-n')
+    : (which === 'tscore' ? tr.querySelector('td.test .tp-s')
+    : (which === 'memo' ? tr.querySelector('td.memo textarea') : tr.querySelector('td.today textarea'))));
+  if (el){ el.focus(); if (el.select) el.select(); }
+}
+function focusRow(name){
+  var tr = rowByName(name);
+  if (tr){ tr.scrollIntoView({block:'center'}); focusCell(tr, 'today'); }
+}
+function updateSelCount(){
+  var n = $$('#tbody .rowchk').filter(function(c){ return c.checked; }).length;
+  var el = $('#selN');
+  if (el) el.textContent = n;
+  $$('#tbody tr').forEach(function(tr){
+    var c = tr.querySelector('.rowchk');
+    tr.classList.toggle('checked', !!(c && c.checked));
+  });
+}
+function rowValues(tr){
+  return {
+    name: tr.dataset.name,
+    content: tr.querySelector('td.today textarea').value,
+    note: tr.querySelector('td.note textarea').value,
+    test: testOf(tr),
+    memo: tr.querySelector('td.memo textarea').value,
+    kind: (tr.dataset.kind === '특강' ? '특강' : ''),     // v55 — 특강 줄
+    slot: (tr.dataset.slot || '')
+  };
+}
+/** 바뀐 줄만: 저장된 값과 다르거나, 저장된 값을 지운 경우 */
+function collect(rows){
+  var out = [];
+  rows.forEach(function(tr){
+    var v = rowValues(tr);
+    var c = (v.content || '').trim();
+    var n = (v.note || '').trim();
+    var t = (v.test || '').trim();
+    var m = (v.memo || '').trim();
+    var saved = recOn(v.name, S.date, v.kind);
+    var sc = saved ? (saved.content || '').trim() : '';
+    var sn = saved ? (saved.note || '').trim() : '';
+    var st2 = saved ? (saved.test || '').trim() : '';
+    var sm = saved ? (saved.memo || '').trim() : '';
+    if (c === sc && n === sn && t === st2 && m === sm) return;
+    out.push({ name: v.name, content: c, note: n, test: t, memo: m, kind: v.kind, slot: v.slot });
+  });
+  return out;
+}
+
+/* ───── 저장: 화면 먼저, 서버는 백그라운드 ───── */
+var SQ = { items: [], busy: false };
+function saveRows(rows, label){
+  var recs = collect(rows);
+  if (!recs.length){ toast('저장할 내용이 없습니다. (바뀐 칸이 없습니다)'); return; }
+  var date = S.date;
+  var teacher = S.t;
+  recs.forEach(function(r){
+    applyLocalRec(teacher, date, r.name, r.content, r.note, r.memo, r.test, r.kind);   // 화면·카운트 즉시 갱신
+    dropDraft(date, r.name);
+    S.tx[k3(teacher, date, r.name)] = true;
+  });
+  rows.forEach(function(tr){
+    var chk = tr.querySelector('.rowchk');
+    if (chk && chk.checked){ chk.checked = false; S.sel[k2(S.date, tr.dataset.name)] = false; }
+    patchRow(tr);          // v60 — 결석/출석 표시는 patchRow 가 rec 상태를 보고 맞춥니다
+    tr.classList.add('saved');
+    setTimeout(function(){ tr.classList.remove('saved'); }, 1200);
+  });
+  updateSelCount();
+  refreshLastCells();
+  updateLookupCounts();
+  paintTT();      // v26 — 저장된 기록이 보강 줄로 올라올 수 있음
+  paintGangboMiss();   // v51 — 결석으로 저장하면 「보강 미정」 줄에도 바로 반영
+  if (S.current) renderStudent(S.current, true);
+  updateHeader();
+  toast(label + ' ' + recs.length + '명 저장됨' + (recs.length > 1 ? ' — 저장 중…' : ''));
+  SQ.items.push({ teacher: teacher, date: date, records: recs });
+  pumpSave();
+}
+
+function pumpSave(){
+  if (SQ.busy || !SQ.items.length){ updateHeader(); return; }
+  var job = SQ.items.shift();
+  SQ.busy = true;
+  updateHeader();
+  call('apiSave', [{ teacher: job.teacher, date: job.date, records: job.records }], function(res){
+    SQ.busy = false;
+    if (!res || !res.ok){
+      saveFailed(job, res && res.message);
+      return;
+    }
+    (job.records || []).forEach(function(r){ delete S.tx[k3(job.teacher, job.date, r.name)]; });
+    (res.results || []).forEach(function(x){
+      applyLocalRec(job.teacher, job.date, x.name, x.content || '', x.note || '', x.memo || '', x.test || '', x.kind || '');
+    });
+    if (job.teacher === S.t && job.date === S.date){
+      (job.records || []).forEach(function(r){ patchRow(rowByName(r.name, r.kind)); });
+      refreshLastCells();
+    }
+    updateLookupCounts();
+    if (S.current) renderStudent(S.current, true);
+    updateHeader();
+    histRefreshSoon(job.teacher);      // v33 — 저장한 그 선생님 이력만 조용히 맞춥니다
+    pumpSave();
+  }, function(err){
+    SQ.busy = false;
+    saveFailed(job, err && err.message ? err.message : err);
+  });
+}
+
+function saveFailed(job, msg){
+  (job.records || []).forEach(function(r){ delete S.tx[k3(job.teacher, job.date, r.name)]; });
+  toast('저장 실패: ' + (msg || '알 수 없는 오류') + ' — 시트에서 다시 불러옵니다.', true);
+  if (job.teacher === S.t && job.date === S.date){
+    (job.records || []).forEach(function(r){ patchRow(rowByName(r.name, r.kind)); });
+  }
+  updateHeader();
+  SQ.items.length = 0;
+  sync(true);
+}
+
+/* ───── 줄 동작: 지난 진도 복사 / 결석 / 저장 / 보강 줄 빼기 ───── */
+function onRowAction(e){
+  var btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  var tr = btn.closest('tr');
+  if (!tr) return;
+  var act = btn.dataset.act;
+
+  if (act === 'note'){                 // v43 — 개념노트: 이 학생의 진도표 모달 (오늘 진도 칸에도 함께 적힘)
+    noteOpen(tr.dataset.name, null, 'input');
+    return;
+  }
+  if (act === 'qprob'){ todayMarkPut(tr, '문제풀이'); return; }   // v43 — 「[문제풀이] 」 줄 + 커서
+  if (act === 'qexam'){ todayMarkPut(tr, '시험대비'); return; }   // v43 — 「[시험대비] 」 줄 + 커서
+  if (act === 'copy'){
+    var st = lastBefore(tr.dataset.name, S.date);
+    if (!st || !st.content) return;
+    var ta = tr.querySelector('td.today textarea');
+    var cur = ta.value.trim();
+    ta.value = cur ? cur + ' / ' + st.content : st.content;
+    S.drafts[k2(S.date, tr.dataset.name)] = { content: ta.value, note: tr.querySelector('td.note textarea').value,
+      test: testOf(tr), memo: tr.querySelector('td.memo textarea').value };
+    ta.focus();
+    toast('지난 진도를 복사했습니다.');
+  } else if (act === 'abs'){
+    var ni = tr.querySelector('td.note textarea');
+    var on = btn.classList.toggle('on');
+    if (on){
+      if (!ni.value.trim()) ni.value = '결석';
+      else if (ni.value.indexOf('결석') < 0) ni.value = '결석 / ' + ni.value.trim();
+    } else {
+      ni.value = ni.value.replace(/^결석\s*\/\s*/, '').replace(/^결석$/, '').trim();
+    }
+    S.drafts[k2(S.date, tr.dataset.name)] = { content: tr.querySelector('td.today textarea').value, note: ni.value,
+      test: testOf(tr), memo: tr.querySelector('td.memo textarea').value };
+    patchRow(tr);      // v60 — 결석 버튼·이름 취소선·줄 표시를 한 곳에서 맞춥니다 (해제 뒤 「수정 저장」으로 되돌릴 수 있음)
+  } else if (act === 'save'){
+    saveRows([tr], '이 학생');
+  } else if (act === 'slot'){
+    toggleRowSlot(tr);
+  } else if (act === 'spinfo'){        // v55 — 특강 배지는 안내만 (특강 요일은 명단 관리에서)
+    toast(tr.dataset.name + ' 님 방학특강 줄입니다. 특강 요일은 👥 명단 관리에서 바꿉니다.');
+  } else if (act === 'no'){
+    if (GS_NO){ toast('학년순 정렬 중에는 순서를 바꿀 수 없습니다. 학년순을 끄고 바꿔 주세요.'); return; }   // v71
+    startNoEdit(tr);
+  } else if (act === 'drag'){
+    /* ⋮⋮ 는 pointerdown 에서 바로 끌기가 시작됩니다 */
+  } else if (act === 'rmextra'){
+    var nm = tr.dataset.name;
+    var hadRec = !!recOn(nm, S.date, tr.dataset.kind);
+    removeExtra(S.t, S.date, nm, true);        // v26 — 보강예약에서도 함께 뺍니다
+    renderRows();
+    toast(nm + ' 님을 오늘 목록에서 뺐습니다.' + (hadRec ? ' (저장된 기록은 누적기록에 남아 있습니다)' : ''));
+  }
+}
+
+/* ───── v43 — 「오늘 진도 입력」 칸의 구분표시([개념노트]·[문제풀이]·[시험대비]) ─────
+ * 칸 위 빠른 버튼으로 [문제풀이]·[시험대비]를 누르면 그 표시가 들어간 줄을 만들고 커서를 그 뒤로 옮깁니다.
+ * 이미 그 표시가 있으면 줄을 더하지 않고 그 줄 끝으로 커서만 옮깁니다(중복 삽입 없음).
+ * 값이 바뀌면 실제 입력과 같은 input 이벤트를 내어 초안·자동 높이·저장 표시가 그대로 돌아갑니다. */
+function todayTagOf(tag){ return '[' + tag + ']'; }
+/** 오늘 진도 칸 값을 바꾸고, 초안·자동 높이를 실제 타이핑과 같게 맞춥니다. caret이 숫자면 커서도 옮깁니다. */
+function todayCommit(tr, ta, next, caret){
+  if (!ta) return;
+  ta.value = next;
+  var ev;
+  try { ev = new Event('input', { bubbles: true }); } catch(e0){ ev = document.createEvent('Event'); ev.initEvent('input', true, true); }
+  ta.dispatchEvent(ev);
+  var dk = k2(S.date, tr && tr.dataset ? tr.dataset.name : '');
+  var d = S.drafts[dk];
+  if (d) d.content = next; else S.drafts[dk] = { content: next, note: '', test: '', memo: '' };
+  if (typeof caret === 'number'){
+    try { ta.focus(); ta.setSelectionRange(caret, caret); } catch(e1){ try { ta.focus(); } catch(e2){} }
+  }
+}
+function todayMarkPut(tr, tag){
+  if (!tr) return;
+  var ta = tr.querySelector('td.today textarea');
+  if (!ta) return;
+  var mark = todayTagOf(tag);
+  var cur = String(ta.value || '');
+  var at = cur.indexOf(mark);
+  if (at >= 0){
+    // 이미 있으면 줄을 더하지 않고 그 줄 끝으로 커서만 옮깁니다
+    var nl = cur.indexOf('\n', at);
+    todayCommit(tr, ta, cur, nl < 0 ? cur.length : nl);
+    toast('이미 ' + mark + ' 줄이 있어 그 줄로 옮겼습니다.');
+    return;
+  }
+  var body = cur.replace(/\s+$/, '');
+  var next = (body ? body + '\n' : '') + mark + ' ';
+  todayCommit(tr, ta, next, next.length);
+}
+
+/* ───── 오늘만(보강) ───── */
+var extraSlotSel = '';   // 보강 추가 줄에서 고른 시간대 — 그 요일 이름표 ('5시'/'7시' 또는 '10시'/'12시')
+/** 보강 줄 시간 칩 — 고른 요일 이름표로 다시 그립니다 (토요일은 10시·12시) */
+function buildExtraSlotChips(){
+  var wrap = $('#extraSlot');
+  if (!wrap) return;
+  var L = partLabels(S.day);
+  wrap.innerHTML =
+    '<button class="dchip" type="button" data-slot="' + L[0] + '">' + L[0] + '</button>' +
+    '<button class="dchip" type="button" data-slot="' + L[1] + '">' + L[1] + '</button>' +
+    '<button class="dchip" type="button" data-slot="">미지정</button>' +
+    (spMode() ? '<button class="dchip sp" type="button" data-slot="특강">❄️ 특강</button>' : '');   // v55
+  paintExtraSlot();
+}
+function paintExtraSlot(){
+  $$('#extraSlot .dchip').forEach(function(b){
+    var s = b.dataset.slot || '';
+    b.className = dchipClass(s === extraSlotSel, s);
+  });
+}
+function showExtraBar(on){
+  $('#extraBar').classList.toggle('hidden', !on);
+  if (on){ $('#extraName').value = ''; extraSlotSel = ''; buildExtraSlotChips(); $('#extraName').focus(); }
+}
+/** 그 날짜 화면(입력 탭)에 보강 한 명 넣기 — 성공하면 true
+ *  화면 먼저 반영하고 보강예약(서버)에도 남겨 새로고침해도 시간표에 그대로 보이게 합니다 (v26).
+ *  '＋ 오늘만 학생 추가(보강)' 입력줄도 모바일 팝업(v36)도 이 함수를 씁니다. */
+function addExtraToday(nm, slot){
+  nm = String(nm == null ? '' : nm).trim();
+  if (!nm){ toast('학생 이름을 입력해 주세요.'); return false; }
+  var isSp = (slot === '특강');                      // v55 — 특강은 정규 명단 학생도 오늘만 넣을 수 있습니다
+  if (!isSp && inRoster(nm, S.day)){
+    toast(nm + ' 님은 이미 ' + S.day + '요일 명단에 있습니다.');
+    focusRow(nm);
+    return false;
+  }
+  if (extraNames(S.date).indexOf(nm) >= 0){ toast('이미 오늘 목록에 있습니다.'); focusRow(nm); return false; }
+  slot = slot || '';
+  var arr = extraList(S.date);
+  arr.push({ n: nm, s: slot });
+  S.extra[S.t + '|' + S.date] = arr;
+  renderRows();
+  fillDatalist();
+  toast(nm + ' 님을 오늘만 추가했습니다.' + (slot ? ' (' + slot + ')' : ''));
+  focusRow(nm);
+  // v26 — 보강예약에 남겨 새로고침해도 시간표에 그대로 보이게 (지난 날짜는 서버가 정리)
+  if (S.date >= todayYmd()) addExtraFor(S.t, S.date, nm, slot);
+  return true;
+}
+function addExtra(){
+  var nm = ($('#extraName').value || '').trim();
+  if (!nm){ toast('학생 이름을 입력해 주세요.'); return; }
+  if (!addExtraToday(nm, extraSlotSel)){ showExtraBar(false); return; }
+  showExtraBar(false);
+}
+function fillDatalist(){
+  // v37 — 보강 학생 입력줄(＋ 오늘만 학생 추가(보강) · 시간표 ＋ 보강 추가)에서는 휴원생을 후보로 내보내지 않습니다
+  $('#allStudents').innerHTML = (S.students || []).filter(function(n){ return !isWonStudent(n, S.t); }).map(function(n){
+    return '<option value="' + esc(n) + '">';
+  }).join('');
+}
+
+/* ───── 📱 v36 모바일 보강 학생 선택 팝업 ─────
+ * 모바일(≤768px)에서 '＋ 보강 추가'(시간표)·'＋ 오늘만 학생 추가(보강)'(오늘의 수업 입력)을
+ * 누르면 목록이 아래로 길게 펼쳐지는 대신 이 바텀시트가 뜹니다.
+ *   · 제목: 보강 학생 선택 · 12.11(금) 5시
+ *   · 검색: 이름 일부 또는 초성(ㅇㅁㄱ)
+ *   · 본문: 이 반 학생을 3열 버튼으로 (이 날 이미 있는 학생은 흐리게 표시)
+ *   · 누르면 기존 보강 추가 로직 그대로 실행하고 팝업을 닫습니다.
+ * PC(≥769px)는 기존 방식 그대로입니다.
+ */
+var MP = { open: false, mode: 'input', teacher: '', date: '', slot: '', q: '', more: false };
+var CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+
+function isMobileView(){
+  try { return !!(window.matchMedia && window.matchMedia('(max-width:768px)').matches); } catch(e){ return false; }
+}
+/* v40 — 팝업이 PC·모바일 공용이 되면서 모양은 CSS 미디어쿼리가 나눕니다.
+ * 이 함수는 동작 분기에 쓰지 않고, 되돌리기·검사용으로 남겨 둡니다. */
+/** 한글 이름 → 초성 ('이민교' → 'ㅇㅁㄱ') — 초성 검색용 */
+function choOf(s){
+  var out = '';
+  String(s == null ? '' : s).split('').forEach(function(ch){
+    var c = ch.charCodeAt(0);
+    if (c >= 0xAC00 && c <= 0xD7A3) out += CHO[Math.floor((c - 0xAC00) / 588)];
+    else if (ch !== ' ') out += ch;
+  });
+  return out;
+}
+/** 이름이 검색어에 맞는가 — 이름 일부 또는 초성 일부 */
+function mpMatch(name, q){
+  var s = String(q || '').replace(/\s+/g, '').toLowerCase();
+  if (!s) return true;
+  var n = String(name || '').toLowerCase();
+  return n.indexOf(s) >= 0 || choOf(n).indexOf(s) >= 0;
+}
+/** 그 선생님 반 학생 전체 (모든 요일 명단) — 반 순서대로 · 휴원생 제외 (v37) */
+function mpClassList(teacher){
+  var seen = {}, out = [];
+  function add(n){
+    n = String(n == null ? '' : n).trim();
+    if (n && !seen[n]){ seen[n] = 1; out.push(n); }
+  }
+  DAYS.forEach(function(d){ rosterOfDay(teacher, d).forEach(add); });
+  if (teacher === S.t) (S.students || []).forEach(add);
+  else (S.byT[teacher] || []).forEach(function(r){ add(r.name); });
+  var rank = {};
+  ((S.orders || {})[teacher] || []).forEach(function(n, i){ rank[n] = i; });
+  out.sort(function(a, b){
+    var ra = rank[a] === undefined ? 1e9 : rank[a];
+    var rb = rank[b] === undefined ? 1e9 : rank[b];
+    return ra - rb;
+  });
+  // v37 — 휴원생은 보강 학생 후보에서 뺍니다 (신입생·재원생만)
+  return out.filter(function(n){ return !isWonStudent(n, teacher); });
+}
+/** 지금 팝업이 보고 있는 날짜의 요일 · 이미 목록에 있는 이름 · 그 날 정규 명단 */
+function mpState(){
+  var day = dayOfDate(MP.date) || '';
+  var added = {}, regular = {};
+  (extraEntriesOn(MP.date, day, MP.teacher) || []).forEach(function(e){ added[e.n] = 1; });
+  (day ? rosterOfDay(MP.teacher, day) : []).forEach(function(n){ regular[n] = 1; });
+  return { day: day, added: added, regular: regular };
+}
+/** 검색어에 맞는 후보 — [{n, t:'same'|'other', teacher, state:'ok'|'reg'|'added'}] */
+function mpCandidates(){
+  var st = mpState(), out = [], seen = {};
+  mpClassList(MP.teacher).forEach(function(n){
+    if (!mpMatch(n, MP.q)) return;
+    seen[n] = 1;
+    out.push({ n: n, t: 'same', teacher: MP.teacher,
+      state: st.added[n] ? 'added' : (st.regular[n] ? 'reg' : 'ok') });
+  });
+  ttTeacherList().forEach(function(t){
+    if (!t || t === MP.teacher) return;
+    mpClassList(t).forEach(function(n){
+      if (seen[n] || !mpMatch(n, MP.q)) return;
+      seen[n] = 1;      // 다른 반에 같은 이름이 있으면 한 번만 (보강은 이름으로 저장됩니다)
+      out.push({ n: n, t: 'other', teacher: t, state: st.added[n] ? 'added' : 'ok' });
+    });
+  });
+  return out;
+}
+function mpSlotLabel(){
+  var day = dayOfDate(MP.date) || '';
+  return MP.slot ? slotForDay(MP.slot, day) : '시간 미지정';
+}
+function mpPaintTitle(){
+  var el = $('#mpTitle');
+  if (!el) return;
+  var day = dayOfDate(MP.date) || '';
+  el.textContent = '보강 학생 선택 · ' + mdDot(MP.date) + (day ? '(' + day + ')' : '') + ' ' + mpSlotLabel();
+}
+function mpBuildSlots(){
+  var wrap = $('#mpSlots');
+  if (!wrap) return;
+  var day = dayOfDate(MP.date) || '월';
+  var L = partLabels(day);
+  wrap.innerHTML = '<span class="lbl">시간</span>' +
+    '<button class="dchip" type="button" data-mpslot="' + L[0] + '">' + L[0] + '</button>' +
+    '<button class="dchip" type="button" data-mpslot="' + L[1] + '">' + L[1] + '</button>' +
+    '<button class="dchip" type="button" data-mpslot="">미지정</button>' +
+    '<span class="mcount" id="mpCount"></span>' +
+    gsChipHtml('mp');   // v71 — 보강 학생 목록 학년순 정렬 칩
+  mpPaintSlots();
+}
+function mpPaintSlots(){
+  $$('#mpSlots .dchip').forEach(function(b){
+    var s = b.dataset.mpslot || '';
+    b.className = dchipClass(s === MP.slot, s);
+  });
+}
+function mpSec(label, n){
+  return '<div class="mpsec">' + esc(label) + '<span class="n">' + n + '명</span></div>';
+}
+function mpBtn(c){
+  var tg = c.state === 'added' ? '추가됨' : (c.state === 'reg' ? '정규 수업' : '');
+  var tip = c.n + (c.state === 'ok' ? ' — 보강으로 추가'
+    : (c.state === 'added' ? ' — 이미 이 날 목록에 있습니다' : ' — 이 날 정규 수업이 있습니다'));
+  return '<button type="button" class="pbtn' + (c.state === 'ok' ? '' : ' dis') + '"' +
+    (c.state === 'ok' ? '' : ' disabled') + ' data-mpname="' + esc(c.n) + '"' +
+    ' title="' + esc(tip) + '">' + esc(c.n) + (tg ? '<em>' + tg + '</em>' : '') + '</button>';
+}
+function mpGrid(list){
+  return '<div class="mpgrid">' + list.map(mpBtn).join('') + '</div>';
+}
+/** v71 — 보강 학생 선택 목록 학년순 정렬 (다른 반 학생은 그 반 학생의 학년으로) */
+function mpGradeSorted(list){
+  var dir = gsOf('mp');
+  if (dir !== 'asc' && dir !== 'desc') return list;
+  var rows = list.map(function(c, i){ return { c: c, i: i, k: gradeSortKey(gradeOfStu(c.n, c.teacher)) }; });
+  rows.sort(function(a, b){
+    if (a.k === 99 && b.k === 99) return a.i - b.i;
+    if (a.k === 99) return 1;
+    if (b.k === 99) return -1;
+    if (a.k !== b.k) return dir === 'desc' ? (b.k - a.k) : (a.k - b.k);
+    return a.i - b.i;
+  });
+  return rows.map(function(x){ return x.c; });
+}
+function mpBodyHtml(){
+  var st = mpState();
+  if (!st.day){
+    return '<div class="mpempty">일요일은 수업이 없습니다.<br>다른 날짜를 골라 주세요.</div>';
+  }
+  var cands = mpCandidates();
+  var own = mpGradeSorted(cands.filter(function(c){ return c.t === 'same'; }));    // v71 — 학년순 ↑/↓
+  var other = mpGradeSorted(cands.filter(function(c){ return c.t === 'other'; }));
+  var okOwn = own.filter(function(c){ return c.state === 'ok'; });
+  var rest = own.filter(function(c){ return c.state !== 'ok'; });
+  var html = '';
+  if (okOwn.length) html += mpSec('이 반 · 보강 가능', okOwn.length) + mpGrid(okOwn);
+  if (rest.length) html += mpSec('이 날 이미 있음', rest.length) + mpGrid(rest);
+  if (other.length){
+    if (MP.q || MP.more){
+      var byT = {};
+      other.forEach(function(c){ (byT[c.teacher] = byT[c.teacher] || []).push(c); });
+      Object.keys(byT).forEach(function(t){
+        html += mpSec(t + ' 선생님 반', byT[t].length) + mpGrid(mpGradeSorted(byT[t]));
+      });
+      if (!MP.q) html += '<button type="button" class="mpmore" id="mpMore">다른 반 접기</button>';
+    } else {
+      html += '<button type="button" class="mpmore" id="mpMore">다른 반 학생 보기 (' + other.length + '명)</button>';
+    }
+  }
+  if (!html){
+    html = '<div class="mpempty">' + (MP.q
+      ? '‘' + esc(MP.q) + '’에 맞는 학생이 없습니다.<div><button type="button" class="btn primary mini" data-mpname="' +
+        esc(String(MP.q).trim()) + '">＋ 명단에 없는 이름으로 추가</button></div>'
+      : '이 반 명단이 비어 있습니다.<br>명단 관리에서 학생을 먼저 추가해 주세요.') + '</div>';
+  }
+  return html;
+}
+function renderMobPick(){
+  var body = $('#mpBody');
+  if (!body) return;
+  mpPaintTitle();
+  var st = mpState();
+  var cands = mpCandidates();
+  var okN = 0;
+  cands.forEach(function(c){ if (c.t === 'same' && c.state === 'ok') okN++; });
+  var cnt = $('#mpCount');
+  if (cnt) cnt.innerHTML = MP.q ? ('<b>' + cands.length + '</b>명 찾음') : ('보강 가능 <b>' + okN + '</b>명');
+  body.innerHTML = mpBodyHtml();
+  paintGsChips();   // v71 — 학년순 칩 글자
+  var foot = $('#mpFoot');
+  if (foot) foot.textContent = !st.day ? '일요일은 수업이 없습니다.'
+    : (MP.mode === 'tt' ? '누르면 그 날짜·시간대 보강으로 바로 들어갑니다. 명단은 그대로입니다.'
+                        : '누르면 아래 목록에 한 줄 들어갑니다. 명단에는 남지 않습니다.');
+}
+function openMobPick(mode){
+  MP.open = true; MP.mode = mode; MP.q = ''; MP.more = false;
+  if (mode === 'tt'){
+    var ts = ttTeacherList();
+    var sel = $('#mpTeacher');
+    var pref = (S.ttF && S.ttF !== '전체') ? S.ttF : (S.t || ts[0] || '');
+    if (ts.indexOf(pref) < 0) pref = ts[0] || '';
+    if (sel){
+      sel.innerHTML = ts.map(function(t){ return '<option value="' + esc(t) + '">' + esc(t) + ' 선생님</option>'; }).join('');
+      sel.value = pref;
+    }
+    MP.teacher = pref;
+    MP.date = (S.date && S.date >= todayYmd()) ? S.date : todayYmd();
+    MP.slot = '';
+    if ($('#mpDate')) $('#mpDate').value = MP.date;
+    if ($('#mpMeta')) $('#mpMeta').classList.remove('hidden');
+  } else {
+    MP.teacher = S.t;
+    MP.date = S.date;
+    var f = S.slotF;
+    MP.slot = (f && f !== 'all' && f !== '미지정' && slotPart(f)) ? slotFForDay(f, dayOfDate(MP.date)) : '';
+    if ($('#mpMeta')) $('#mpMeta').classList.add('hidden');
+  }
+  if ($('#mpQ')) $('#mpQ').value = '';
+  if ($('#mpQClear')) $('#mpQClear').classList.add('hidden');
+  mpBuildSlots();
+  renderMobPick();
+  if ($('#mobPick')) $('#mobPick').classList.remove('hidden');
+  setTimeout(function(){ try { if ($('#mpQ')) $('#mpQ').focus(); } catch(e){} }, 60);
+}
+function closeMobPick(){
+  MP.open = false;
+  if ($('#mobPick')) $('#mobPick').classList.add('hidden');
+}
+/** 팝업에서 이름 하나 누름 — 기존 보강 추가 로직(addExtraToday / addExtraFor) 그대로 */
+function mpAdd(name){
+  name = String(name == null ? '' : name).trim();
+  if (!name) return;
+  var day = dayOfDate(MP.date);
+  if (!day){ toast('일요일은 수업이 없습니다. 다른 날짜를 골라 주세요.', true); return; }
+  if (MP.date < todayYmd()){ toast('지난 날짜에는 보강을 넣을 수 없습니다.', true); return; }
+  var slot = slotForDay(MP.slot, day);
+  if (extraEntriesOn(MP.date, day, MP.teacher).some(function(e){ return e.n === name; })){
+    toast(name + ' 님은 이미 그 날 목록에 있습니다.');
+    return;
+  }
+  if (MP.mode === 'tt'){
+    if (inRosterOf(MP.teacher, name, day)){
+      toast(name + ' 님은 ' + day + '요일 정규 명단에 이미 있습니다.');
+      return;
+    }
+    closeMobPick();                        // 화면 먼저 반영(addExtraFor)하고 바로 닫힙니다
+    addExtraFor(MP.teacher, MP.date, name, slot, function(){
+      toast(name + ' 님을 ' + mdDot(MP.date) + '(' + day + ') ' + (slot || '시간 미지정') + ' 보강으로 넣었습니다.');
+    });
+    return;
+  }
+  if (addExtraToday(name, slot)) closeMobPick();
+}

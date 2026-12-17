@@ -1,0 +1,762 @@
+/* 90-events.js
+ * 이벤트 배선과 시작(init)
+ */
+/* ───────────────────────── 이벤트 ───────────────────────── */
+function showTab(which){
+  CURTAB = which;
+  var map = { input: ['#tabInput', '#view-input'], tt: ['#tabTT', '#view-tt'],
+    lookup: ['#tabLookup', '#view-lookup'],
+    msg: ['#tabMsg', '#view-msg'], exam: ['#tabExam', '#view-exam'],
+    todo: ['#tabTodo', '#view-todo'] };
+  ['input', 'tt', 'lookup', 'msg', 'exam', 'todo'].forEach(function(k){
+    var on = k === which;
+    $(map[k][0]).classList.toggle('on', on);
+    $(map[k][1]).classList.toggle('hidden', !on);
+  });
+  if (which === 'lookup'){
+    markCurrent();
+    if (S.current) renderStudent(S.current, true);
+  }
+  if (which === 'msg'){
+    ensureMsgInit();
+    renderMsg();
+  }
+  if (which === 'exam') renderExams();
+  if (which === 'tt') renderTT();
+  if (which === 'todo') renderTodo();      // v58 — 📝 할일 탭 (0ms · 서버 호출 없음)
+}
+
+function wire(){
+  // 선생님 선택 / 추가
+  $('#teacherSel').addEventListener('change', function(){ setTeacher(this.value); });
+  $('#btnTeacherAdd').addEventListener('click', openTeacherModal);
+  $('#teacherClose').addEventListener('click', function(){ $('#teacherModal').classList.add('hidden'); });
+  $('#teacherModal').addEventListener('click', function(e){ if (e.target === this) this.classList.add('hidden'); });
+  $('#btnAddTeacher').addEventListener('click', addTeacher);
+  $('#newTeacher').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); addTeacher(); } });
+
+  // ✏️ 선생님 이름 수정 (v18)
+  $('#btnTeacherRename').addEventListener('click', openRenameModal);
+  $('#renameClose').addEventListener('click', function(){ $('#renameModal').classList.add('hidden'); });
+  $('#renameModal').addEventListener('click', function(e){ if (e.target === this) this.classList.add('hidden'); });
+  $('#btnRenameTeacher').addEventListener('click', renameTeacher);
+  $('#renameTeacher').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); renameTeacher(); } });
+
+  // 빈 반 안내의 「명단 관리 열기」
+  $('#emptyDay').addEventListener('click', function(e){
+    if (e.target.closest('[data-act="openroster"]')) openRoster();
+    else if (e.target.closest('[data-act="allslot"]')){ S.slotF = 'all'; renderRows(); }
+  });
+  $('#msgEmpty').addEventListener('click', function(e){
+    if (e.target.closest('[data-act="openroster"]')) openRoster();
+  });
+
+  $('#tabInput').addEventListener('click', function(){ showTab('input'); });
+  $('#tabLookup').addEventListener('click', function(){ showTab('lookup'); });
+  $('#tabMsg').addEventListener('click', function(){ showTab('msg'); });
+  $('#tabExam').addEventListener('click', function(){ showTab('exam'); });
+  $('#tabTT').addEventListener('click', function(){ showTab('tt'); });
+  $('#tabTodo').addEventListener('click', function(){ showTab('todo'); });   // v58 — 📝 할일
+
+  /* v58 — 📝 할일 탭 */
+  $('#todoF').addEventListener('click', function(e){
+    var b = e.target.closest('[data-tf]');
+    if (!b) return;
+    S.todoF = b.dataset.tf || 'all';
+    paintTodoF();
+    paintTodoList();
+  });
+  $('#todoHideDone').addEventListener('change', function(){
+    S.todoHideDone = !!this.checked;
+    paintTodoList();
+  });
+  $('#btnTodoClearDone').addEventListener('click', todoClearDone);
+  $('#todoScope').addEventListener('click', function(e){
+    var b = e.target.closest('[data-scope]');
+    if (!b) return;
+    TNS = (b.dataset.scope === '공통') ? '공통' : 'me';
+    paintTodoScope();
+  });
+  $('#btnTodoStar').addEventListener('click', function(){ todoStarSet(!TSTAR); });
+  $('#btnTodoAdd').addEventListener('click', todoAdd);
+  $('#todoTitle').addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); todoAdd(); }
+  });
+  /* v59 — 📋 목록 | 🗂️ 보드 전환 (기기별로 기억) */
+  $('#todoView').addEventListener('click', function(e){
+    var b = e.target.closest('[data-tv]');
+    if (!b) return;
+    todoViewSet(b.dataset.tv);
+  });
+  /* 목록·보드 두 화면 모두 같은 클릭·메모 처리를 씁니다 */
+  ['#todoList', '#todoBoard'].forEach(function(sel){
+    var el = $(sel);
+    if (!el) return;
+    el.addEventListener('click', onTodoClick);
+    el.addEventListener('keydown', onTodoMemoKey);
+    el.addEventListener('focusout', onTodoMemoBlur);
+  });
+  /* 보드 — 카드를 끌어서 다른 열에 놓기 (PC) */
+  var todoBoardEl = $('#todoBoard');
+  if (todoBoardEl){
+    todoBoardEl.addEventListener('dragstart', onTodoDragStart);
+    todoBoardEl.addEventListener('dragend', onTodoDragEnd);
+    todoBoardEl.addEventListener('dragover', onTodoDragOver);
+    todoBoardEl.addEventListener('dragleave', onTodoDragLeave);
+    todoBoardEl.addEventListener('drop', onTodoDrop);
+  }
+  $('#fnScope').addEventListener('click', function(e){
+    var b = e.target.closest('[data-scope]');
+    if (!b) return;
+    fnSetScope(fnKeyOf(b.dataset.scope));
+  });
+  $('#btnFnSave').addEventListener('click', fnSave);
+  $('#fnText').addEventListener('blur', fnSave);
+  $('#fnText').addEventListener('input', function(){
+    fnState(fnDirty() ? '수정 중…' : '저장됨', fnDirty() ? '' : 'ok');
+  });
+
+  // v52 — 왼쪽 위 로고·제목(.brand)을 눌러도 시간표 탭 (탭 줄까지 가지 않아도 됩니다)
+  var brandEl = $('.brand');
+  if (brandEl){
+    brandEl.addEventListener('click', function(){ showTab('tt'); });
+    brandEl.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar'){
+        e.preventDefault();
+        showTab('tt');
+      }
+    });
+  }
+
+  // 🕒 시간표 탭 (v26)
+  $('#ttF').addEventListener('click', function(e){
+    var b = e.target.closest('[data-ttf]');
+    if (!b) return;
+    S.ttF = b.dataset.ttf;
+    renderTT();
+  });
+  function ttClick(e){ onTTClick(e); }
+  function ttKey(e){
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target.closest && e.target.closest('[data-ttrm]')) return;
+    var st = e.target.closest ? e.target.closest('.ttstu') : null;
+    if (!st) return;
+    e.preventDefault();
+    ttGoStudent(st.dataset.name, st.dataset.teacher);
+  }
+  ['#ttGrid', '#ttCards'].forEach(function(sel){
+    var el = $(sel);
+    if (!el) return;
+    el.addEventListener('click', ttClick);
+    el.addEventListener('keydown', ttKey);
+  });
+  $('#ttEmpty').addEventListener('click', function(e){
+    if (e.target.closest('[data-act="openroster"]')) openRoster();
+  });
+  // 👥 v66 — 시간표 옆 「학원생 전체 목록」 검색·정렬·휴원 토글·이동
+  $('#ttAllSearch').addEventListener('input', function(){
+    S.ttAllQ = this.value || '';
+    paintTTAllList();
+  });
+  $('#ttAllSort').addEventListener('click', function(e){
+    var b = e.target.closest('[data-ttsort]');
+    if (!b) return;
+    var want = b.dataset.ttsort || 'name';
+    // v68 — 정렬 칩은 S.ttAllByTeacher 를 건드리지 않습니다(묶음 상태 유지).
+    // 다른 칩은 그 정렬 + 오름차순, 지금 칩을 한 번 더 누르면 ↑ ↔ ↓ 전환
+    if (want === (S.ttAllSort || 'name')) S.ttAllDir = (S.ttAllDir === 'desc') ? 'asc' : 'desc';
+    else { S.ttAllSort = want; S.ttAllDir = 'asc'; }
+    ttAllPrefsSave();   // v71 — 새로고침·탭 이동 뒤에도 유지
+    paintTTAllChips();
+    paintTTAllList();
+  });
+  $('#ttAllByTeacher').addEventListener('click', function(){
+    // v68 — 선생님별 묶기 ON/OFF 토글. 켜져 있으면 각 선생님 안에서 현재 정렬·방향을 적용합니다.
+    S.ttAllByTeacher = !S.ttAllByTeacher;
+    ttAllPrefsSave();   // v71
+    paintTTAllChips();
+    paintTTAllList();
+  });
+  $('#ttAllWon').addEventListener('change', function(){
+    S.ttAllWon = !!this.checked;
+    ttAllPrefsSave();   // v71
+    paintTTAllChips();
+    paintTTAllList();
+  });
+  $('#ttAllList').addEventListener('click', function(e){
+    var cp = e.target.closest('[data-ttcopy]');   // v71 — 🔗 학부모 진도표 링크 복사
+    if (cp){ if (e.stopPropagation) e.stopPropagation(); ttAllCopyLink(cp); return; }
+    var r = e.target.closest('.ttallrow');
+    if (!r) return;
+    ttGoStudent(r.dataset.name, r.dataset.teacher);
+  });
+  $('#ttAllList').addEventListener('keydown', function(e){
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target.closest && e.target.closest('[data-ttcopy]')) return;
+    var r = e.target.closest('.ttallrow');
+    if (!r) return;
+    e.preventDefault();
+    ttGoStudent(r.dataset.name, r.dataset.teacher);
+  });
+  $('#btnTTExtra').addEventListener('click', function(){
+    openMobPick('tt');      // v40 — PC·모바일 모두 보강 학생 선택 팝업 (선생님·날짜·시간대도 팝업에서)
+  });
+  $('#ttClose').addEventListener('click', closeTTModal);
+  $('#ttCancel').addEventListener('click', closeTTModal);
+  $('#ttModal').addEventListener('click', function(e){ if (e.target === this) closeTTModal(); });
+  $('#ttDate').addEventListener('change', function(){ buildTTSlotChips(); });
+  $('#ttName').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); addExtraFromModal(); } });
+  $('#ttSlotChips').addEventListener('click', function(e){
+    var b = e.target.closest('[data-slot]');
+    if (!b) return;
+    ttSlotSel = b.dataset.slot || '';
+    paintTTSlotChips();
+  });
+  $('#ttAdd').addEventListener('click', addExtraFromModal);
+
+  // 📅 학사일정 탭 (v24)
+  $('#examF').addEventListener('click', function(e){
+    var b = e.target.closest('[data-ef]');
+    if (!b) return;
+    S.examF = b.dataset.ef;
+    renderExams();
+  });
+  $('#examLv').addEventListener('click', function(e){
+    var b = e.target.closest('[data-lv]');
+    if (!b) return;
+    S.examLv = b.dataset.lv;
+    renderExams();
+  });
+  $('#examDate').addEventListener('change', function(){
+    if (!this.value) return;
+    S.examDate = this.value;
+    renderExams();
+  });
+  $('#btnExamAdd').addEventListener('click', function(){ openExamModal(null); });
+  $('#examClose').addEventListener('click', closeExamModal);
+  $('#exCancel').addEventListener('click', closeExamModal);
+  $('#exSave').addEventListener('click', saveExam);
+  $('#examModal').addEventListener('click', function(e){ if (e.target === this) closeExamModal(); });
+  $('#examList').addEventListener('click', function(e){
+    var b = e.target.closest('[data-eact]');
+    if (b && b.dataset.eact === 'book'){       // v29 — 교과서·부교재 칸을 클릭하면 그 자리에서 수정
+      e.preventDefault();
+      startBookEdit(b);
+      return;
+    }
+    if (b && b.dataset.eact === 'gostu'){
+      var nm = b.dataset.name, tt = b.dataset.teacher || S.t;
+      if (tt !== S.t && S.teachers.indexOf(tt) >= 0) setTeacher(tt);
+      showTab('lookup');
+      selectStudent(nm);
+      return;
+    }
+    if (b && (b.dataset.eact === 'edit' || b.dataset.eact === 'del')){
+      var dr = b.closest('[data-row]');
+      var row = dr ? examRowByNum(+dr.dataset.row) : null;
+      if (!row) return;
+      if (b.dataset.eact === 'edit'){ openExamModal(row); return; }
+      if (!b.classList.contains('confirm')){
+        b.classList.add('confirm');
+        b.textContent = '정말 삭제';
+        b._t = setTimeout(function(){
+          if (b.isConnected){ b.classList.remove('confirm'); b.textContent = '🗑'; }
+        }, 8000);
+        return;
+      }
+      clearTimeout(b._t);
+      deleteExam(row, b);
+      return;
+    }
+    // v25 — 학교 줄을 누르면 그 아래로 재원생·수정/삭제가 펼쳐집니다
+    var sum = e.target.closest('.exSum');
+    if (!sum) return;
+    toggleExamRow(sum);
+  });
+  $('#examList').addEventListener('keydown', function(e){
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;  // v29 — 교과서 칸 입력 중에는 띄어쓰기·Enter를 그대로
+    if (e.target.closest && e.target.closest('.cell.cBook') && (e.key === 'Enter' || e.key === ' ')){
+      e.preventDefault(); startBookEdit(e.target.closest('.cell.cBook')); return;
+    }
+    var sum = e.target.closest ? e.target.closest('.exSum') : null;
+    if (!sum || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    toggleExamRow(sum);
+  });
+
+  // 🕒 보강 바로가기 칩 — 누르면 그 날짜 입력/문자 화면으로 (v28)
+  ['#exJump', '#msgExJump'].forEach(function(sel){
+    var el = $(sel);
+    if (!el) return;
+    el.addEventListener('click', function(e){
+      var b = e.target.closest('[data-exjump]');
+      if (b) jumpToDate(b.dataset.exjump);
+    });
+  });
+
+  // v51 — 「이번 달 결석(보강 미정)」 이름을 누르면 그 학생 진도 조회로
+  // v53 — 머리 칩을 누르면 명단이 펼쳐지고/접힙니다 (이름 클릭과 구분)
+  if ($('#gbMiss')) $('#gbMiss').addEventListener('click', function(e){
+    if (e.target.closest('[data-gbtoggle]')){ toggleGbMiss(); return; }
+    if (e.target.closest('[data-gbopen]')){ openGbModal(); return; }   // v71
+    var b = e.target.closest('[data-gbname]');
+    if (!b) return;
+    selectStudent(b.dataset.gbname);
+    showTab('lookup');
+  });
+
+  // v71 — 📋 보강 관리 모달 (보강 미정 | 잡혀 있는 보강 · 예약 · 취소)
+  if ($('#btnGbManage')) $('#btnGbManage').addEventListener('click', openGbModal);
+  if ($('#gbClose')) $('#gbClose').addEventListener('click', closeGbModal);
+  if ($('#gbModal')) $('#gbModal').addEventListener('click', function(e){ if (e.target === this) closeGbModal(); });
+  if ($('#gbBody')) $('#gbBody').addEventListener('click', function(e){
+    var g = e.target.closest('[data-gs]');
+    if (g){ gsCycle('gb'); renderGbModal(); return; }
+    var bk = e.target.closest('[data-gbbook]');
+    if (bk){ gbBookRow(bk); return; }
+    var cn = e.target.closest('[data-gbcancel]');
+    if (cn){ gbCancelRow(cn); return; }
+  });
+  if ($('#gbBody')) $('#gbBody').addEventListener('change', function(e){
+    if (e.target && e.target.classList && e.target.classList.contains('gbdate')) gbFillSlot(e.target.closest('.gbrow'));
+  });
+
+  // 📝 입력 화면 D-day 바 접기/펼치기 · 칩을 누르면 학사일정 탭으로
+  $('#ddHead').addEventListener('click', function(){
+    S.ddOpen = !S.ddOpen;
+    try { localStorage.setItem(DDKEY, S.ddOpen ? '1' : '0'); } catch(e){}
+    renderDday();
+  });
+  $('#ddBody').addEventListener('click', function(e){
+    if (!e.target.closest('[data-act="ddopen"]')) return;
+    if ($('#examDate')) S.examDate = S.date;
+    showTab('exam');
+  });
+
+  // 🏫 명단 관리 — 새 학생 추가 줄의 학교 '✏️ 직접 입력...' (v40)
+  if ($('#newSch')) $('#newSch').addEventListener('change', onNewSchChange);
+
+  // 🏫 명단 관리 — 학교·학년 셀렉트 (v24)
+  $('#rosterList').addEventListener('change', function(e){
+    var sel = e.target.closest('select[data-act]');
+    if (!sel) return;
+    var row = sel.closest('.rrow');
+    if (!row) return;
+    var name = row.dataset.name;
+    if (sel.dataset.act === 'sch'){
+      if (sel.value === '__new'){ startSchoolInput(row, name, sel); return; }
+      setSchoolLocal(name, sel.value, null);
+      queueSchool(name, sel.value, null);
+      paintSchoolTags(row, name);
+      toast(name + (sel.value ? ' 학교를 ' + sel.value + '(으)로 정했습니다.' : ' 학교를 비웠습니다.'));
+      return;
+    }
+    if (sel.dataset.act === 'gr'){
+      setSchoolLocal(name, null, sel.value);
+      queueSchool(name, null, sel.value);
+      paintSchoolTags(row, name);
+      toast(name + (sel.value ? ' 학년을 ' + sel.value + '(으)로 정했습니다.' : ' 학년을 비웠습니다.'));
+    }
+  });
+
+  // 학부모 문자 탭 — 날짜/요일·필터·복사 (서버 호출 없음)
+  $('#msgDate').addEventListener('change', function(){
+    if (!this.value) return;
+    M.date = this.value;
+    M.day = dayOfDate(M.date);
+    renderMsg();
+    ensureDay(M.date);       // v32 — 그 날짜 기록이 아직 없으면 한 번 받아 옵니다
+  });
+  $('#msgOnlyFilled').addEventListener('change', function(){
+    M.onlyFilled = !!this.checked;
+    renderMsg();
+  });
+  $('#msgToneBar').addEventListener('click', function(e){
+    var b = e.target.closest('[data-tone]');
+    if (b) setMsgTone(b.dataset.tone);
+  });
+  $('#msgList').addEventListener('input', function(e){
+    var ta = e.target;
+    // v39 — 「전달 한 줄」을 적는 대로 본문의 「• 안내 : …」 줄이 바로 바뀝니다 (복사에도 그대로)
+    if (ta.classList && ta.classList.contains('msgnote')){
+      var nc = ta.closest('.mcard');
+      if (!nc) return;
+      MSGK = nc.dataset.kind === '특강' ? '특강' : '';
+      var nn = nc.dataset.name, nk = msgKeyOf(M.date, nn);
+      S.msgNote = S.msgNote || {};
+      if (String(ta.value || '').trim()) S.msgNote[nk] = ta.value; else delete S.msgNote[nk];
+      delete S.msgs[nk];                 // 직접 고친 문구가 있어도 적은 안내 줄이 들어가도록 새로 만듭니다
+      var box = nc.querySelector('textarea.msgtext');
+      if (box){ box.value = buildMsg(nn, M.date); sizeMsgText(box); }
+      var etag = nc.querySelector('.medited');
+      if (etag) etag.classList.add('hidden');
+      return;
+    }
+    if (!ta.classList || !ta.classList.contains('msgtext')) return;
+    var card = ta.closest('.mcard');
+    if (!card) return;
+    MSGK = card.dataset.kind === '특강' ? '특강' : '';
+    var name = card.dataset.name;
+    S.msgs[msgKeyOf(M.date, name)] = { t: ta.value, s: msgSrcOf(name, M.date) };
+    var tag = card.querySelector('.medited');
+    if (tag) tag.classList.toggle('hidden', ta.value === buildMsg(name, M.date));
+  });
+  $('#msgList').addEventListener('click', function(e){
+    var card = e.target.closest('.mcard');
+    if (!card) return;
+    MSGK = card.dataset.kind === '특강' ? '특강' : '';   // v55 — 특강 카드는 키가 따로
+    var name = card.dataset.name;
+    // v39 — 「일정 포함」 칩: 이 학생 문자에서 학교 일정 줄만 뺐다가 다시 넣습니다
+    if (e.target.closest('[data-msch]')){
+      var skey = msgKeyOf(M.date, name);
+      S.msgSch = S.msgSch || {};
+      if (msgSchOn(name, M.date)) S.msgSch[skey] = 0; else delete S.msgSch[skey];
+      delete S.msgs[skey];
+      unsent(skey);
+      repaintMsgCard(name);
+      toast(msgSchOn(name, M.date)
+        ? name + ' 문자에 학교 일정 줄을 넣었습니다.'
+        : name + ' 문자에서 학교 일정 줄을 뺐습니다.');
+      return;
+    }
+    // v43 — 「📊 진도율 포함」 칩: 이 학생 문자에서 개념노트 진도율 줄만 뺐다가 다시 넣습니다
+    if (e.target.closest('[data-mrate]')){
+      var rmk = msgKeyOf(M.date, name);
+      S.msgRate = S.msgRate || {};
+      if (msgRateOn(name, M.date)) S.msgRate[rmk] = 0; else delete S.msgRate[rmk];
+      delete S.msgs[rmk];
+      unsent(rmk);
+      repaintMsgCard(name);
+      toast(msgRateOn(name, M.date)
+        ? name + ' 문자에 개념노트 진도율 줄을 넣었습니다.'
+        : name + ' 문자에서 개념노트 진도율 줄을 뺐습니다.');
+      return;
+    }
+    // v45 — 「🔗 진도표 링크」 칩: 이 학생 문자에 학부모용 진도표 주소 한 줄을 넣었다가 뺏니다(기본 OFF)
+    if (e.target.closest('[data-mlink]')){
+      var lnk = msgKeyOf(M.date, name);
+      if (!noteLinkUrl(name)){ toast(name + ' 학생의 진도표 주소를 아직 만들지 못했습니다. 진도를 한 번 저장한 뒤 다시 시도해 주세요.', true); return; }
+      S.msgLink = S.msgLink || {};
+      if (msgLinkOn(name, M.date)) delete S.msgLink[lnk]; else S.msgLink[lnk] = 1;
+      delete S.msgs[lnk];
+      unsent(lnk);
+      repaintMsgCard(name);
+      toast(msgLinkOn(name, M.date)
+        ? name + ' 문자에 상세 진도표 링크를 넣었습니다.'
+        : name + ' 문자에서 상세 진도표 링크를 뺐습니다.');
+      return;
+    }
+      var pill = e.target.closest('[data-mcat]');
+      if (pill){
+      var key0 = msgKeyOf(M.date, name);
+      var rec0 = recOn(name, M.date, MSGK);
+      var catId = pill.dataset.mcat;
+      if (msgCatPool(msgStateOf(rec0)).indexOf(catId) < 0) return;
+      S.msgCat[key0] = catId;
+      delete S.msgV[key0];
+      delete S.msgs[key0];
+      unsent(key0);
+      repaintMsgCard(name);
+      toast(name + ' 문구를 「' + MSG_CATS[catId].emoji + ' ' + MSG_CATS[catId].label + '」로 바꿨습니다.');
+      return;
+    }
+    var btn = e.target.closest('[data-mact]');
+    if (!btn) return;
+    if (btn.dataset.mact === 'copy'){ copyMsg(name, card, btn); return; }
+    if (btn.dataset.mact === 'unsent'){          // v51 — 실수로 눌렀을 때 해제
+      sentSet(M.date, name, false);
+      repaintMsgCard(name);
+      toast(name + ' 「발송 완료」 표시를 지웠습니다.');
+      return;
+    }
+    if (btn.dataset.mact === 'note'){ noteOpen(name); return; }   // v41 — 📊 개념노트 진도표
+    if (btn.dataset.mact === 'reset'){
+      // 같은 분위기·칩 안에서 지금 보이는 문구와 다른 문구가 나올 때까지 한 칸씩 넘깁니다.
+      var rkey = msgKeyOf(M.date, name);
+      var curText = msgTextOf(name, M.date);
+      var nv = msgShift(rkey), nextText = curText, tries = 0;
+      do {
+        nv = (nv + 1) % 24;
+        nextText = buildMsgAt(name, M.date, nv);
+        tries++;
+      } while (nextText === curText && tries < 24);
+      S.msgV[rkey] = nv;
+      delete S.msgs[rkey];
+      unsent(rkey);
+      repaintMsgCard(name);
+      toast(name + ' 멘트를 다른 문구로 바꿨습니다. (다시 누르면 또 바뀝니다)');
+    }
+  });
+
+  // v51 — 요약 줄 「↺ 초기화」: 이 날짜의 「발송 완료」 표시를 모두 지웁니다
+  if ($('#msgSum')) $('#msgSum').addEventListener('click', function(e){
+    if (!e.target.closest('[data-msentclear]')) return;
+    MSGK = (M.slotF === '특강') ? '특강' : '';
+    var n = sentClearDate(M.date);
+    renderMsg();
+    toast(n ? '이 날짜의 「발송 완료」 표시 ' + n + '건을 지웠습니다.' : '지울 표시가 없습니다.');
+  });
+
+  // 날짜 → 요일 자동 (서버 호출 없이 즉시)
+  $('#dateInput').addEventListener('change', function(){
+    var v = this.value;
+    if (!v) return;
+    S.date = v;
+    S.day = dayOfDate(v);
+    paintDaySeg();
+    if (!$('#extraBar').classList.contains('hidden')){ extraSlotSel = ''; buildExtraSlotChips(); }
+    renderRows();
+    ensureDay(S.date);       // v32 — 그 날짜 기록이 아직 없으면 한 번 받아 옵니다
+  });
+
+  // v35 — 날짜 칸 옆 「오늘」 버튼 (입력·학부모 문자·학사일정)
+  $('#btnTodayInput').addEventListener('click', function(){ goToday('input'); });
+  $('#btnTodayMsg').addEventListener('click', function(){ goToday('msg'); });
+  $('#btnTodayExam').addEventListener('click', function(){ goToday('exam'); });
+
+  $('#q').addEventListener('input', applySearch);
+
+  // 🕔 시간대 필터 (입력 탭·문자 탭) — 서버 호출 없이 바로 거릅니다
+  $('#slotF').addEventListener('click', function(e){
+    var g = e.target.closest('[data-gs]');   // v71 — 학년순 칩
+    if (g){ gsCycle('input'); paintSlotF(); renderRows(); return; }
+    var b = e.target.closest('[data-filter]');
+    if (!b) return;
+    S.slotF = b.dataset.filter;
+    renderRows();
+  });
+  $('#msgSlotF').addEventListener('click', function(e){
+    var g = e.target.closest('[data-gs]');   // v71 — 학년순 칩
+    if (g){ gsCycle('msg'); paintMsgSlotF(); renderMsg(); return; }
+    var b = e.target.closest('[data-filter]');
+    if (!b) return;
+    M.slotF = b.dataset.filter;
+    renderMsg();
+  });
+  // 보강 추가 줄의 시간 선택
+  $('#extraSlot').addEventListener('click', function(e){
+    var b = e.target.closest('[data-slot]');
+    if (!b) return;
+    extraSlotSel = b.dataset.slot || '';
+    paintExtraSlot();
+  });
+
+  // ⋮⋮ 드래그로 순서 바꾸기 (마우스·터치 공통)
+  $('#tbody').addEventListener('pointerdown', onDragDown);
+  document.addEventListener('pointermove', onDragMove, {passive: false});
+  document.addEventListener('pointerup', onDragUp);
+  document.addEventListener('pointercancel', onDragUp);
+
+  $('#chkAll').addEventListener('change', function(){
+    var on = this.checked;
+    $$('#tbody tr').forEach(function(tr){
+      if (tr.classList.contains('hidden')) return;
+      var c = tr.querySelector('.rowchk');
+      c.checked = on;
+      S.sel[k2(S.date, tr.dataset.name)] = on;
+    });
+    updateSelCount();
+  });
+
+  $('#tbody').addEventListener('change', function(e){
+    if (e.target.classList.contains('rowchk')){
+      var tr = e.target.closest('tr');
+      S.sel[k2(S.date, tr.dataset.name)] = e.target.checked;
+      updateSelCount();
+    }
+  });
+
+  // 입력 즉시 초안 보관 → 요일/날짜를 바꿔도 쓴 내용이 사라지지 않습니다.
+  $('#tbody').addEventListener('input', function(e){
+    var tr = e.target.closest('tr');
+    if (!tr) return;
+    if (e.target.tagName === 'TEXTAREA') autoSizeTa(e.target);
+    var ta = tr.querySelector('td.today textarea');
+    var ni = tr.querySelector('td.note textarea');
+    S.drafts[k2(S.date, tr.dataset.name)] = { content: ta.value, note: ni.value,
+      test: testOf(tr), memo: tr.querySelector('td.memo textarea').value };
+  });
+
+  $('#tbody').addEventListener('click', onRowAction);
+
+  $('#btnSel').addEventListener('click', function(){
+    var rows = visibleRows().filter(function(tr){ return tr.querySelector('.rowchk').checked; });
+    if (!rows.length){ toast('먼저 저장할 학생을 체크해 주세요.'); return; }
+    saveRows(rows, '선택한');
+  });
+
+  $('#btnAll').addEventListener('click', function(){
+    saveRows(visibleRows(), '전체');
+  });
+
+  // 보강
+  $('#btnExtra').addEventListener('click', function(){
+    openMobPick('input');   // v40 — PC·모바일 모두 보강 학생 선택 팝업
+  });
+  $('#btnExtraCancel').addEventListener('click', function(){ showExtraBar(false); });
+  $('#btnExtraAdd').addEventListener('click', addExtra);
+  $('#extraName').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); addExtra(); } });
+
+  // 📱 v36 모바일 보강 학생 선택 팝업
+  $('#mpClose').addEventListener('click', closeMobPick);
+  $('#mobPick').addEventListener('click', function(e){ if (e.target === this) closeMobPick(); });
+  $('#mpSlots').addEventListener('click', function(e){
+    var g = e.target.closest('[data-gs]');   // v71 — 보강 학생 목록 학년순 칩
+    if (g){ gsCycle('mp'); renderMobPick(); return; }
+    var b = e.target.closest('[data-mpslot]');
+    if (!b) return;
+    MP.slot = b.dataset.mpslot || '';
+    mpPaintSlots();
+    renderMobPick();
+  });
+  $('#mpQ').addEventListener('input', function(){
+    MP.q = this.value || '';
+    if ($('#mpQClear')) $('#mpQClear').classList.toggle('hidden', !MP.q);
+    renderMobPick();
+  });
+  $('#mpQClear').addEventListener('click', function(){
+    MP.q = '';
+    if ($('#mpQ')){ $('#mpQ').value = ''; $('#mpQ').focus(); }
+    $('#mpQClear').classList.add('hidden');
+    renderMobPick();
+  });
+  $('#mpBody').addEventListener('click', function(e){
+    var more = e.target.closest('#mpMore');
+    if (more){ MP.more = !MP.more; renderMobPick(); return; }
+    var b = e.target.closest('[data-mpname]');
+    if (!b || b.disabled) return;
+    mpAdd(b.dataset.mpname);
+  });
+  $('#mpDate').addEventListener('change', function(){
+    var v = this.value || '';
+    if (!v) return;
+    MP.date = v;
+    MP.slot = slotForDay(MP.slot, dayOfDate(v) || MP.slot);   // 요일이 바뀌면 10시·12시 이름표로
+    mpBuildSlots();
+    renderMobPick();
+  });
+  $('#mpTeacher').addEventListener('change', function(){
+    MP.teacher = this.value || S.t || '';
+    renderMobPick();
+  });
+
+  // 📊 개념노트 진도표 (v41)
+  if ($('#noteClose')) $('#noteClose').addEventListener('click', noteClose);
+  if ($('#noteModal')) $('#noteModal').addEventListener('click', function(e){ if (e.target === this) noteClose(); });
+  if ($('#noteSubj')) $('#noteSubj').addEventListener('click', function(e){
+    var b = e.target.closest('[data-nsub]');
+    if (!b) return;
+    NOTE.subject = b.dataset.nsub || '';
+    NOTE.touched = true;
+    noteRender();
+  });
+  if ($('#noteBody')) $('#noteBody').addEventListener('click', function(e){
+    var b = e.target.closest('[data-nkey]');
+    if (b) noteTap(b.dataset.nkey);
+  });
+  if ($('#noteTodayTog')) $('#noteTodayTog').addEventListener('click', noteTodayToggle);   // v46
+  if ($('#noteBulkTog')) $('#noteBulkTog').addEventListener('click', noteBulkToggle);     // v46
+  if ($('#noteTextBtn')) $('#noteTextBtn').addEventListener('click', noteCopyText);
+  if ($('#noteImgBtn')) $('#noteImgBtn').addEventListener('click', noteDownload);
+  if ($('#noteImgCopy')) $('#noteImgCopy').addEventListener('click', noteCopyImage);
+  if ($('#noteAuto')) $('#noteAuto').addEventListener('click', noteAutoFill);
+  if ($('#detail')) $('#detail').addEventListener('click', function(e){
+    var b = e.target.closest('[data-noteopen]');
+    if (b) noteOpen(b.dataset.noteopen);
+  });
+
+  // 명단 관리
+  $('#btnRoster').addEventListener('click', openRoster);
+  $('#rosterClose').addEventListener('click', closeRoster);
+  $('#rosterModal').addEventListener('click', function(e){ if (e.target === this) closeRoster(); });
+  $('#rosterList').addEventListener('click', onRosterClick);
+  $('#btnAddStu').addEventListener('click', addNewStudent);
+  $('#newName').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); addNewStudent(); } });
+
+  // 동기화
+  $('#btnSync').addEventListener('click', function(){ sync(false); });
+
+  // 키보드: Tab 옆 칸, Enter 다음 학생, Ctrl+Enter 이 학생 저장
+  $('#tbody').addEventListener('keydown', function(e){
+    var tr = e.target.closest('tr');
+    if (!tr) return;
+    var inToday = e.target.matches('td.today textarea');
+    var inNote = e.target.matches('td.note textarea');
+    var inTest = e.target.matches('td.test .tp-n');
+    var inScore = e.target.matches('td.test .tp-s');
+    var inMemo = e.target.matches('td.memo textarea');
+    if (!inToday && !inNote && !inTest && !inScore && !inMemo) return;
+    if (e.altKey && e.key === 'Enter' && e.target.tagName === 'TEXTAREA'){
+      // Alt+Enter: 이 칸 안에서 줄바꿈 (다음 학생으로 넘어가지 않음)
+      e.preventDefault();
+      var el0 = e.target;
+      var s0 = el0.selectionStart, e0 = el0.selectionEnd;
+      if (typeof s0 === 'number'){
+        el0.value = el0.value.slice(0, s0) + '\n' + el0.value.slice(e0);
+        el0.selectionStart = el0.selectionEnd = s0 + 1;
+      } else {
+        el0.value += '\n';
+      }
+      autoSizeTa(el0);
+      S.drafts[k2(S.date, tr.dataset.name)] = {
+        content: tr.querySelector('td.today textarea').value,
+        note: tr.querySelector('td.note textarea').value,
+        test: testOf(tr),
+        memo: tr.querySelector('td.memo textarea').value
+      };
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+      e.preventDefault(); saveRows([tr], '이 학생'); return;
+    }
+    if (e.key === 'Enter' && !e.shiftKey){
+      e.preventDefault();
+      var rows = visibleRows();
+      var i = rows.indexOf(tr);
+      focusCell(rows[i + 1], 'today');
+      return;
+    }
+    if (e.key === 'Tab'){
+      e.preventDefault();
+      var rows2 = visibleRows();
+      var j = rows2.indexOf(tr);
+      if (e.shiftKey){
+        if (inMemo) focusCell(tr, 'tscore');
+        else if (inScore) focusCell(tr, 'test');
+        else if (inTest) focusCell(tr, 'note');
+        else if (inNote) focusCell(tr, 'today');
+        else focusCell(rows2[j - 1], 'memo');
+      } else {
+        if (inToday) focusCell(tr, 'note');
+        else if (inNote) focusCell(tr, 'test');
+        else if (inTest) focusCell(tr, 'tscore');
+        else focusCell(rows2[j + 1], 'today');
+      }
+    }
+  });
+
+  $('#qLookup').addEventListener('input', updateLookupSearch);
+  // v71 — 학년순 정렬 칩 (조회 왼쪽 목록 · 명단 관리)
+  if ($('#gsLookup')) $('#gsLookup').addEventListener('click', function(){ gsCycle('lookup'); buildLookup(); });
+  if ($('#gsRoster')) $('#gsRoster').addEventListener('click', function(){ gsCycle('roster'); renderRoster(); });
+
+  document.addEventListener('keydown', function(e){
+    // v41 — 📊 개념노트 진도표 모달도 Esc 로 닫힙니다
+    if (e.key === 'Escape' && NOTE.open){ e.preventDefault(); noteClose(); return; }
+    // v40 — 보강 학생 선택 팝업은 Esc 로도 닫힙니다 (PC 키보드)
+    if (e.key === 'Escape' && MP.open){ e.preventDefault(); closeMobPick(); return; }
+    if (e.key === 'Escape' && GB.open){ e.preventDefault(); closeGbModal(); return; }   // v71
+    if (e.key === 'Escape' && !$('#rosterModal').classList.contains('hidden')){ closeRoster(); return; }
+    if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA'){
+      e.preventDefault();
+      ($('#view-lookup').classList.contains('hidden') ? $('#q') : $('#qLookup')).focus();
+    }
+  });
+
+  // 5분마다 조용히 시트와 다시 맞춤 (입력 중인 초안은 유지)
+  setInterval(function(){
+    if (!queueBusy() && !document.hidden && !document.body.classList.contains('locked') && tokGet()) sync(true);
+  }, 5 * 60 * 1000);
+}
+
+init();

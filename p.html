@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>개념노트 진도표 · 엠앤제이수학학원</title>
+<meta name="theme-color" content="#f6f8fb">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<link rel="icon" href="icons/favicon.ico" sizes="any">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #f6f8fb; }
+  body { position: fixed; inset: 0; overflow: hidden;
+         font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, sans-serif; }
+  #wrap { position: absolute; inset: 0;
+          padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #app { display: block; width: 100%; height: 100%; border: 0; background: #f6f8fb; }
+  #splash { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; gap: 14px; background: #f6f8fb; color: #334155; text-align: center;
+            padding: 24px; transition: opacity .25s ease; }
+  #splash.hide { opacity: 0; pointer-events: none; }
+  .logo { width: 74px; height: 74px; border-radius: 20px;
+          background: #17324d url("icons/icon-192.png") center/cover no-repeat;
+          box-shadow: 0 10px 26px rgba(20, 35, 60, .18); }
+  .spin { width: 20px; height: 20px; border-radius: 50%;
+          border: 3px solid rgba(51, 65, 85, .18); border-top-color: #2aa89b; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #splash p { margin: 0; font-size: 14px; line-height: 1.6; color: #64748b; }
+  #splash .name { font-size: 16px; font-weight: 800; color: #17324d; }
+  #splash .sub { font-size: 12.5px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <iframe id="app" title="개념노트 진도표" allow="clipboard-write"></iframe>
+</div>
+
+<div id="splash">
+  <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
+  <div class="spin" aria-hidden="true"></div>
+  <p class="name">개념노트 진도표</p>
+  <p class="sub">엠앤제이수학학원</p>
+  <p id="splashMsg">진도표를 불러오는 중입니다…<br>잠시만 기다려 주세요.</p>
+</div>
+
+<script>
+(function () {
+  /* 학부모 전용 진도표 — 주소의 ?p=토큰을 그대로 Apps Script 학부모 페이지로 넘깁니다.
+     그 페이지는 자기 자녀 1명의 개념노트 진도표만 그리고, 앱 잠금·명단·기록은 열지 않습니다. */
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbx7dLvOeYrwxLIjvsrAe-5Ow1-kMTfNtOb-Z0R6ZRcXO-gnjP28dOit0bxIKiVIefWyGg/exec';
+  var P = '';
+  try { P = (new URLSearchParams(location.search)).get('p') || ''; } catch (e) { P = ''; }
+  if (!P) { location.replace('./'); return; }
+
+  var frame = document.getElementById('app');
+  var splash = document.getElementById('splash');
+  var src = APP_URL + '?p=' + encodeURIComponent(P);
+  var hidden = false;
+  function hideSplash() {
+    if (hidden) return;
+    hidden = true;
+    splash.classList.add('hide');
+    setTimeout(function () { splash.style.display = 'none'; }, 300);
+  }
+  frame.addEventListener('load', function () { setTimeout(hideSplash, 400); });
+  frame.src = src;
+  setTimeout(hideSplash, 15000);
+  window.addEventListener('message', function (e) {
+    var d = e && e.data;
+    if (d && d.mj === 'ready') hideSplash();
+  });
+})();
+</script>
+</body>
+</html>

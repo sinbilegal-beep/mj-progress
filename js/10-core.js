@@ -1,0 +1,237 @@
+/* 10-core.js
+ * 상태(S)와 공용 도우미 — 모든 화면이 쓰는 값·키·초성·날짜 도우미
+ */
+/* ───────────────────────── 상태 ─────────────────────────
+ * 모든 화면은 S(메모리 캐시)에서 즉시 그립니다. 서버는 첫 로딩과 저장에만 씁니다.
+ *   S.teachers : 선생님DB 목록 (상단 선생님 선택)
+ *   S.allDays  : 선생님 → {요일:[이름]}  (요일별 명단 전체)
+ *   S.byT      : 선생님 → [기록]        (누적기록 전체를 선생님별로 나눠 둔 것)
+ *   S.t        : 지금 화면의 선생님 — 바꾸면 위 캐시에서 0ms로 다시 그립니다
+ *   S.recs     : 지금 선생님의 기록 [{date,name,content,note,teacher}]
+ *   S.idx      : 이름 → 기록 목록(날짜 내림차순)
+ *   S.stat     : 이름 → {count, absent, lastDate, ...}
+ *   S.sum      : v32 선생님 → 이름 → {c, a, last, m:{'YYYY-MM':건수}} (서버 요약 — 조회 탭 숫자)
+ *   S.slim     : v32 경량 부팅 여부 — true 면 학생별 전체 기록은 조회할 때 apiHist 로 받아 옵니다
+ *   S.days     : 요일 → [이름]  (지금 선생님 반)
+ *   S.drafts   : '선생님|날짜|이름' → {content, note}  (아직 저장하지 않은 입력)
+ */
+var DAYS = ['월','화','수','목','금','토'];
+var DOW = ['일','월','화','수','목','금','토'];
+var TKEY = 'mj_teacher_v8';   // 마지막으로 고른 선생님 (이 PC에 기억)
+
+var S = {
+  boot: null,
+  t: '',
+  teachers: [],
+  allDays: {},
+  slots: {},     // 선생님 → {이름: {요일:그 요일 1·2부 이름표|''}} — 시간대 (v22, 학생DB 요일 칸)
+  orders: {},    // 선생님 → [이름, …] 반 순서 (v20, 학생DB '순서' 열)
+  schools: {},   // 선생님 → {이름: {school, grade}} — 학생DB J·K열 (v24)
+  exams: [],     // 📅 학사일정 — [{row, school, grade, kind, title, start, end, math, subject, memo}] (v24)
+  books: {},     // 📚 학교교재 — {학교: {book, sub, memo}} (v29)
+  bookToc: { subjects: [], units: {} }, // 📊 개념노트 목차 — {subjects:[과목], units:{과목:[{no,major,mid,page}]}} (v41)
+  bookProg: {},  // 📊 단원 진도 — {선생님:{학생:{과목:{순번:'done'|'ing'}}}} (v41)
+  bookProgAt: {},// 📊 과목별 마지막 수정일시 — {선생님:{학생:{과목:'YYYY-MM-DD HH:mm'}}}} (v43)
+  bookUnitAt: {},// 📊 단원별 완료 날짜 — {선생님:{학생:{과목:{순번:'YYYY-MM-DD HH:mm'}}}} (v57)
+  noteLinks: {}, // 🔗 학부모용 진도표 토큰 — {선생님:{학생:토큰}} (v45)
+  extras: [],    // 🕒 보강예약 (서버) — [{date, teacher, name, slot, day}] 오늘 이후만 (v26)
+  ttF: '전체',   // 🕒 시간표 탭 선생님 필터 ('전체' | 선생님 이름)
+  ttAllQ: '',        // v66 — 🕒 시간표 옆 「학원생 전체 목록」 검색어 (이름·초성·학교)
+  ttAllByTeacher: false, // v68 — 선생님별 묶기 토글 (기본 OFF). 켜면 선생님DB 순서로 묶고 안에서 ttAllSort·ttAllDir 적용
+  ttAllSort: 'name', // v68 — 정렬 ('name' 가나다순 | 'grade' 학년순 — v69 중1→중3→고1→고3)
+  ttAllDir: 'asc',   // v67 — 정렬 방향 ('asc' 오름차순 ↑ | 'desc' 내림차순 ↓)
+  ttAllWon: false,   // v66 — 휴원생 포함 보기 (기본 숨김)
+  examLv: '전체', // 학사일정 탭 학교급 필터 ('전체' | '고등학교' | '중학교') — v26
+  examF: '전체', // 학사일정 탭 구분 필터
+  examDate: '',  // 학사일정 탭 기준일
+  examOpen: {},  // 학사일정 탭에서 펼친 학교 (v25 — 기본은 접힘)
+  exRow: 0,      // 편집 중인 학사일정 행 (0 = 새 일정)
+  ddOpen: false, // 입력 화면 D-day 바 펼침 (v24 — 기본은 요약 한 줄로 접힘)
+  byT: {},
+  recs: [],
+  idx: {},
+  stat: {},
+  part: {},      // 방금 받아 둔 기록만으로 센 통계 (요약이 없을 때 쓰는 값)
+  sum: null,     // v32 — 서버 요약 {선생님: {이름: {c,a,last,m}}}
+  slim: false,   // v32 — 경량 부팅(전체 기록은 지연 로드)
+  adj: {},       // v32 — 저장 직후 요약 숫자에 더할 보정 {선생님: {이름: {c,a,m}}}
+  histAll: {},   // v32 — 이름 → true (그 학생 전체 기록을 받아 둠)
+  hmon: {},      // v32 — 이름 → {월: true} (그 달 기록을 받아 둠)
+  histBusy: {},  // v32 — '이름|월' 요청 진행 중
+  histFull: {},  // v33 — 선생님 → true (그 선생님 누적기록 전체를 받아 둠 = 조회는 서버 없이 0ms)
+  histHv: '',    // v33 — 받아 둔 이력의 서버 캐시 세대 (부팅 응답의 hv 와 비교)
+  histPre: 0,    // v33 — 백그라운드 apiHistAll 진행 중 (1이면 조회는 이 응답을 기다립니다)
+  histDone: 0,   // v33 — 이번에 연 뒤 apiHistAll 을 이미 한 번 불렀는지
+  histWait: [],  // v33 — 프리로드가 끝나면 다시 그릴 콜백
+  dayLoad: {},   // v32 — '선생님|날짜' → true (그 날짜 기록을 받아 둠)
+  today: '',     // v32 — 서버 기준 오늘 (오늘·앞으로 날짜는 부팅 데이터로 충분)
+  dayBusy: {},   // v32 — '선생님|날짜' 요청 진행 중
+  days: {},
+  students: [],
+  date: '',
+  day: null,
+  slotF: 'all',  // 입력 탭 시간대 필터 ('all' | 그 요일 1부 이름표 | 2부 이름표 | '미지정') — v22
+  extra: {},     // '선생님|날짜' → [{n:'이름', s:그 요일 이름표|''}] 오늘만(보강) — v22
+  drafts: {},
+  sel: {},
+  tx: {},
+  current: null,
+  mon: null,     // 조회 탭에서 고른 월 ('YYYY-MM' | 'all') — 학생을 바꾸면 그 학생의 최근 월로
+  outOpen: false, // 조회 탭 왼쪽 '명단 밖 학생' 펼침 상태
+  rosterNewOpen: true,  // 👥 명단 관리 '🌱 신입생' 펼침 상태 — 기본 펼침
+  rosterWonOpen: false, // 👥 명단 관리 '⏸️ 휴원생' 펼침 상태 — 기본 접힘
+  statuses: {},         // v37 — 선생님 → 학생 → '신입'|'휴원' (상태가 적힌 학생만)
+  specialMode: 'ON',    // v55 — ❄️ 방학특강 모드 ON/OFF (설정 시트 specialMode — 기본 ON)
+  special: {},          // v55 — 선생님 → 학생 → {on:true, days:['월','수']} (특강 수강생·특강 요일)
+  tlOnlyTest: false,    // 🔍 학생별 진도 조회 '📝 일일테스트만 보기' 필터 (학생을 바꿔도 유지)
+  lastSync: 0,
+  msgs: {},      // '선생님|날짜|이름' → {t: 고친 문자 문구, s: 만들 때의 기록 내용}
+  msgV: {},      // '선생님|날짜|이름' → ↺ 다른 멘트로 넘긴 횟수
+  msgCat: {},    // '선생님|날짜|이름' → 카드에서 고른 문구 칩(성격)
+  msgTone: 'auto', // 툴바에서 고른 전체 문구 분위기
+  copied: {},    // '선생님|날짜|이름' → 복사 완료 표시
+  msgNote: {},   // '선생님|날짜|이름' → 카드에서 적은 「전달 한 줄」 (• 안내 :) — v39
+  msgSch: {},    // '선생님|날짜|이름' → 0 이면 학교 일정 줄을 뺍니다 (기본 포함) — v39
+  msgRate: {},    // '선생님|날짜|이름' → 0 이면 개념노트 진도율 줄을 뺍니다 (기본 포함) — v43
+  msgLink: {},    // '선생님|날짜|이름' → 1 이면 학부모용 상세 진도표 링크 줄을 넣습니다 (기본 OFF) — v45
+  /* v58 — 📝 할일 · 자유 메모 */
+  todos: [],     // 지금 선생님 화면의 할일 — [{id, scope, title, memo, due, star, status, done, doneAt, created}] (공통 + 내 것)
+  freeNotes: {}, // { '공통': 글, '정현': 글 } — 구분별 자유 메모
+  todoByT: {},   // 선생님 → {todos, notes} (선생님을 바꿔도 다시 받지 않게)
+  todoF: 'all',  // 범위 칩 ('all' | 'common' | 'mine')
+  todoHideDone: true,   // 완료 숨기기 (목록 보기에서만 · 기본 켜짐)
+  todoMemoOpen: {},     // id → true (그 할일의 한 줄 메모를 펼쳐 둠)
+  todoView: '',         // v59 — 보기 ('list' 목록 | 'board' 보드) · 빈 값이면 기기에 저장된 것을 읽음
+  fnScope: '공통'       // 자유 메모 카드에서 보고 있는 구분 ('공통' | 선생님 이름)
+};
+
+function $(s, r){ return (r||document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+function esc(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function toast(msg, isErr){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ t.className = 'toast'; }, 2600);
+}
+function ymd(d){
+  var p = function(n){ return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate());
+}
+function hm(d){
+  var p = function(n){ return (n < 10 ? '0' : '') + n; };
+  return p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function dshort(s){
+  if (!s) return '';
+  return String(s).slice(5).replace('-', '.');
+}
+function dayOfDate(date){
+  // 'YYYY-MM-DD' 만 요일로 풉니다 (브라우저마다 다른 날짜 문자열 해석에 기대지 않게)
+  var m = String(date || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!m) return null;
+  var dow = DOW[new Date(+m[1], +m[2] - 1, +m[3]).getDay()];
+  return DAYS.indexOf(dow) >= 0 ? dow : null;
+}
+/* ── v31 접속 잠금: 토큰 보관 & 호출 ───────────────────────────
+ * 서버는 마지막 인자로 받은 서명 토큰이 없으면 어떤 데이터도 주지 않습니다.
+ * 토큰은 이 기기의 localStorage 에 두어 다음부터는 비밀번호를 묻지 않습니다.
+ * (iframe 안에서 저장이 막히면 sessionStorage → 메모리 순서로 떨어집니다)
+ */
+var AKEY = 'mj_access_v31';
+var MEMTOK = '';
+function tokGet(){
+  if (MEMTOK) return MEMTOK;
+  try { var v = localStorage.getItem(AKEY); if (v) return v; } catch(e){}
+  try { var v2 = sessionStorage.getItem(AKEY); if (v2) return v2; } catch(e){}
+  return '';
+}
+function tokSet(v){
+  MEMTOK = v || '';
+  try { localStorage.setItem(AKEY, MEMTOK); } catch(e){}
+  try { sessionStorage.setItem(AKEY, MEMTOK); } catch(e){}
+}
+function tokClear(){
+  MEMTOK = '';
+  try { localStorage.removeItem(AKEY); } catch(e){}
+  try { sessionStorage.removeItem(AKEY); } catch(e){}
+  bootCacheClear();   // v32 — 잠글 때 마지막 화면 데이터도 함께 지웁니다(보안)
+  histCacheClear();   // v33 — 받아 둔 전체 기록도 함께 지웁니다
+}
+
+/* ── v33 학생별 전체 이력 캐시 (즉시 조회) ─────────────────────
+ * 앱이 화면을 그린 직후 백그라운드에서 apiHistAll 을 딱 한 번 불러 누적기록 전체를
+ * 메모리와 localStorage['mj_hist_v33'] 에 둡니다. 그러면 🔍 학생별 진도 조회에서
+ * 학생·월을 눌러도 서버를 다시 부르지 않고 0ms 에 걸러 그립니다.
+ * 저장·동기화 뒤에는 메모리·저장본을 함께 고치고, 🔒 잠금·세션만료면 즉시 지웁니다.
+ */
+/** v34 — 지금 앱 표기 버전. 서버 응답(version)과 맞을 때만 저장본을 씁니다. */
+var APPVER = 'v72';
+/** v33~v57 저장본도 그대로 받아 줍니다 — 부팅 응답 모양이 같은 동안은 한 번 더 기다리지 않게. (v58) */
+/* 부팅 캐시(기기에 남아 있는 마지막 화면 데이터)의 버전 검사 —
+ * 지금 버전과, 모양이 같은 예전 버전(v33~v71)의 저장본까지 받아 새로고침 없이 바로 열립니다. */
+function verOK(v){ return v === APPVER || v === 'v33' || v === 'v34' || v === 'v35' || v === 'v36' || v === 'v37' || v === 'v38' || v === 'v39' || v === 'v40' || v === 'v41' || v === 'v42' || v === 'v43' || v === 'v44' || v === 'v45' || v === 'v46' || v === 'v47' || v === 'v48' || v === 'v49' || v === 'v50' || v === 'v51' || v === 'v52' || v === 'v53' || v === 'v54' || v === 'v55' || v === 'v56' || v === 'v57' || v === 'v58' || v === 'v59' || v === 'v60' || v === 'v61' || v === 'v62' || v === 'v63' || v === 'v64' || v === 'v65' || v === 'v66' || v === 'v67' || v === 'v68' || v === 'v69' || v === 'v70' || v === 'v71'; }
+var HISTKEY = 'mj_hist_v33';
+function histCacheGet(){
+  try {
+    var raw = localStorage.getItem(HISTKEY);
+    if (!raw) return null;
+    var o = JSON.parse(raw);
+    if (!o || o.v !== 33 || !o.recs) return null;
+    return o;
+  } catch(e){ return null; }
+}
+/** 지금 메모리에 있는 '전체를 받아 둔 선생님'의 기록을 압축 배열로 저장합니다. */
+function histCacheSet(hv){
+  try {
+    var recs = {}, any = false;
+    Object.keys(S.histFull || {}).forEach(function(t){
+      if (!S.histFull[t]) return;
+      var list = S.byT[t] || [];
+      recs[t] = list.map(function(r){ return [r.date, r.name, r.content, r.note, t, r.memo || '', r.test || '', (r.kind || '')]; });   // v55 — 8번째: 수업시간(특강)
+      any = true;
+    });
+    if (!any) return;
+    var str = JSON.stringify({ v: 33, t: Date.now(), hv: hv || S.histHv || '', recs: recs });
+    if (str.length > 3000000) return;      // 너무 크면 저장하지 않습니다(방어)
+    localStorage.setItem(HISTKEY, str);
+  } catch(e){}
+}
+function histCacheClear(){
+  try { localStorage.removeItem(HISTKEY); } catch(e){}
+}
+
+/* ── v32 마지막 부팅 캐시 (Stale-While-Revalidate) ──────────────
+ * 이미 비밀번호로 인증된 기기에서는 지난번 bootstrap 응답을 그대로 그려 0ms 에 화면을 띄우고,
+ * 뒤에서 apiBootstrap 으로 조용히 최신 상태로 맞춥니다. 🔒 잠금·unauthorized 면 즉시 지웁니다.
+ */
+var BOOTKEY = 'mj_boot_v33';
+function bootCacheGet(){
+  try {
+    var raw = localStorage.getItem(BOOTKEY);
+    if (!raw) return null;
+    var o = JSON.parse(raw);
+    if (!o || !o.res || !o.res.ok || !verOK(o.res.version)) return null;
+    return o.res;
+  } catch(e){ return null; }
+}
+function bootCacheSet(res){
+  try {
+    if (!res || !res.ok || !verOK(res.version)) return;
+    var str = JSON.stringify({ t: Date.now(), res: res });
+    if (str.length > 900000) return;      // 너무 크면 저장하지 않습니다(방어)
+    localStorage.setItem(BOOTKEY, str);
+  } catch(e){}
+}
+function bootCacheClear(){
+  try { localStorage.removeItem(BOOTKEY); } catch(e){}
+}
+function dropDraft(date, name){ delete S.drafts[k2(date, name)]; }
+function draftOf(date, name){ return S.drafts[k2(date, name)]; }
+/* 키에는 꼭 선생님을 붙입니다 — 반마다 같은 이름의 학생이 있어도 섞이지 않도록 */
+function k2(date, name){ return S.t + '|' + date + '|' + name; }
+function k3(teacher, date, name){ return teacher + '|' + date + '|' + name; }

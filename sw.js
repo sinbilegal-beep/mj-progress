@@ -1,10 +1,28 @@
-/* 엠앤제이 수업진도 관리 PWA — 최소 캐싱 서비스 워커
- * 앱 본체(Apps Script)는 절대 캐시하지 않고, 껍데기(HTML·아이콘)만 캐시한다.
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v72)
+ * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
+ *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
+ *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
+ *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v3';   // v45 — 껍데기(index.html) 갱신
+const CACHE_NAME = 'mj-shell-v4';
 const SHELL = [
   './',
   './index.html',
+  './p.html',
+  './css/app.css',
+  './js/00-api.js',
+  './js/10-core.js',
+  './js/20-cache.js',
+  './js/30-queue.js',
+  './js/40-exams.js',
+  './js/45-common.js',
+  './js/50-input.js',
+  './js/55-roster.js',
+  './js/60-lookup.js',
+  './js/70-note.js',
+  './js/80-todo.js',
+  './js/90-events.js',
+  './js/99-boot.js',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',
@@ -12,8 +30,7 @@ const SHELL = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon-180.png',
   './icons/favicon-32.png',
-  './icons/favicon.ico',
-  './icons/icon-maskable-512.png'
+  './icons/favicon.ico'
 ];
 
 self.addEventListener('install', (event) => {
@@ -37,8 +54,11 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // 다른 출처(Apps Script 앱)는 서비스 워커가 건드리지 않는다.
+  // 다른 출처(Apps Script 데이터 API)는 서비스 워커가 건드리지 않는다.
   if (url.origin !== self.location.origin) return;
+
+  // 학부모 진도표(?p=토큰)는 캐시하지 않는다.
+  if (url.pathname.endsWith('/p.html')) return;
 
   // 페이지 이동: 네트워크 우선, 실패하면 캐시 → 오프라인 안내
   if (req.mode === 'navigate') {
@@ -49,22 +69,21 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => undefined);
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match('./offline.html') || caches.match('./index.html')))
+        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html') || caches.match('./offline.html')))
     );
     return;
   }
 
-  // 그 밖의 정적 파일: 캐시 우선
+  // 앱 파일(CSS·JS·아이콘): 네트워크 우선(늘 최신), 실패하면 캐시
   event.respondWith(
-    caches.match(req).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
+    fetch(req)
+      .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => undefined);
         }
         return res;
-      });
-    })
+      })
+      .catch(() => caches.match(req))
   );
 });
