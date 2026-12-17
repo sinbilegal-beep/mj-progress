@@ -1036,6 +1036,11 @@ function ttAllCopyLink(btn){
   }
   var link = ttAllLinkFor(teacher, name);
   if (!link){
+    if (!nlazyReady()){        // v73 — 개념노트 지연 묶음을 아직 받는 중이면 받아 온 뒤 다시 누르게 안내
+      nlazyEnsure();
+      toast(name + ' 학부모 진도표 링크를 불러오는 중입니다. 잠시 후 다시 눌러 주세요.');
+      return false;
+    }
     toast(name + ' 님은 개념노트 진도 기록이 아직 없어 학부모 진도표 링크가 없습니다.', true);
     return false;
   }
@@ -1056,9 +1061,14 @@ function ttAllRowHtml(stu){
   // v71 — 학부모 전용 진도표 링크(?p=) 원클릭 복사 — 휴원생·기록 없는 학생은 비활성(안내 툴팁)
   var link = (stu.status === 'won') ? '' : ttAllLinkFor(stu.teacher, stu.name);
   var cpOn = (stu.status !== 'won' && !!link);
+  var waiting = (stu.status !== 'won' && !link && !nlazyReady());   // v73 — 지연 묶음 도착 전
   var cpTip = stu.status === 'won'
     ? '휴원생은 학부모 진도표 링크를 제공하지 않습니다 — 재원하면 다시 열립니다'
-    : (link ? '학부모 전용 진도표 링크 복사 — ' + link : '개념노트 진도 기록이 아직 없어 학부모 링크가 없습니다');
+    : (link ? '학부모 전용 진도표 링크 복사 — ' + link
+            : (waiting ? (S.noteLazy === 'error'
+                ? '학부모 진도표 링크를 불러오지 못했습니다 — 시간표 탭을 다시 열면 다시 시도합니다'
+                : '학부모 진도표 링크를 불러오는 중입니다…')
+              : '개념노트 진도 기록이 아직 없어 학부모 링크가 없습니다'));
   return '<div class="' + cls + '" data-name="' + esc(stu.name) + '" data-teacher="' + esc(stu.teacher) + '"' +
     ' role="button" tabindex="0" title="' + esc(stu.name + ' · ' + stu.teacher + ' 선생님 — 누르면 진도 조회로 이동') + '">' +
     '<b class="nm">' + esc(stu.name) + '</b>' + sb +

@@ -1165,7 +1165,8 @@ function msgToolsHtml(name, date){
       (ron ? 'true' : 'false') + '" title="' + esc(rate.text) + ' — 누르면 이 학생 문자에서 개념노트 진도율 줄을 ' +
       (ron ? '뺍니다' : '다시 넣습니다') + '">' + (ron ? '📊 진도율 포함' : '📊 진도율 제외') + '</button>';
   }
-  return '<div class="msgtools">' + chip + rchip + noteLinkChipHtml(name, date) +
+  var lchip = rate ? '' : noteLazyChipHtml();   // v73 — 개념노트 지연 묶음이 도착하기 전 잠깐 보여 주는 안내 칩
+  return '<div class="msgtools">' + chip + rchip + noteLinkChipHtml(name, date) + lchip +
     '<input type="text" class="msgnote" maxlength="120" spellcheck="false" autocomplete="off" value="' +
     esc(msgNoteOf(name, date)) + '" placeholder="전달 한 줄 (선택) — 적으면 문구 안에 &quot;• 안내 : …&quot;로 들어갑니다"' +
     ' title="전달 한 줄을 적으면 문자 본문에 「• 안내 : …」 줄이 들어갑니다 (복사에도 그대로)">' +

@@ -166,6 +166,17 @@ function noteLinkChipHtml(name, date){
     (on ? '뺍니다' : '넣습니다') + '">' + (on ? '🔗 진도표 링크 포함' : '🔗 진도표 링크') + '</button>';
 }
 
+/** v73 — 개념노트 지연 묶음이 아직 도착하지 않았을 때 카드에 보여 주는 안내 칩.
+ *  받은 뒤에는 빈 문자열(진도율 칩·링크 칩이 그 자리에 나옵니다). 도착하면 nlazyPaint 가 카드를 다시 그립니다. */
+function noteLazyChipHtml(){
+  if (nlazyReady()) return '';
+  var err = (S.noteLazy === 'error');
+  return '<button type="button" class="chipsch" disabled title="' +
+    (err ? '개념노트 정보를 불러오지 못했습니다 — 학부모 문자 탭을 다시 열면 다시 시도합니다'
+         : '개념노트 진도율·학부모 진도표 링크를 불러오는 중입니다…') + '">' +
+    (err ? '📊 개념노트 다시 불러오기' : '📊 개념노트 불러오는 중…') + '</button>';
+}
+
 /* ── 누적기록 ↔ 단원 이름 맞추기 ── */
 function noteNorm(s){
   return String(s == null ? '' : s).toLowerCase()
@@ -690,6 +701,16 @@ function noteCvCell(g, c){
 /* ── 모달 ── */
 function noteOpen(name, subject, src){
   if (!name) return;
+  /* v73 — 개념노트 지연 묶음(목차·진도·링크)이 아직 없으면 먼저 받아 온 뒤 엽니다.
+     받아 오는 동안은 안내만 하고, 도착하면(nlazyFinish) 이 함수를 다시 불러 모달을 엽니다. */
+  if (!nlazyReady()){
+    if (S.noteLazy !== 'busy') toast('개념노트 정보를 불러오는 중입니다…');
+    nlazyEnsure(function(ok){
+      if (ok) noteOpen(name, subject, src);
+      else noteLoadThen(name, subject, src);      // 지연 응답에 실패하면 옛 apiNoteBook 경로로 한 번 더
+    });
+    return;
+  }
   var subs = noteSubjects();
   if (!subs.length){ noteLoadThen(name, subject, src); return; }
   NOTE.open = true;
@@ -712,11 +733,14 @@ function noteOpen(name, subject, src){
 function noteLoadThen(name, subject, src){
   call('apiNoteBook', [S.t], function(res){
     if (res && res.ok){
-      S.bookToc = res.bookToc || S.bookToc;
-      S.bookProg = res.bookProg || S.bookProg;
+      if (res.bookToc) S.bookToc = res.bookToc;
+      if (res.bookProg) S.bookProg = res.bookProg;
       if (res.bookProgAt) S.bookProgAt = res.bookProgAt;      // v43
       if (res.bookUnitAt) S.bookUnitAt = res.bookUnitAt;      // v57 — 단원별 완료 날짜
       if (res.noteLinks){ S.noteLinks = S.noteLinks || {}; S.noteLinks[res.teacher || S.t] = res.noteLinks; }   // v45
+      if (S.bookToc && S.bookToc.subjects && S.bookToc.subjects.length){
+        S.noteLazy = 'ready'; nlazyCacheSet();   // v73 — 다음에는 서버를 다시 부르지 않게 기기에 저장
+      }
     }
     if (noteSubjects().length) noteOpen(name, subject, src);
     else toast('교재목차 시트에 과목·단원이 없습니다. 시트에 목차를 넣어 주세요.', true);
@@ -1068,6 +1092,7 @@ function noteFlush(){
     }
     if (seq > (NOTE.applied || 0)){ NOTE.applied = seq; noteMergeProg(teacher, name, res.prog, res.progAt); }
     noteSetLink(teacher, name, res.link);      // v45 — 처음 저장한 학생도 바로 🔗 진도표 링크를 쓸 수 있게
+    if (nlazyReady()) nlazyCacheSet();         // v73 — 기기에 둔 개념노트 지연 묶음도 함께 최신으로
     noteIfOpenStats();
     noteSaved();
   }, function(){

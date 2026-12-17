@@ -13,6 +13,9 @@ function showTab(which){
     $(map[k][0]).classList.toggle('on', on);
     $(map[k][1]).classList.toggle('hidden', !on);
   });
+  /* v73 — 개념노트 진도율·학부모 진도표 링크(noteLinksAll)를 쓰는 탭을 열 때만 지연 묶음을 한 번 받아 옵니다.
+     이미 받아 뒀으면(S 또는 기기 캐시) 서버를 다시 부르지 않습니다. 도착하면 nlazyPaint 가 화면을 갱신합니다. */
+  if (which === 'lookup' || which === 'msg' || which === 'tt') nlazyEnsure();
   if (which === 'lookup'){
     markCurrent();
     if (S.current) renderStudent(S.current, true);

@@ -566,6 +566,7 @@ function loadBoot(){
     try {
       applyBoot(cached);
       histRestore();              // v33 — 저장해 둔 전체 기록도 바로 메모리로(조회 0ms)
+      nlazyRestore();             // v73 — 저장해 둔 개념노트 지연 묶음(진도율·학부모 링크)도 바로 메모리로
       paintBoot(cached);          // 기다리지 않고 바로 화면
       painted = true;
       var si = $('#syncInfo');
@@ -587,6 +588,8 @@ function loadBoot(){
     applyBoot(res);
     histRestore();                // v33 — 서버 응답 전에 저장해 둔 이력부터
     if (HISTGOT) histIngest(HISTGOT);   // v38 — 부팅보다 먼저 도착해 있던 전체 기록을 다시 합칩니다
+    nlazyRestore();               // v73 — 저장해 둔 개념노트 지연 묶음은 탭을 열 때 서버 호출 없이 바로 씁니다
+    if (nlazyReady()) nlazyCacheSet();   // 옛 부팅 캐시(v72 이하)에서 온 묶음도 기기 캐시에 남겨 다음에 바로 쓰게
     bootCacheSet(res);
     if (res.slim && !res.sum && !BOOTRETRY){ BOOTRETRY = 1; loadBoot(); return; }   // 요약이 빠진 응답은 한 번만 다시
     paintBoot(res, keep);
@@ -602,7 +605,7 @@ function loadBoot(){
 
 /** PWA(GitHub Pages) 부모 창에 '화면 준비됨'을 알려 스플래시를 부드럽게 걷게 합니다. */
 function readyPing(){
-  try { if (window.parent && window.parent !== window) window.parent.postMessage({ mj: 'ready', v: 72 }, '*'); } catch(e){}
+  try { if (window.parent && window.parent !== window) window.parent.postMessage({ mj: 'ready', v: 73 }, '*'); } catch(e){}
 }
 
 /** 시트에서 다시 불러오기 — 입력 중인 칸(초안)과 보고 있던 화면은 유지합니다. */
@@ -621,8 +624,7 @@ function mergeBootTeacher(res, t){
       .concat(res.extras.filter(function(e){ return e.teacher === t; }));
   }
   if (res.today) S.today = res.today;
-  if (res.noteLinks) S.noteLinks[t] = res.noteLinks;   // v71 — 동기화 뒤에도 학부모 링크 토큰 유지
-  if (res.noteLinksAll) Object.keys(res.noteLinksAll).forEach(function(x){ S.noteLinks[x] = res.noteLinksAll[x] || {}; });   // v71
+  if (nlazyHasPack(res)) nlazyApplyBoot(res);   // v73 — 옛 모양 응답이면 반영, 새 응답이면 지연 묶음(S·로컬 캐시) 유지
   /* v58 — 📝 할일·자유 메모도 그 선생님 몫만 바꿔 끼웁니다 */
   if (res.todos || res.freeNotes){
     var todoPack = { todos: res.todos || [], notes: res.freeNotes || {} };
@@ -658,7 +660,12 @@ function sync(silent){
     syncLabel(false);
     if (!res || !res.ok){ toast('시트를 읽지 못했습니다.', true); return; }
     var keepDate = S.date, keepDay = S.day, keepCur = S.current;
+    var hadLazy = nlazyReady();       // v73 — 개념노트 지연 묶음을 이미 쓰고 있었는지
     mergeBootTeacher(res, who);
+    if (hadLazy && !nlazyHasPack(res) && res.version === 'v73'){
+      S.noteLazy = 'idle';            // v73 — 동기화 때는 개념노트 묶음도 시트 최신으로 다시 받습니다
+      nlazyEnsure();
+    }
     S.date = keepDate || res.today;
     S.day = keepDay || dayOfDate(S.date);
     paintDaySeg();

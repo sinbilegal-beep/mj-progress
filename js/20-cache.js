@@ -2,6 +2,132 @@
  * 부팅·이력 캐시 — S 에 선생님별로 나눠 담기, localStorage 캐시
  */
 /* ───────────────────────── 캐시 ───────────────────────── */
+/* ── v73 개념노트 지연 묶음 (apiNoteLinksAll) ───────────────────────
+ * apiBootstrap 에서 뺀 개념노트 값(목차·진도·수정일시·단원 날짜 + 학부모 진도표 토큰 전체)을
+ * 진도 조회·학부모 문자·시간표 「학원생 전체 목록」·명단 관리·개념노트 진도표를 열 때 한 번만 받아
+ * S 와 localStorage['mj_nlazy_v73'] 에 둡니다. 한 번 받으면 다음부터는 서버를 다시 부르지 않습니다.
+ * 받아 오는 동안 화면은 그대로 동작하고, 도착하면 지금 보고 있는 화면만 다시 그립니다.
+ */
+var NLZKEY = 'mj_nlazy_v73';
+var NLZVER = 73;
+/** 부팅 응답에 개념노트 묶음이 들어 있는가 (옛 캐시·옛 테스트 모양 판별) */
+function nlazyHasPack(res){
+  if (!res || typeof res !== 'object') return false;
+  return res.bookToc !== undefined || res.bookProg !== undefined || res.noteLinksAll !== undefined;
+}
+/** pack 을 S 에 합칩니다 — apiNoteLinksAll 응답 또는 apiNoteBook 응답 */
+function nlazyApply(pack){
+  if (!pack || typeof pack !== 'object') return false;
+  if (pack.bookToc && pack.bookToc.subjects) S.bookToc = pack.bookToc;
+  if (pack.bookProg) S.bookProg = pack.bookProg;
+  if (pack.bookProgAt) S.bookProgAt = pack.bookProgAt;
+  if (pack.bookUnitAt) S.bookUnitAt = pack.bookUnitAt;
+  if (pack.noteLinksAll) Object.keys(pack.noteLinksAll).forEach(function(t){ S.noteLinks[t] = pack.noteLinksAll[t] || {}; });
+  if (pack.noteLinks && pack.teacher !== undefined) S.noteLinks[pack.teacher || S.t] = pack.noteLinks || {};
+  return true;
+}
+/** 부팅 응답(applyBoot·mergeBootTeacher)에 개념노트 묶음이 들어 있으면 반영하고 «받은» 상태로 표시 */
+function nlazyApplyBoot(res){
+  if (!nlazyHasPack(res)) return false;
+  nlazyApply({ bookToc: res.bookToc, bookProg: res.bookProg, bookProgAt: res.bookProgAt,
+    bookUnitAt: res.bookUnitAt, noteLinksAll: res.noteLinksAll });
+  if (res.noteLinks && (res.teacher || S.t)){
+    var tt = res.teacher || S.t;
+    var m = S.noteLinks[tt] || (S.noteLinks[tt] = {});
+    Object.keys(res.noteLinks).forEach(function(n){ m[n] = res.noteLinks[n]; });
+  }
+  S.noteLazy = 'ready';
+  return true;
+}
+function nlazyReady(){ return S.noteLazy === 'ready'; }
+function nlazyCacheGet(){
+  try {
+    var o = JSON.parse(localStorage.getItem(NLZKEY) || 'null');
+    if (!o || o.v !== NLZVER || !o.data) return null;
+    return o.data;
+  } catch(e){ return null; }
+}
+function nlazyCacheSet(){
+  try {
+    var data = {
+      bookToc: S.bookToc || { subjects: [], units: {} },
+      bookProg: S.bookProg || {},
+      bookProgAt: S.bookProgAt || {},
+      bookUnitAt: S.bookUnitAt || {},
+      noteLinks: S.noteLinks || {}
+    };
+    localStorage.setItem(NLZKEY, JSON.stringify({ v: NLZVER, t: Date.now(), data: data }));
+  } catch(e){}
+}
+function nlazyCacheClear(){ try { localStorage.removeItem(NLZKEY); } catch(e){} }
+/** 저장해 둔 지연 묶음을 S 로 되살립니다(앱을 다시 열 때 0ms · 서버 호출 없음). */
+function nlazyRestore(){
+  if (nlazyReady()) return true;
+  var d = nlazyCacheGet();
+  if (!d) return false;
+  if (!d.bookToc || !d.bookToc.subjects || !d.bookToc.subjects.length) return false;
+  S.bookToc = d.bookToc;
+  S.bookProg = d.bookProg || {};
+  S.bookProgAt = d.bookProgAt || {};
+  S.bookUnitAt = d.bookUnitAt || {};
+  if (d.noteLinks) Object.keys(d.noteLinks).forEach(function(t){
+    var m = S.noteLinks[t] || (S.noteLinks[t] = {});
+    var src = d.noteLinks[t] || {};
+    Object.keys(src).forEach(function(n){ m[n] = src[n]; });
+  });
+  S.noteLazy = 'ready';
+  return true;
+}
+/** 지연 묶음을 받았을 때 — 기다리던 콜백을 깨우고, 지금 보고 있는 화면을 다시 그립니다. */
+function nlazyFinish(ok){
+  if (!ok) S.noteLazy = 'error';
+  var w = S.noteWait || []; S.noteWait = [];
+  w.forEach(function(f){ try { f(!!ok); } catch(e){} });
+  if (ok) nlazyPaint();
+}
+/** 개념노트 지연 묶음을 한 번만 받아 옵니다. 이미 받았으면 cb(true) 를 바로 부릅니다. */
+function nlazyEnsure(cb){
+  if (typeof cb === 'function'){
+    if (S.noteLazy === 'ready'){ cb(true); return; }
+    S.noteWait.push(cb);
+  }
+  if (S.noteLazy === 'busy' || S.noteLazy === 'ready') return;
+  S.noteLazy = 'busy';
+  call('apiNoteLinksAll', [], function(res){
+    if (!res || !res.ok || !nlazyHasPack(res)){ nlazyFinish(false); return; }
+    nlazyApply(res);
+    S.noteLazy = 'ready';
+    nlazyCacheSet();
+    nlazyFinish(true);
+  }, function(){ nlazyFinish(false); });
+}
+/** 지연 묶음이 도착하면 지금 보고 있는 화면만 다시 그립니다(입력 중인 칸은 건드리지 않음). */
+function nlazyPaint(){
+  try {
+    if (CURTAB === 'lookup' && S.current) renderStudent(S.current, true);
+  } catch(e1){}
+  try {
+    if (!$('#view-msg').classList.contains('hidden')){
+      var a = document.activeElement;
+      var busy = a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && $('#msgList').contains(a);
+      if (!busy) renderMsg();
+      else {
+        var holder = a.closest ? a.closest('.mcard') : null;
+        var keep = holder ? holder.dataset.name : '';
+        $$('#msgList .mcard').forEach(function(c){ if (c.dataset.name !== keep) repaintMsgCard(c.dataset.name); });
+      }
+    }
+  } catch(e2){}
+  try {
+    if (!$('#view-tt').classList.contains('hidden')) paintTTAllList();
+  } catch(e3){}
+  try {
+    if (!$('#rosterModal').classList.contains('hidden')) renderRoster();
+  } catch(e4){}
+  try {
+    if (NOTE.open) noteRender();
+  } catch(e5){}
+}
 /** 첫 로딩·동기화 응답을 선생님별로 나눠 담습니다. 이후 선생님 전환은 서버 호출 없음. */
 function applyBoot(res){
   S.boot = res;
@@ -25,12 +151,9 @@ function applyBoot(res){
   try { paintSpMode(); } catch(eSp) {}
   S.exams = res.exams || [];            // v24 — 📅 학사일정
   S.books = res.books || {};            // v29 — 📚 학교교재 (학교 → {book, sub, memo})
-  S.bookToc = res.bookToc || { subjects: [], units: {} };   // v41 — 📊 개념노트 목차
-  S.bookProg = res.bookProg || {};                           // v41 — 📊 단원 진도
-  S.bookProgAt = res.bookProgAt || {};                       // v43 — 📊 과목별 마지막 수정일시
-  S.bookUnitAt = res.bookUnitAt || {};                        // v57 — 📊 단원별 완료 날짜 (진도표 이미지의 「완료 날짜」)
-  if (res.noteLinks && (res.teacher || S.t)) S.noteLinks[res.teacher || S.t] = res.noteLinks;   // v45 — 🔗 학부모용 진도표 토큰 {학생:토큰}
-  if (res.noteLinksAll) Object.keys(res.noteLinksAll).forEach(function(t){ S.noteLinks[t] = res.noteLinksAll[t] || {}; });   // v71 — 모든 반 학생 링크
+  /* v73 — bookToc·bookProg·bookProgAt·bookUnitAt·noteLinks·noteLinksAll 은 apiNoteLinksAll 지연 응답으로 받습니다.
+     부팅 응답에 아직 들어 있으면(옛 캐시 v72 이하·옛 테스트 모양) 한 번에 반영하고 «받은» 상태로 표시합니다. */
+  nlazyApplyBoot(res);
   applyExtras(res.extras || []);        // v26 — 🕒 보강예약(오늘 이후)
   var rows = res.records || [];
   S.byT = {};

@@ -57,6 +57,7 @@ function paintNewDayChips(){
 }
 
 function openRoster(){
+  nlazyEnsure();             // v73 — 개념노트 지연 묶음을 미리 받아 둡니다(도착하면 열린 명단 관리 화면을 다시 그림)
   if (S.day && !newDaySelOf(S.day)) newDaysSel = [{ d: S.day, s: partLabel(S.day, 1) }];
   paintNewDayChips();
   $('#newName').value = '';

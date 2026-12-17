@@ -1,10 +1,11 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v72)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v73)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
+ * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v4';
+const CACHE_NAME = 'mj-shell-v5';
 const SHELL = [
   './',
   './index.html',
