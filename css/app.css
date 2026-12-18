@@ -303,8 +303,10 @@
   td.test .ttp input.tp-s::placeholder{font-weight:400;color:#9db4d2}
   td.memo textarea:focus{outline:2px solid #f3d9b8;border-color:#dfb98a;background:#fff}
   table.grid tbody td.today,table.grid tbody td.note,table.grid tbody td.test,table.grid tbody td.memo{vertical-align:top}
-  .tscore{font-style:normal;display:inline-block;margin-left:6px;font-size:11.5px;font-weight:900;color:#fff;
-    background:#2f6fe0;border-radius:5px;padding:1px 7px;letter-spacing:.2px;vertical-align:1px}
+  /* v78 — 점수 배지: 무거운 솔리드 파랑 → 부드러운 하늘빛 칩 */
+  .tscore{font-style:normal;display:inline-block;margin-left:6px;font-size:11.5px;font-weight:800;color:#1d4fd7;
+    background:#e8f1fe;border:1px solid #c5daf8;border-radius:6px;padding:1px 7px;letter-spacing:.1px;vertical-align:1px;
+    line-height:1.4;font-variant-numeric:tabular-nums}
   td.act{text-align:right}
   .btnrow{border:1px solid var(--line);background:#fff;border-radius:8px;font-size:12px;font-weight:700;
     color:#3b4d66;padding:6px 10px}
@@ -360,19 +362,36 @@
   .lkrec .lkrd{color:#8b97a8;font-weight:700;white-space:nowrap}
   .lknote .lknnow:before{content:'·';margin-right:6px;color:#c6d1e0}
   .lknote .lkgo{color:#8ea4c0;font-weight:800;font-size:11px}
-  .tl{margin-top:16px}
-  .tl .item{display:grid;grid-template-columns:88px 1fr;gap:14px;padding:12px 0;border-bottom:1px solid #eef2f7}
-  .tl .d{font-size:12.5px;font-weight:700;color:#41536b;padding-top:1px}
+  /* v78 — 🔍 진도 조회 타임라인: 📘 진도 · 📝 테스트 라벨 카드형
+     진도와 일일테스트가 같은 라벨 칩·같은 굵기의 잉크로 나란히 읽히도록 정리했습니다.
+     과제(.n)·내부메모(.im)는 한 단계 낮은 보조 톤입니다. */
+  .tl{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+  .tl .item{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;padding:12px 14px;
+    border:1px solid #e6edf6;border-radius:11px;background:#fff;box-shadow:0 1px 2px rgba(23,50,77,.03)}
+  .tl .item.is-abs{background:#fcfcfd;border-color:#edf0f5;box-shadow:none}
+  .tl .d{font-size:12.5px;font-weight:700;color:#41536b;padding-top:1px;line-height:1.35}
   .tl .d small{display:block;font-size:10.5px;color:#9aa8ba;font-weight:600}
-  .tl .body .c{font-size:13.5px;line-height:1.5;color:#22304a;white-space:pre-wrap;word-break:break-word}
-  .tl .body .n{margin-top:5px;font-size:12.5px;color:#a2603c;background:#fdf7f2;border:1px solid #f4e3d4;
-    border-radius:6px;padding:3px 8px;display:inline-block}
-  .tl .body .im{margin-top:5px;font-size:12px;color:#8a5a2b;background:#fdf3e6;border:1px dashed #e8c9a3;
-    border-radius:6px;padding:4px 9px;display:block;white-space:pre-wrap;word-break:break-word}
-  .tl .body .im b{font-size:10.5px;font-weight:800;color:#a2603c;letter-spacing:.2px;margin-right:4px}
-  .tl .body .it{margin-top:5px;font-size:12.5px;color:#1f4f8f;background:#eff6ff;border:1px solid #cfe0f7;
-    border-radius:6px;padding:4px 9px;display:block;white-space:pre-wrap;word-break:break-word}
-  .tl .body .it b{font-size:10.5px;font-weight:800;color:#2f5f9e;letter-spacing:.2px;margin-right:4px}
+  .tl .body{display:flex;flex-direction:column;gap:7px;min-width:0}
+  .tl .trow{display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px;align-items:start;min-width:0}
+  .tl .tlbl{display:inline-flex;align-items:center;justify-content:flex-start;height:23px;padding:0 8px;
+    border-radius:6px;font-size:11px;font-weight:800;letter-spacing:-.2px;line-height:1;white-space:nowrap;
+    background:#eef4ff;border:1px solid #d3e2fa;color:#1d4fd7;font-family:inherit}
+  .tl .tlbl.prog,.tl .tlbl.test{width:70px;box-sizing:border-box}
+  .tl .body .c{font-size:14.5px;line-height:1.5;font-weight:700;color:#16233a;letter-spacing:-.1px;
+    white-space:pre-wrap;word-break:break-word;padding-top:1px}
+  .tl .body .c.none{font-size:13px;font-weight:600;color:#9aa8ba;letter-spacing:0}
+  .tl .body .it{display:block;font-size:14px;line-height:1.5;font-weight:700;color:#16233a;letter-spacing:-.1px;
+    white-space:pre-wrap;word-break:break-word;padding-top:1px}
+  .tl .body .it .tscore{margin-left:7px}
+  .tl .body .it > .tscore:first-child{margin-left:0}
+  .tl .trow.sub > .n,.tl .trow.sub > .im{grid-column:2}
+  .tl .trow.sub > .n{justify-self:start}
+  .tl .body .n{display:inline-block;font-size:12.5px;line-height:1.5;font-weight:600;color:#8c6236;
+    background:#fdf8f1;border:1px solid #f1e3d0;border-radius:6px;padding:2px 8px;white-space:pre-wrap;word-break:break-word}
+  .tl .body .n.abs{color:#b54545;background:#fdf2f2;border-color:#f2d5d5;font-weight:800}
+  .tl .body .im{display:block;font-size:12px;line-height:1.5;color:#8a6a45;background:#fbf7f1;border:1px dashed #e9d8c1;
+    border-radius:6px;padding:4px 9px;white-space:pre-wrap;word-break:break-word}
+  .tl .body .im b{font-size:10.5px;font-weight:800;color:#a27c52;letter-spacing:.1px;margin-right:5px}
   .ph{color:#9aa8ba;font-size:14px;padding:40px 0;text-align:center;line-height:1.8}
 
   /* ── 월별 보기 (v14) ── */
@@ -392,18 +411,11 @@
   .monnote b.ok{color:#0b7a3e}
   .monnote .dot{color:#c3cedd}
 
-  /* ── 📝 일일테스트 강조 · 테스트만 보기 필터 (v17) ── */
-  .tl .item.has-test{background:linear-gradient(90deg,#eef6ff,#fafdff 70%,#fff);
-    border:1px solid #dcebfb;border-left:4px solid #2f6fe0;border-radius:9px;
-    padding:11px 12px 11px 10px;margin:7px 0;box-shadow:0 1px 2px rgba(47,111,224,.07)}
-  .tl .item.has-test .d{color:#1b4ba8}
-  .tl .item.has-test .body .c{color:#12233d}
+  /* ── 📝 테스트만 보기 필터 (v17 · v78 라벨 카드형에서는 행 강조 없이 차분한 배지·버튼만) ── */
   .tbadge{display:inline-block;margin-top:4px;font-size:9.5px;font-weight:900;letter-spacing:.2px;
     color:#fff;background:#2f6fe0;border-radius:5px;padding:1px 6px;white-space:nowrap}
-  .tl .item.has-test .it{margin-top:7px;font-size:13px;font-weight:700;color:#12386e;line-height:1.5;
-    background:#e6f1ff;border:1px solid #b9d4f8;border-left:4px solid #2f6fe0;border-radius:7px;padding:6px 10px}
-  .tl .item.has-test .it b{display:inline-block;font-size:11px;font-weight:900;color:#1b4ba8;letter-spacing:.2px;
-    background:#fff;border:1px solid #b9d4f8;border-radius:20px;padding:1px 8px;margin-right:6px}
+  .tl .tbadge{display:inline-block;margin-top:5px;font-size:10px;font-weight:800;letter-spacing:.1px;
+    color:#1f5670;background:var(--spbg);border:1px solid var(--spline);border-radius:5px;padding:1px 6px;white-space:nowrap}
   .testbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
   .testchip{border:1px solid #c8dcf7;background:#f5faff;border-radius:999px;height:30px;padding:0 13px;
     font-size:12.5px;font-weight:800;color:#1b4ba8;white-space:nowrap;transition:.13s}
@@ -418,13 +430,13 @@
   .mgroup .gh .gc{font-size:11px;font-weight:700;color:#93a1b4}
   .mgroup .gh .sy{font-size:10.5px;font-weight:800;color:#7b9fd8;background:var(--blue-soft);
     border-radius:20px;padding:1px 8px}
-  .mgroup .tl{margin-top:2px}
+  .mgroup .tl{margin-top:8px}
   .tlsep{display:flex;align-items:center;gap:10px;margin:22px 0 0}
   .tlsep .ln{flex:1;height:1px;background:#e6edf6}
   .tlsep .bd{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:#6b7f99;
     background:#f5f8fc;border:1px dashed #c9d6e8;border-radius:999px;padding:4px 11px;white-space:nowrap}
   .tl.ov{margin-top:6px;padding:2px 0 2px 12px;border-left:2px dashed #dbe4ef}
-  .tl.ov .item{background:transparent}
+  .tl.ov .item{background:#fbfcfe;border-style:dashed;box-shadow:none}
   .tl.ov .d{color:#6b7f99}
 
   /* ── 명단 밖 학생 접기 (v14) ── */
@@ -1267,18 +1279,28 @@
     .mchip{height:32px;padding:0 12px;font-size:12px}
     .monnote{margin-top:8px;font-size:11.5px;line-height:1.6}
     .mgroup{margin-top:16px}
-    .tl .item{grid-template-columns:68px minmax(0,1fr);gap:8px;padding:11px 0}
+    .tl{gap:7px;margin-top:12px}
+    .mgroup .tl{margin-top:6px}
+    .tl .item{grid-template-columns:62px minmax(0,1fr);gap:8px;padding:10px 10px 10px 9px;border-radius:10px}
     .tl .d{font-size:11.5px}
     .tl .d small{font-size:10px}
-    .tbadge{font-size:8.5px;padding:1px 4px;margin-top:3px}
-    .tl .item.has-test{padding:10px 9px 10px 8px}
+    .tl .tbadge{font-size:8.5px;padding:1px 4px;margin-top:4px}
+    .tl .trow{grid-template-columns:56px minmax(0,1fr);column-gap:6px}
+    .tl .tlbl{height:21px;padding:0 5px;font-size:10px;border-radius:5px}
+    .tl .tlbl.prog,.tl .tlbl.test{width:56px}
     .testchip{height:32px;padding:0 12px;font-size:12px}
     .testbar{gap:6px;margin-top:8px}
-    .tl .body .c{font-size:13.5px}
-    .tl .body .n,.tl .body .it{font-size:12px}
+    .tl .body{gap:6px}
+    .tl .body .c{font-size:13.5px;line-height:1.48}
+    .tl .body .c.none{font-size:12.5px}
+    .tl .body .it{font-size:13px;line-height:1.48}
+    .tl .body .it .tscore{margin-left:5px}
+    .tl .body .n{font-size:12px;padding:2px 7px}
+    .tl .body .im{font-size:11.5px;padding:4px 8px}
+    .tl .trow.sub > .n,.tl .trow.sub > .im{grid-column:1/-1}
     .tlsep{margin-top:18px;gap:6px}
     .tlsep .bd{font-size:10.5px;line-height:1.4;padding:4px 8px;white-space:normal;text-align:center}
-    .tl.ov{padding-left:9px}
+    .tl.ov{padding-left:8px}
 
     /* ── 학부모 문자 탭: 1열 카드 ── */
     #view-msg{height:auto;padding:12px 12px 20px}

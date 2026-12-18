@@ -606,7 +606,7 @@ function loadBoot(){
 
 /** PWA(GitHub Pages) 부모 창에 '화면 준비됨'을 알려 스플래시를 부드럽게 걷게 합니다. */
 function readyPing(){
-  try { if (window.parent && window.parent !== window) window.parent.postMessage({ mj: 'ready', v: 77 }, '*'); } catch(e){}
+  try { if (window.parent && window.parent !== window) window.parent.postMessage({ mj: 'ready', v: 78 }, '*'); } catch(e){}
 }
 
 /** 시트에서 다시 불러오기 — 입력 중인 칸(초안)과 보고 있던 화면은 유지합니다. */
@@ -664,7 +664,7 @@ function sync(silent){
     var hadLazy = nlazyReady();       // v73 — 개념노트 지연 묶음을 이미 쓰고 있었는지
     mergeBootTeacher(res, who);
     S.files = {}; S.fileUp = {};       // v77 — ⟳ 동기화 때는 학생 자료함 목록도 새로 받아 옵니다
-    if (hadLazy && !nlazyHasPack(res) && verOK(res.version)){   // v77 — 응답 버전(v73~v77) 이면 다시 받습니다
+    if (hadLazy && !nlazyHasPack(res) && verOK(res.version)){   // v78 — 응답 버전(v73~v78) 이면 다시 받습니다
       S.noteLazy = 'idle';            // v73 — 동기화 때는 개념노트 묶음도 시트 최신으로 다시 받습니다
       nlazyEnsure();
     }

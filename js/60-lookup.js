@@ -185,17 +185,25 @@ function isTestRec(r){ return !!(r && String(r.test || '').trim()); }
 function tlItem(r){
   var hasTest = isTestRec(r);
   var isSp = (r && r.kind === '특강');
-  return '<div class="item' + (hasTest ? ' has-test' : '') + (isSp ? ' is-sp' : '') + '">' +
+  var content = String((r && r.content) || '');
+  var note = String((r && r.note) || '');
+  var hasC = !!content.trim();
+  var noteAbs = /결석/.test(note);
+  var isAbs = !hasC && noteAbs;   // 진도 없이 「결석」만 있는 날
+  /* v78 — 📘 진도 · 📝 테스트 라벨 카드형: 진도와 일일테스트를 같은 라벨 칩·같은 굵기로 나란히 보여 줍니다.
+     (has-test 파란 그라데이션·이중 왼쪽 선·날짜 아래 📝 테스트 배지는 걷어냄 · 과제·내부메모는 보조 톤) */
+  return '<div class="item' + (hasTest ? ' has-test' : '') + (isSp ? ' is-sp' : '') + (isAbs ? ' is-abs' : '') + '">' +
     '<div class="d">' + esc(String(r.date || '').replace(/-/g,'.')) +
       '<small>' + esc(DOW[(new Date(String(r.date).replace(/-/g,'/')).getDay())] || '') + '요일</small>' +
-      (hasTest ? '<span class="tbadge">📝 테스트</span>' : '') +
       (isSp ? '<span class="tbadge sp">[특강]</span>' : '') +
     '</div>' +
     '<div class="body">' +
-      '<div class="c">' + esc(r.content || '(진도 기록 없음)') + '</div>' +
-      (r.note ? '<div class="n">' + esc(r.note) + '</div>' : '') +
-      (hasTest ? '<div class="it"><b>📝 일일테스트</b>' + testHtml(r.test) + '</div>' : '') +
-      (r.memo ? '<div class="im"><b>🔒 내부메모(학부모 비공개)</b>' + esc(r.memo) + '</div>' : '') +
+      '<div class="trow prog"><span class="tlbl prog">📘 진도</span>' +
+        (hasC ? '<div class="c">' + esc(content) + '</div>'
+              : '<div class="c none">(진도 기록 없음)</div>') + '</div>' +
+      (hasTest ? '<div class="trow test"><span class="tlbl test">📝 테스트</span><div class="it">' + testHtml(r.test) + '</div></div>' : '') +
+      (note ? '<div class="trow sub"><div class="n' + (noteAbs ? ' abs' : '') + '">' + esc(note) + '</div></div>' : '') +
+      (r.memo ? '<div class="trow sub"><div class="im"><b>🔒 내부메모(학부모 비공개)</b>' + esc(r.memo) + '</div></div>' : '') +
     '</div>' +
   '</div>';
 }
