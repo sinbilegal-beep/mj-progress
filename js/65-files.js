@@ -2,6 +2,9 @@
  * 📁 학생 자료함 (v77) — 정현 클래스 학생만 · Google Drive 저장 · 학부모 공개 토글
  * v79 — 공개 전환 낙관적 UI(누르는 즉시 화면 전환 · 실패 때만 되돌림 · 연타는 마지막 의도로 정리) +
  *        큰 이미지는 올릴 때 브라우저 canvas 로 줄여(긴 변 1600px · JPEG 0.82) 올립니다.
+ * v80 — 파일 이름 변경: 줄마다 `✏️ 이름` 버튼 → 그 줄이 인라인 입력창(저장 · 취소 · Enter · Esc)으로 바뀝니다.
+ *        기본값은 확장자를 뺀 이름 · 확장자가 없으면 원래 확장자를 자동으로 붙임 · 저장하는 순간 화면 이름부터
+ *        바꾸고(낙관적 UI) 서버가 실패할 때만 되돌립니다.
  *  · 🔍 학생별 진도 조회에서 학생을 고르면 그 학생 자료함만 지연 로딩(apiStudentFiles)합니다.
  *    (apiBootstrap 에는 들어 있지 않아 첫 화면·수업 입력 속도는 그대로입니다)
  *  · 파일은 base64 로 보내고 서버가 Google Drive `[엠앤제이] 학생 자료함/{학생명}` 폴더에 저장합니다(1개 25MB 이하).
@@ -13,6 +16,9 @@ var FILE_MAX = 25 * 1024 * 1024;              // 1개 파일 최대 25MB
 var FILE_IMG_MAX = 1600;                       // v79 — 이미지 자동 경량화: 긴 변 최대 px
 var FILE_IMG_Q = 0.82;                         // v79 — JPEG 품질
 var FILE_IMG_MIN = 400 * 1024;                 // v79 — 이보다 큰 이미지만 줄입니다(그 아래는 원본 그대로)
+var FILE_REN_MAX = 200;                        // v80 — 파일 이름 최대 글자 수(서버 apiStudentFileRename 과 같게)
+var FILE_REN = {};                             // v80 — 지금 이름을 고치는 파일 { id, name, t, draft, focus }
+var FILE_REN_MSG = '파일 이름을 바꾸지 못했습니다.';
 
 function fileVaultOn(teacher){
   return FILE_TEACHERS.indexOf(String(teacher == null ? '' : teacher).trim()) >= 0;
@@ -29,9 +35,25 @@ function fmtFileDay(s){
   return t.length >= 10 ? t.slice(0, 10).replace(/-/g, '.') : (t || '');
 }
 
-/** 파일 한 줄 — 파일명 · 크기 · 올린 날짜 · 열기/다운로드 · 공개 토글 · 삭제 */
+/** 파일 한 줄 — 파일명 · 크기 · 올린 날짜 · 열기/다운로드 · 이름 변경 · 공개 토글 · 삭제
+ *  v80 — 이름을 고치는 중인 파일(FILE_REN.id)은 그 줄이 인라인 입력창 + 저장 · 취소로 바뀝니다. */
 function fileRowHtml(f){
   var pub = !!f.isPublic;
+  if (FILE_REN.id === f.id){
+    return '<div class="fvrow editing" data-fvid="' + esc(f.id) + '">' +
+      '<div class="fvmain">' +
+        '<div class="fvrenbox">' +
+          '<input type="text" class="fvreninp" id="fvRenInp" data-fvreninp="' + esc(f.id) + '" value="' + esc(FILE_REN.draft) + '"' +
+            ' maxlength="' + FILE_REN_MAX + '" autocomplete="off" spellcheck="false" enterkeyhint="done"' +
+            ' placeholder="새 파일 이름" aria-label="새 파일 이름">' +
+          '<button type="button" class="fvbtn primary" data-fvrens="' + esc(f.id) + '" title="새 이름으로 저장합니다(Enter)">저장</button>' +
+          '<button type="button" class="fvbtn" data-fvrenx="' + esc(f.id) + '" title="이름 바꾸기를 닫습니다(Esc)">취소</button>' +
+        '</div>' +
+        '<div class="fvmeta">' + esc(fmtFileSize(f.size)) + ' · ' + esc(fmtFileDay(f.uploadedAt)) +
+          ' · ' + (pub ? '👨‍👩‍👧 학부모 공개' : '🔒 교사만') + '</div>' +
+      '</div>' +
+    '</div>';
+  }
   return '<div class="fvrow" data-fvid="' + esc(f.id) + '">' +
     '<div class="fvmain">' +
       '<div class="fvnm">📄 ' + esc(f.name) + '</div>' +
@@ -41,6 +63,7 @@ function fileRowHtml(f){
     '<div class="fvact">' +
       (f.url ? '<a class="fvbtn" href="' + esc(f.url) + '" target="_blank" rel="noopener">열기</a>' : '') +
       (f.downloadUrl ? '<a class="fvbtn" href="' + esc(f.downloadUrl) + '" target="_blank" rel="noopener">다운로드</a>' : '') +
+      '<button type="button" class="fvbtn ren" data-fvren="' + esc(f.id) + '" title="파일 이름을 바꿉니다">✏️ 이름</button>' +
       '<button type="button" class="fvbtn pub' + (pub ? ' on' : '') + '" data-fvtoggle="' + esc(f.id) + '" data-on="' + (pub ? '1' : '0') + '"' +
         ' title="누르면 학부모 공개 ↔ 교사만으로 바꿉니다">' + (pub ? '👨‍👩‍👧 학부모 공개' : '🔒 교사만') + '</button>' +
       '<button type="button" class="fvbtn danger" data-fvdel="' + esc(f.id) + '" title="드라이브 휴지통으로 옮기고 목록에서 지웁니다">삭제</button>' +
@@ -161,6 +184,40 @@ function attachFileVault(name){
   });
   $$('#detail #fv [data-fvdel]').forEach(function(b){
     b.onclick = function(){ deleteStudentFile(name, b.getAttribute('data-fvdel')); };
+  });
+  // v80 — ✏️ 이름 버튼 → 그 줄이 인라인 입력창으로 · 저장/취소 · Enter 저장 · Esc 취소
+  $$('#detail #fv [data-fvren]').forEach(function(b){
+    b.onclick = function(){ fileStartRename(name, b.getAttribute('data-fvren')); };
+  });
+  var rinp = fvEl('#fvRenInp');
+  if (rinp && FILE_REN.id){
+    rinp.oninput = function(){ if (FILE_REN.id) FILE_REN.draft = rinp.value; };
+    rinp.onkeydown = function(ev){
+      ev = ev || {};
+      if (ev.isComposing) return;                  // 한글 조합 중의 Enter 는 저장하지 않습니다
+      var key = ev.key || ev.keyCode;
+      if (key === 'Enter' || key === 13){
+        if (ev.preventDefault) ev.preventDefault();
+        fileSaveRename(name, FILE_REN.id, rinp.value);
+      } else if (key === 'Escape' || key === 'Esc' || key === 27){
+        if (ev.preventDefault) ev.preventDefault();
+        fileCancelRename(name);
+      }
+    };
+    if (FILE_REN.focus){
+      FILE_REN.focus = false;
+      try { rinp.focus(); } catch (eF) {}
+      try { if (rinp.setSelectionRange) rinp.setSelectionRange(String(rinp.value || '').length, String(rinp.value || '').length); } catch (eS) {}
+    }
+  }
+  $$('#detail #fv [data-fvrens]').forEach(function(b){
+    b.onclick = function(){
+      var inp2 = fvEl('#fvRenInp');
+      fileSaveRename(name, b.getAttribute('data-fvrens'), inp2 ? inp2.value : '');
+    };
+  });
+  $$('#detail #fv [data-fvrenx]').forEach(function(b){
+    b.onclick = function(){ fileCancelRename(name); };
   });
 }
 
@@ -338,6 +395,90 @@ function fileToggleFailed_(id, job, message){
   if (cur) cur.isPublic = job.confirmed;
   if (S.t === job.t && S.current === job.name) paintFileVault(job.name);
   toast(message || FILE_TOG_MSG, true);
+}
+
+/* v80 — 📝 파일 이름 변경(인라인 편집): `✏️ 이름` 버튼 → 그 줄이 입력창 + 저장 · 취소로 바뀝니다.
+ *  · 기본 입력값은 기존 파일명에서 확장자를 뺀 부분 · 확장자가 없으면 원래 확장자를 자동으로 붙입니다(중복 없음).
+ *  · 저장하는 순간 화면 이름부터 바꾸고(낙관적 UI), 서버 apiStudentFileRename 이 실패할 때만 되돌립니다. */
+
+/** 확장자(마지막 `.확장자`) — 예: 'a.jpg' → '.jpg' · 없으면 '' */
+function fileExtOf_(fn){
+  var s = String(fn == null ? '' : fn).trim();
+  var m = s.match(/\.[a-z0-9]{2,5}$/i);
+  return m ? m[0] : '';
+}
+
+/** 확장자를 뺀 파일 이름 — 인라인 입력창의 기본값 ('중간고사 오답.pdf' → '중간고사 오답') */
+function fileBaseOf_(fn){
+  var s = String(fn == null ? '' : fn).trim();
+  var ext = fileExtOf_(s);
+  return ext ? s.slice(0, s.length - ext.length) : s;
+}
+
+/** 입력한 이름 → 최종 이름: 줄바꿈·제어문자 제거 · 200자 제한 · 확장자가 없으면 원래 확장자를 붙입니다.
+ *  이미 같은 확장자를 붙였으면 중복으로 붙이지 않습니다. */
+function fileFinalName_(origName, input){
+  var s = String(input == null ? '' : input).replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s{2,}/g, ' ').trim();
+  if (!s) return '';
+  var ext = fileExtOf_(origName);
+  if (ext && !fileExtOf_(s)){                      // 확장자가 없으면 원래 확장자를 붙입니다(이미 붙었으면 중복 없음)
+    if (s.length + ext.length > FILE_REN_MAX) s = s.slice(0, FILE_REN_MAX - ext.length).replace(/\s+$/, '');
+    return s + ext;
+  }
+  if (s.length > FILE_REN_MAX) s = s.slice(0, FILE_REN_MAX).replace(/\s+$/, '');
+  return s;
+}
+
+/** ✏️ 이름 버튼 — 그 파일 줄을 인라인 입력창으로 바꾸고 확장자를 뺀 이름으로 채워 포커스합니다. */
+function fileStartRename(name, id){
+  if (!fileVaultOn(S.t) || !id) return;
+  var f = fileById_(name, id);
+  if (!f) return;
+  FILE_REN = { id: id, name: name, t: S.t, draft: fileBaseOf_(f.name), focus: true };
+  if (S.t === FILE_REN.t && S.current === name) paintFileVault(name);
+}
+
+/** 취소 · Esc — 편집창을 닫고 원래 줄로 돌아갑니다(서버 호출 없음). */
+function fileCancelRename(name){
+  if (!FILE_REN.id) return;
+  if (name != null && (S.t !== FILE_REN.t || S.current !== name)) return;
+  FILE_REN = {};
+  if (S.current === name) paintFileVault(name);
+}
+
+/** 저장 · Enter — 저장하는 순간 화면 이름부터 바꾸고(낙관적 UI), 서버가 실패할 때만 prevName 으로 되돌립니다. */
+function fileSaveRename(name, id, rawValue){
+  if (!fileVaultOn(S.t) || !id) return;
+  var t = S.t;
+  var f = fileById_(name, id);
+  if (!f) return;
+  var prevName = f.name;
+  var finalName = fileFinalName_(prevName, rawValue);
+  if (!finalName){ toast('파일 이름을 입력해 주세요.', true); return; }   // 빈 이름은 저장하지 않고 편집창을 그대로 둡니다
+  if (finalName === prevName){ FILE_REN = {}; if (S.t === t && S.current === name) paintFileVault(name); return; }
+  FILE_REN = {};
+  f.name = finalName;                              // ① 화면 이름부터 즉시 바꿉니다(서버 응답을 기다리지 않습니다)
+  if (S.t === t && S.current === name) paintFileVault(name);
+  call('apiStudentFileRename', [id, finalName], function(res){
+    if (!res || !res.ok){ fileRenameFailed_(name, id, prevName, t, res && res.message); return; }
+    var nm = String((res && res.name) || finalName);
+    var cur = fileById_(name, id);
+    if (cur && cur.name !== nm){                   // 서버가 다듬은 이름이 다르면 서버 값으로 맞춥니다
+      cur.name = nm;
+      if (S.t === t && S.current === name) paintFileVault(name);
+    }
+    toast('파일 이름을 바꿨습니다: ' + nm);
+  }, function(err){
+    fileRenameFailed_(name, id, prevName, t, err && err.message);
+  });
+}
+
+/** v80 — 서버가 실패했을 때만(또는 네트워크 오류) 원래 이름으로 되돌리고 오류를 알립니다. */
+function fileRenameFailed_(name, id, prevName, t, message){
+  var cur = fileById_(name, id);
+  if (cur) cur.name = prevName;
+  if (S.t === t && S.current === name) paintFileVault(name);
+  toast(message || FILE_REN_MSG, true);
 }
 
 /** 🗑️ 파일 삭제 — 확인 뒤 Drive 휴지통 + 목록에서 제거. */
