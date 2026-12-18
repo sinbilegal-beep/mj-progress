@@ -1966,3 +1966,41 @@
 }
 #tip button.primary{background:#1e293b;border-color:#1e293b;color:#fff}
 #tip .hint{color:#64748b;font-size:12.5px;margin-top:10px}
+
+/* ───── v77 · 📁 학생 자료함 (정현 클래스 · Google Drive) ───── */
+.fv{margin:16px 0 0;padding:14px 16px 10px;border:1px solid var(--line);border-radius:12px;background:#fafcff}
+.fv .fvhd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fv .fvhd h3{margin:0;font-size:14.5px;font-weight:800;letter-spacing:-.3px;color:#1c2f4a}
+.fv .fvcnt{font-size:11.5px;font-weight:800;color:#2563eb;background:#eaf1fe;border-radius:999px;padding:2px 8px}
+.fv .fvsub{font-size:11.5px;color:#8b98ab}
+.fv .fvrefresh{margin-left:auto}
+.fv .fvup{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.fv .fvfile{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.fv .fvchk{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#3e5a7d;cursor:pointer}
+.fv .fvhint{font-size:11.5px;color:#8b98ab}
+.fv .fvmsg{margin-top:7px;font-size:12px;font-weight:700;color:#2563eb}
+.fv .fvmsg:empty{display:none}
+.fv .fvlist{margin-top:6px}
+.fv .fvrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eef2f7}
+.fv .fvrow:first-child{border-top:0}
+.fv .fvmain{min-width:0;flex:1 1 auto}
+.fv .fvnm{font-size:13px;font-weight:700;color:#22304a;word-break:break-all;line-height:1.4}
+.fv .fvmeta{margin-top:3px;font-size:11.5px;color:#8b98ab}
+.fv .fvact{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:0 0 auto}
+.fv .fvbtn{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 10px;border-radius:8px;
+  border:1px solid #d5deea;background:#fff;color:#2c3e57;font-size:12px;font-weight:700;font-family:inherit;
+  text-decoration:none;white-space:nowrap;line-height:1;cursor:pointer}
+.fv .fvbtn:hover{border-color:#b9c7d9;background:#f8fbff}
+.fv .fvbtn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.fv .fvbtn.primary:hover{background:#1d4fd7}
+.fv .fvbtn.pub.on{background:#e9f9f1;border-color:#bfe4d2;color:#0b8a63}
+.fv .fvbtn.danger{color:#c33a3a;border-color:#f0d3d3}
+.fv .fvbtn.danger:hover{background:#fdf3f3;border-color:#e7b9b9}
+.fv .fvempty{padding:14px 4px;font-size:12.5px;color:#8b98ab;text-align:center}
+.fv .fvempty.err{color:#c33a3a}
+@media (max-width:768px){
+  .fv{padding:12px 12px 8px}
+  .fv .fvsub{display:none}
+  .fv .fvrow{flex-direction:column;align-items:stretch;gap:8px}
+  .fv .fvact{justify-content:flex-start}
+}

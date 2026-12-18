@@ -26,6 +26,26 @@ html,body{min-height:100%}
 #splash .sub{font-size:12.5px;color:#94a3b8}
 .err .errbtn{margin-top:18px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:9px 20px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .err .errbtn:hover{border-color:#b9cbe4;background:#f7faff}
+
+/* v77 — 📁 학생 자료함 (학부모 공개 파일이 있을 때만 보입니다) */
+.fvsec{margin:22px 0 0;padding:18px 20px 16px;border:1px solid #ebeff5;border-radius:16px;background:var(--soft)}
+.fvsec .rh .fvn{margin-left:auto;font-size:11.5px;font-weight:800;color:#0b8a63;background:#e6f7ef;border-radius:999px;padding:2px 9px;box-shadow:inset 0 0 0 1px #c7ecd9}
+.fvsec .fvhint{margin-top:6px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.fvsec .fvl{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.fvsec .fvc{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--line);border-radius:13px;background:#fff}
+.fvsec .fvc .fm{flex:1;min-width:0}
+.fvsec .fvc .fn{font-size:14px;font-weight:700;letter-spacing:-.3px;color:var(--ink);word-break:break-all;line-height:1.4}
+.fvsec .fvc .fmeta{margin-top:3px;font-size:11.5px;font-weight:600;color:#8b98aa}
+.fvsec .fvc .fact{display:flex;gap:6px;flex-wrap:wrap;flex:0 0 auto}
+.fvsec .fvc .fbtn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 13px;border-radius:9px;border:1px solid #d5deea;background:#fff;color:#2c3e57;font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap}
+.fvsec .fvc .fbtn:hover{border-color:#b9c9df;background:#f8fbff}
+.fvsec .fvc .fbtn.dl{background:#2563eb;border-color:#2563eb;color:#fff}
+.fvsec .fvc .fbtn.dl:hover{background:#1d4fd7}
+@media (max-width:760px){
+  .fvsec{padding:15px 14px 13px;border-radius:14px}
+  .fvsec .fvc{flex-direction:column;align-items:stretch;gap:8px}
+  .fvsec .fvc .fact .fbtn{flex:1 1 0}
+}
 </style>
 </head>
 <body>
@@ -55,6 +75,11 @@ html,body{min-height:100%}
   <div class="plb" id="barlb">0 / 0단원 완료 · 0%</div>
   <div class="sum" id="sum"></div>
 </section>
+<section class="fvsec" id="fvsec" style="display:none">
+  <div class="rh"><h2>📁 학생 자료함<span>RESOURCES</span></h2><span class="fvn" id="fvn"></span></div>
+  <div class="fvhint">학원에서 보낸 자료입니다. 눌러서 확인하거나 다운로드할 수 있습니다.</div>
+  <div class="fvl" id="fvl"></div>
+</section>
 <section class="tlsec" id="tlsec">
   <div class="rh"><h2>학습 타임라인<span>TIMELINE</span></h2><div class="lg"><span><i class="d"></i>완료</span><span><i class="t"></i>예정</span></div></div>
   <div class="tl" id="tl"></div>
@@ -83,6 +108,8 @@ html,body{min-height:100%}
  *  - 통신 실패: 안내 + 「다시 시도」 버튼
  *  - 과목 전환 칩 · 포커스 카드(학습 중이면 「최근 완료」, 전 단원을 마쳤으면 「과정 완료」) · 진행률 막대 · 대단원 타임라인
  *  - v74: 그 과목의 모든 단원이 완료(100%)되면 카드를 「과정 완료」로 바꾸고, 누르면 타임라인 맨 위로 이동합니다.
+ *  - v77: 응답에 data.files(정현 클래스 · 학부모 공개 파일)가 1개 이상이면 진행 현황 아래에 「학생 자료함」 카드를 보여 줍니다.
+ *         공개 파일이 없으면 섹션을 숨겨 기존 화면 그대로입니다(캐시 응답에 files 가 없어도 숨김).
  *  - v75: 기기에 저장한 마지막 응답(localStorage 'mj_pv_v75_' + 토큰)이 있으면 스플래시 없이 0ms 로 바로 그리고
  *         백그라운드에서 apiParentReport 로 조용히 최신화합니다. closed·invalid_token 이면 저장본을 지우고 오류 화면,
  *         통신 오류는 캐시 화면을 유지합니다(캐시가 없을 때만 다시 시도 버튼).
@@ -93,6 +120,33 @@ if (!P) location.replace('./');
 
 var API_URL = 'https://script.google.com/macros/s/AKfycbx7dLvOeYrwxLIjvsrAe-5Ow1-kMTfNtOb-Z0R6ZRcXO-gnjP28dOit0bxIKiVIefWyGg/exec';
 var D = null;       // 서버가 돌려준 그 학생 1명의 진도표 데이터
+
+/* v77 — 학생 자료함: 서버가 내려준 data.files(학부모 공개 파일)가 1개 이상일 때만 보입니다. */
+function pvEscFv(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function pvSizeFv(n){
+  n = Number(n) || 0;
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
+  return (Math.round(n / 1048576 * 10) / 10) + ' MB';
+}
+function pvDayFv(s){ var t = String(s == null ? '' : s).trim(); return t.length >= 10 ? t.slice(0, 10).replace(/-/g, '.') : ''; }
+function pvPaintFiles(){
+  var box = document.getElementById('fvsec'), list = document.getElementById('fvl'), cnt = document.getElementById('fvn');
+  if (!box || !list) return;
+  var files = (D && D.files && D.files.length) ? D.files : [];
+  if (!files.length){ box.style.display = 'none'; list.innerHTML = ''; if (cnt) cnt.textContent = ''; return; }
+  if (cnt) cnt.textContent = files.length + '개';
+  list.innerHTML = files.map(function(f){
+    var meta = [pvDayFv(f.uploadedAt), pvSizeFv(f.size)].filter(function(x){ return !!x; }).join(' · ');
+    return "<div class='fvc'>" +
+      "<div class='fm'><div class='fn'>" + pvEscFv(f.name || '') + "</div><div class='fmeta'>" + pvEscFv(meta) + "</div></div>" +
+      "<div class='fact'>" +
+        (f.url ? "<a class='fbtn' href='" + pvEscFv(f.url) + "' target='_blank' rel='noopener'>확인</a>" : '') +
+        (f.downloadUrl ? "<a class='fbtn dl' href='" + pvEscFv(f.downloadUrl) + "' target='_blank' rel='noopener'>다운로드</a>" : '') +
+      "</div></div>";
+  }).join('');
+  box.style.display = '';
+}
 (function(){
   var FMT = ['#0e9f6e','#2563eb','#7c3aed','#d97706','#0ea5e9','#db2777'];
   function el(id){ return document.getElementById(id); }
@@ -281,6 +335,7 @@ var D = null;       // 서버가 돌려준 그 학생 1명의 진도표 데이�
     var who = [D.school, D.grade].filter(function(x){ return !!x; }).join(' · ');
     el('who').textContent = who || '—';
     el('mdate').textContent = D.date || '';
+    pvPaintFiles();   // v77 — 📁 학생 자료함(공개 파일이 있을 때만)
   }
   function render(instant){
     renderHead();

@@ -399,7 +399,8 @@ function lkMonthSummary(name){
   if (absent > cnt) absent = cnt;              // 요약값과 기록 수가 어긋나도 숫자가 뒤집히지 않게
   var months = monthsOfName(name);
   var yref = months.length ? months[0].slice(0, 4) : String(S.mon || '').slice(0, 4);
-  return { all: all, label: all ? '전체' : monLabel(S.mon, yref), cnt: cnt, absent: absent,
+  /* v77 — 기록이 하나도 없는 학생(신입생 등)은 고를 달이 없어 S.mon 이 비어 있습니다(그때는 「0회」 요약만). */
+  return { all: all, label: all ? '전체' : (S.mon ? monLabel(S.mon, yref) : ''), cnt: cnt, absent: absent,
     present: Math.max(0, cnt - absent), last: recs.length ? recs[0].date : '' };
 }
 /** 요약 바 왼쪽 — 「12월 수업 4회 · 출석 3 · 결석 1 · 최근 12.11」 */
@@ -483,17 +484,20 @@ function renderStudent(name, silent){
     '<div class="lksum" id="lkSum">' +
       '<span class="lksline">' + lkLineHtml(name) + '</span>' +
       lkNoteHtml(name) +
-    '</div>';
+    '</div>' +
+    fileVaultHtml(name);   // v77 — 📁 학생 자료함 (정현 클래스 학생만 · 학생을 고를 때 지연 로딩)
 
   if (!total && !list.length){
     html += '<div class="ph">아직 누적기록이 없습니다.<br>「오늘의 수업 입력」 탭에서 저장하면 여기에 쌓입니다.</div>';
     $('#detail').innerHTML = html;
+    bindFileVault(name);   // v77 — 기록이 없어도 자료함은 보입니다
     return;
   }
 
   if (!months.length){   // 날짜가 없는 예상 밖 기록만 있을 때: 그냥 나열
     html += '<div class="tl">' + list.map(tlItem).join('') + '</div>';
     $('#detail').innerHTML = html;
+    bindFileVault(name);   // v77
     return;
   }
   var yref = months[0].slice(0, 4);
@@ -514,6 +518,7 @@ function renderStudent(name, silent){
     html += '<div class="ph" id="histLoading">기록을 불러오는 중…</div>';
     $('#detail').innerHTML = html;
     bindStudentCtl(name);
+    bindFileVault(name);   // v77 — 자료함은 기록과 따로 지연 로딩
     fetchHist(name, monSel, function(err){
       if (S.current !== name) return;
       if (err){ var ph = $('#histLoading'); if (ph) ph.textContent = '기록을 불러오지 못했습니다. 월을 다시 눌러 주세요.'; return; }
@@ -575,6 +580,7 @@ function renderStudent(name, silent){
 
   $('#detail').innerHTML = html;
   bindStudentCtl(name);
+  bindFileVault(name);   // v77 — 📁 학생 자료함 배선(처음 선택이면 여기서 지연 로딩)
 }
 
 /* ───────────────────────── 학부모 문자 탭 ─────────────────────────
