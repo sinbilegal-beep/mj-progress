@@ -1,5 +1,7 @@
 /* 65-files.js
  * 📁 학생 자료함 (v77) — 정현 클래스 학생만 · Google Drive 저장 · 학부모 공개 토글
+ * v79 — 공개 전환 낙관적 UI(누르는 즉시 화면 전환 · 실패 때만 되돌림 · 연타는 마지막 의도로 정리) +
+ *        큰 이미지는 올릴 때 브라우저 canvas 로 줄여(긴 변 1600px · JPEG 0.82) 올립니다.
  *  · 🔍 학생별 진도 조회에서 학생을 고르면 그 학생 자료함만 지연 로딩(apiStudentFiles)합니다.
  *    (apiBootstrap 에는 들어 있지 않아 첫 화면·수업 입력 속도는 그대로입니다)
  *  · 파일은 base64 로 보내고 서버가 Google Drive `[엠앤제이] 학생 자료함/{학생명}` 폴더에 저장합니다(1개 25MB 이하).
@@ -8,6 +10,9 @@
  */
 var FILE_TEACHERS = ['정현'];                 // ← 자료함을 쓰는 선생님 반 (서버 FILE_VAULT.TEACHERS 와 같게)
 var FILE_MAX = 25 * 1024 * 1024;              // 1개 파일 최대 25MB
+var FILE_IMG_MAX = 1600;                       // v79 — 이미지 자동 경량화: 긴 변 최대 px
+var FILE_IMG_Q = 0.82;                         // v79 — JPEG 품질
+var FILE_IMG_MIN = 400 * 1024;                 // v79 — 이보다 큰 이미지만 줄입니다(그 아래는 원본 그대로)
 
 function fileVaultOn(teacher){
   return FILE_TEACHERS.indexOf(String(teacher == null ? '' : teacher).trim()) >= 0;
@@ -173,47 +178,166 @@ function uploadStudentFile(name, file, isPublic){
     if (S.current === name) paintFileVault(name);
     if (msg) toast(msg, !!isErr);
   }
-  function send(b64){
-    call('apiStudentFileUpload', [t, name, fn, String(file.type || ''), String(b64 || ''), !!isPublic], function(res){
+  function send(b64, mime, sendName){
+    call('apiStudentFileUpload', [t, name, sendName, String(mime || ''), String(b64 || ''), !!isPublic], function(res){
       if (!res || !res.ok){ finish((res && res.message) || '파일을 올리지 못했습니다.', true); return; }
       var cur = S.files[k] || (S.files[k] = { state: 'ready', enabled: true, files: [] });
       cur.state = 'ready'; cur.enabled = true;
       cur.files = [res.file].concat(cur.files || []);
       S.filePub[k] = false;                            // 다음 파일은 기본 🔒 교사만
-      finish('파일을 올렸습니다: ' + ((res.file && res.file.name) || fn), false);
+      finish('파일을 올렸습니다: ' + ((res.file && res.file.name) || sendName), false);
     }, function(err){
       finish((err && err.message) || '파일을 올리지 못했습니다.', true);
     });
   }
-  try {
-    var fr = new FileReader();
-    fr.onload = function(){
-      var d = String(fr.result == null ? '' : fr.result);
-      var i = d.indexOf(',');
-      send(i >= 0 ? d.slice(i + 1) : d);
-    };
-    fr.onerror = function(){ finish('파일을 읽지 못했습니다.', true); };
-    fr.readAsDataURL(file);
-  } catch (e) {
-    finish('파일을 읽지 못했습니다.', true);
+  function readOriginal(){
+    try {
+      var fr = new FileReader();
+      fr.onload = function(){
+        var d = String(fr.result == null ? '' : fr.result);
+        var i = d.indexOf(',');
+        send(i >= 0 ? d.slice(i + 1) : d, file.type, fn);
+      };
+      fr.onerror = function(){ finish('파일을 읽지 못했습니다.', true); };
+      fr.readAsDataURL(file);
+    } catch (e) {
+      finish('파일을 읽지 못했습니다.', true);
+    }
   }
+  // v79 — 큰 이미지는 브라우저 canvas 로 줄여(긴 변 1600px · JPEG 0.82) 올립니다. 실패하거나 더 커지면 원본 그대로.
+  if (fileCanCompressImage(file)){
+    compressImageFile(file, fn, function(img){
+      if (img && img.b64) send(img.b64, 'image/jpeg', img.name);
+      else readOriginal();
+    });
+  } else readOriginal();
 }
 
-/** 👨‍👩‍👧 학부모 공개 ↔ 🔒 교사만 — 서버가 Drive 공유 권한과 시트 I열을 함께 바꿉니다. */
+/** v79 — 올릴 때 줄일 수 있는 이미지인가 — JPEG·PNG·WEBP 등 image/* · GIF 와 SVG 는 원본 그대로 · 400KB 초과만 */
+function fileCanCompressImage(file){
+  if (!file) return false;
+  var type = String(file.type || '').toLowerCase();
+  if (type.indexOf('image/') !== 0) return false;
+  if (type === 'image/gif' || type === 'image/svg+xml') return false;
+  return (Number(file.size) || 0) > FILE_IMG_MIN;
+}
+
+/** v79 — JPEG 로 바꿀 때의 파일 이름 — 확장자를 .jpg 로 (이미 .jpg/.jpeg 면 그대로) */
+function fileJpgName(fn){
+  var s = String(fn == null ? '' : fn).trim() || '사진';
+  if (/\.jpe?g$/i.test(s)) return s;
+  if (/\.[a-z0-9]{2,5}$/i.test(s)) return s.replace(/\.[a-z0-9]{2,5}$/i, '') + '.jpg';
+  return s + '.jpg';
+}
+
+/** v79 — 이미지 파일을 브라우저 canvas 로 줄입니다(긴 변 FILE_IMG_MAX · JPEG quality FILE_IMG_Q).
+ *  cb({ b64, name, size, width, height }) 또는 cb(null) — 실패·원본보다 크면 null 이라 호출한 곳이 원본을 씁니다. */
+function compressImageFile(file, fn, cb){
+  var done = false;
+  function fin(v){ if (done) return; done = true; cb(v); }
+  try {
+    if (typeof Image === 'undefined' || typeof document === 'undefined' || !document.createElement){ fin(null); return; }
+    var url = null;
+    try { url = (typeof URL !== 'undefined' && URL && URL.createObjectURL) ? URL.createObjectURL(file) : null; } catch (eU) { url = null; }
+    if (!url){ fin(null); return; }
+    function revoke(){ try { if (url && typeof URL !== 'undefined' && URL.revokeObjectURL) URL.revokeObjectURL(url); } catch (eR) {} }
+    var img = new Image();
+    img.onload = function(){
+      try {
+        var w = Number(img.naturalWidth || img.width) || 0, h = Number(img.naturalHeight || img.height) || 0;
+        if (!w || !h){ fin(null); revoke(); return; }
+        var sc = Math.min(1, FILE_IMG_MAX / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+        var cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch;
+        var ctx = cv.getContext ? cv.getContext('2d') : null;
+        if (!ctx || !cv.toDataURL){ fin(null); revoke(); return; }
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);   // 투명 PNG → 흰 배경
+        ctx.drawImage(img, 0, 0, cw, ch);
+        var durl = String(cv.toDataURL('image/jpeg', FILE_IMG_Q) || '');
+        if (durl.indexOf('data:image/jpeg') !== 0){ fin(null); revoke(); return; }
+        var b64 = durl.slice(durl.indexOf(',') + 1);
+        var outSize = Math.floor(b64.length * 3 / 4);
+        var origSize = Number(file.size) || 0;
+        if (!b64 || (origSize && outSize >= origSize)){ fin(null); revoke(); return; }   // 원본보다 크면 원본 사용
+        fin({ b64: b64, name: fileJpgName(fn), size: outSize, width: cw, height: ch });
+      } catch (e1) { fin(null); }
+      revoke();
+    };
+    img.onerror = function(){ revoke(); fin(null); };
+    img.src = url;
+  } catch (e) { fin(null); }
+}
+
+/* v79 — 공개 전환 낙관적 UI(체감 0초): 누르는 즉시 화면을 바꾸고, 서버가 실패했을 때만 되돌립니다.
+ *  · 파일(id)마다 마지막 의도(FILE_TOG[id].want)와 서버가 확인해 준 값(confirmed)을 둡니다.
+ *  · 응답을 기다리는 동안 또 누르면(연타) 마지막 의도만 기억했다가, 앞 응답이 오면 그 의도로 한 번 더 보냅니다. */
+var FILE_TOG = {};                    // 파일 id → { want, confirmed, sending, name, t }
+var FILE_TOG_MSG = '공개 설정을 바꾸지 못했습니다.';
+
+/** 자료함 목록에서 파일 id 로 항목 찾기 */
+function fileById_(name, id){
+  var st = S.files[fileKeyOf(name)];
+  var hit = null;
+  ((st && st.files) || []).forEach(function(x){ if (x.id === id) hit = x; });
+  return hit;
+}
+
+/** 👨‍👩‍👧 학부모 공개 ↔ 🔒 교사만 — 서버가 Drive 공유 권한과 시트 I열을 함께 바꿉니다.
+ *  v79 — 누르는 순간 화면부터 바꾸고(낙관적 UI), 서버 응답이 실패(!res || !res.ok · 네트워크 오류)하면 되돌립니다. */
 function toggleStudentFilePublic(name, id, want){
   if (!fileVaultOn(S.t) || !id) return;
-  var st = S.files[fileKeyOf(name)];
-  var f = null;
-  ((st && st.files) || []).forEach(function(x){ if (x.id === id) f = x; });
+  var t = S.t;
+  var f = fileById_(name, id);
   if (!f) return;
-  call('apiStudentFileTogglePublic', [id, !!want], function(res){
-    if (!res || !res.ok){ toast((res && res.message) || '공개 설정을 바꾸지 못했습니다.', true); return; }
-    f.isPublic = !!want;
-    if (S.current === name) paintFileVault(name);
-    toast(want ? '학부모 공개로 바꿨습니다.' : '교사만 보기로 바꿨습니다.');
+  want = !!want;
+  if (!!f.isPublic === want) return;               // 이미 그 상태 — 보낼 것 없음
+  var job = FILE_TOG[id];
+  if (!job) job = FILE_TOG[id] = { want: !!f.isPublic, confirmed: !!f.isPublic, sending: false, name: name, t: t };
+  job.name = name; job.t = t;
+  job.want = want;
+  f.isPublic = want;                               // ① 화면부터 즉시 전환(서버 응답을 기다리지 않습니다)
+  if (S.t === t && S.current === name) paintFileVault(name);
+  if (!job.sending) fileTogglePump_(id, job);       // 이미 보내는 중이면 응답이 온 뒤 마지막 의도로 이어 보냅니다
+}
+
+/** v79 — 서버에 마지막 의도를 보냅니다. 성공하면 confirmed 를 맞추고, 그사이 또 눌렀으면 그 의도로 이어 보냅니다. */
+function fileTogglePump_(id, job){
+  if (job.want === job.confirmed){                 // 원래(서버가 아는) 상태로 돌아옴 — 보낼 것 없음
+    delete FILE_TOG[id];
+    return;
+  }
+  var sendWant = job.want;
+  job.sending = true;
+  call('apiStudentFileTogglePublic', [id, sendWant], function(res){
+    if (!res || !res.ok){ fileToggleFailed_(id, job, res && res.message); return; }
+    job.confirmed = sendWant;
+    if (job.want !== job.confirmed){               // 기다리는 동안 또 눌렀으면 화면은 마지막 의도 그대로 두고 이어 보냅니다
+      fileTogglePump_(id, job);
+      return;
+    }
+    var cur = fileById_(job.name, id);
+    if (cur && !!cur.isPublic !== job.confirmed){   // 그사이 다시 불러온 목록에 옛 값이 있으면 서버 값으로 맞춥니다
+      cur.isPublic = job.confirmed;
+      if (S.t === job.t && S.current === job.name) paintFileVault(job.name);
+    }
+    job.sending = false;
+    delete FILE_TOG[id];
+    toast(job.want ? '학부모 공개로 바꿨습니다.' : '교사만 보기로 바꿨습니다.');
   }, function(err){
-    toast((err && err.message) || '공개 설정을 바꾸지 못했습니다.', true);
+    fileToggleFailed_(id, job, err && err.message);
   });
+}
+
+/** v79 — 서버가 실패하면 마지막으로 서버가 확인해 준 값으로 되돌리고 오류를 알립니다. */
+function fileToggleFailed_(id, job, message){
+  job.sending = false;
+  job.want = job.confirmed;
+  delete FILE_TOG[id];
+  var cur = fileById_(job.name, id);
+  if (cur) cur.isPublic = job.confirmed;
+  if (S.t === job.t && S.current === job.name) paintFileVault(job.name);
+  toast(message || FILE_TOG_MSG, true);
 }
 
 /** 🗑️ 파일 삭제 — 확인 뒤 Drive 휴지통 + 목록에서 제거. */
