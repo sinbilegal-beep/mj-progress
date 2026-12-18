@@ -14,6 +14,16 @@
 <meta name="apple-mobile-web-app-title" content="엠앤제이">
 <meta name="format-detection" content="telephone=no">
 <meta name="referrer" content="no-referrer">
+<script>
+/* v75 — 학부모 전용 진도표(?p=토큰)는 CSS·앱 스크립트를 기다리지 않고 머리 맨 앞에서 바로 p.html 로 넘깁니다.
+ * 새 학부모 링크는 .../mj-progress/p.html?p=토큰 이고, 예전 .../mj-progress/?p=토큰 주소도 이 자리에서 즉시 넘어갑니다.
+ * 그 페이지는 서버가 그리는 화면을 그대로 띄우므로, 앱 잠금·명단·기록은 열리지 않습니다. */
+(function () {
+  var p = '';
+  try { p = new URLSearchParams(location.search).get('p') || ''; } catch (e) { p = ''; }
+  if (p) location.replace('p.html?p=' + encodeURIComponent(p));
+})();
+</script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="dns-prefetch" href="https://script.google.com">
@@ -25,16 +35,6 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
 <link rel="stylesheet" href="css/app.css">
-<script>
-/* 학부모 전용 진도표(?p=토큰) — 학부모 링크는 예전 그대로 .../mj-progress/?p=토큰 입니다.
- * 그 주소로 들어오면 앱(수업진도 화면) 대신 학부모용 읽기 전용 페이지(p.html)로 넘깁니다.
- * 그 페이지는 서버가 그리는 화면을 그대로 띄우므로, 앱 잠금·명단·기록은 열리지 않습니다. */
-(function () {
-  var p = '';
-  try { p = new URLSearchParams(location.search).get('p') || ''; } catch (e) { p = ''; }
-  if (p) location.replace('p.html?p=' + encodeURIComponent(p));
-})();
-</script>
 </head>
 <body class="locked">
 
@@ -62,7 +62,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v74</div>
+      <div class="s">v75</div>
     </div>
   </div>
   <div class="tbar">

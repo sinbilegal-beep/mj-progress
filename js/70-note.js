@@ -130,7 +130,7 @@ function noteRateLine(name){
  * 학부모는 0529 비밀번호 없이 그 학생 한 명의 진도표만 봅니다(주소를 아는 사람만).
  * 문자에는 **보내고 싶을 때만** 카드의 「🔗 진도표 링크」 칩을 눌러 한 줄을 넣습니다(기본 OFF).
  */
-var PV_URL = 'https://sinbilegal-beep.github.io/mj-progress/';
+var PV_URL = 'https://sinbilegal-beep.github.io/mj-progress/p.html';   // v75 — 새 링크는 p.html?p=토큰 으로 바로 (기존 /?p= 도 호환)
 function noteTokenOf(name){
   var t = (S.noteLinks || {})[S.t] || {};
   return String(t[name] == null ? '' : t[name]);

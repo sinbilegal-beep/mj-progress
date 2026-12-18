@@ -1018,7 +1018,7 @@ function ttAllPrefsSave(){
     }));
   } catch(e){}
 }
-/** v71 — 그 선생님 반 학생의 학부모 전용 진도표 주소 (?p=토큰). 토큰이 없으면 '' */
+/** v71 — 그 선생님 반 학생의 학부모 전용 진도표 주소 (?p=토큰). 토큰이 없으면 '' (v75 — PV_URL 이 p.html 이라 p.html?p=토큰) */
 function ttAllLinkFor(teacher, name){
   var m = (S.noteLinks || {})[teacher] || {};
   var tk = String(m[name] == null ? '' : m[name]);
