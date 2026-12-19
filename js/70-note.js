@@ -11,6 +11,8 @@
  * 🔒 교사 메모(rec.memo)는 여기서도 쓰지 않습니다 — 진도·과제 글만 참고합니다.
  * v82 — 각 단원 줄 오른쪽 `🖨️ 세트`: 그 단원 블랭크테스트 · 필수예제 · 다음 순서 단원 개념노트를
  *        서버(apiPrepSetPdfs)가 Drive 에서 찾아 주면 pdf-lib 으로 PDF 1개로 합쳐 인쇄 창을 띄웁니다.
+ * v83 — 양면 인쇄용 빈 페이지: 한 자료 묶음(블랭크 · 필수예제)이 홀수 쪽으로 끝나고 다음 자료가 남아 있으면
+ *        빈 페이지 1장을 넣어 다음 자료가 새 종이 앞면(홀수 쪽)에서 시작하게 합니다.
  */
 var NOTE = { open: false, name: '', subject: '', busy: 0, touched: false,
   fromInput: false, auto: {}, rowEl: {}, dirty: {}, drawT: 0, savedT: 0, seq: 0, applied: 0,
@@ -1246,7 +1248,7 @@ function noteCopyImage(){
  *  · pdf-lib 을 못 불러왔거나 파일이 없으면 각 파일의 Google Drive 열기 링크를 대신 보여 줍니다.
  *  · 버튼 누름은 단원 완료 토글과 분리합니다 — noteBodyClick 이 e.stopPropagation() 으로 끊습니다.
  */
-var NOTE_PREP = { state: '', seq: 0, unitKey: '', subject: '', unitTitle: '', nextUnitTitle: '', pages: 0,
+var NOTE_PREP = { state: '', seq: 0, unitKey: '', subject: '', unitTitle: '', nextUnitTitle: '', pages: 0, blanks: 0,
   blobUrl: '', fname: '', files: [], missing: [], msg: '', printT: 0, printed: 0 };
 
 /** 대단원 이름 앞의 로마숫자(Ⅰ·Ⅱ·Ⅲ … 또는 I·II·III) → 번호. 없으면 0 */
@@ -1294,7 +1296,7 @@ function notePrepReset(){
   if (NOTE_PREP.printT){ try { clearTimeout(NOTE_PREP.printT); } catch(e){} }
   if (NOTE_PREP.blobUrl){ try { if (typeof URL !== 'undefined' && URL.revokeObjectURL) URL.revokeObjectURL(NOTE_PREP.blobUrl); } catch(e2){} }
   NOTE_PREP = { state: '', seq: (NOTE_PREP.seq || 0) + 1, unitKey: '', subject: '', unitTitle: '', nextUnitTitle: '',
-    pages: 0, blobUrl: '', fname: '', files: [], missing: [], msg: '', printT: 0, printed: 0 };
+    pages: 0, blanks: 0, blobUrl: '', fname: '', files: [], missing: [], msg: '', printT: 0, printed: 0 };
   var bar = $('#notePrep'); if (bar) bar.className = 'nprepbar hidden';
   var msg = $('#notePrepMsg'); if (msg) msg.innerHTML = '';
   var acts = $('#notePrepActs'); if (acts) acts.classList.add('hidden');
@@ -1324,7 +1326,7 @@ function notePrepStart(key){
   var seq = (NOTE_PREP.seq || 0) + 1;
   if (NOTE_PREP.blobUrl){ try { if (typeof URL !== 'undefined' && URL.revokeObjectURL) URL.revokeObjectURL(NOTE_PREP.blobUrl); } catch(e0){} }
   NOTE_PREP = { state: 'busy', seq: seq, unitKey: String(key), subject: subj, unitTitle: curTitle,
-    nextUnitTitle: nextTitle, pages: 0, blobUrl: '', fname: '', files: [], missing: [], msg: '', printT: 0, printed: 0 };
+    nextUnitTitle: nextTitle, pages: 0, blanks: 0, blobUrl: '', fname: '', files: [], missing: [], msg: '', printT: 0, printed: 0 };
   notePrepPaint();
   call('apiPrepSetPdfs', [subj, curTitle, nextTitle], function(res){
     if (NOTE_PREP.seq !== seq) return;                 // 그동안 다른 세트를 눌렀으면 무시
@@ -1370,7 +1372,7 @@ function notePrepHandle(res, seq){
   }
   NOTE_PREP.state = 'merge';
   notePrepPaint();
-  notePrepMerge(pdfs, PL, function(err, blobUrl, pages, fname){
+  notePrepMerge(pdfs, PL, function(err, blobUrl, pages, fname, blankAdded){
     if (NOTE_PREP.seq !== seq) return;
     if (err || !blobUrl){
       NOTE_PREP.state = 'error';
@@ -1381,6 +1383,7 @@ function notePrepHandle(res, seq){
     NOTE_PREP.state = 'done';
     NOTE_PREP.blobUrl = blobUrl;
     NOTE_PREP.pages = pages;
+    NOTE_PREP.blanks = blankAdded || 0;      // v83 — 양면 인쇄용으로 넣은 빈 페이지 수
     NOTE_PREP.fname = fname;
     notePrepPaint();
     notePrepPrint();
@@ -1393,23 +1396,29 @@ function notePrepBytes(b64){
   for (i = 0; i < n; i++) out[i] = bin.charCodeAt(i);
   return out;
 }
-/** 서버가 내려준 PDF 들(블랭크 → 필수예제 → 다음 개념노트 순서)을 PDF 1개로 합칩니다 */
+/** 서버가 내려준 PDF 들(블랭크 → 필수예제 → 다음 개념노트 순서)을 PDF 1개로 합칩니다
+ *  v83 — 양면 인쇄용 빈 페이지: 한 자료 묶음(role)이 홀수 쪽으로 끝나고 다음 자료가 남아 있으면
+ *        직전 페이지 크기(구하기 어려우면 A4 595.28×841.89)의 빈 페이지 1장을 넣어 다음 자료가
+ *        새 종이 앞면(홀수 쪽)에서 시작하게 합니다.
+ *        example 묶음(필수예제1·2·3…)은 파일 사이가 아니라 묶음 전체가 끝난 뒤에만 확인합니다.
+ *        맨 마지막 자료(다음 개념노트 등) 뒤에는 넣지 않습니다.
+ *  cb(err, url, pages, fname, blankAddedCount) */
 function notePrepMerge(pdfs, PL, cb){
   var done = false;
-  function fin(err, url, pages, fname){
+  function fin(err, url, pages, fname, blanks){
     if (done) return; done = true;
-    cb(err, url, pages, fname);
+    cb(err, url, pages, fname, blanks || 0);
   }
   try {
     PL.PDFDocument.create().then(function(outDoc){
-      var i = 0;
+      var i = 0, blanks = 0;
       function step(){
         if (i >= pdfs.length){
           return outDoc.save().then(function(bytes){
             var blob = new Blob([bytes], { type: 'application/pdf' });
             var url = URL.createObjectURL(blob);
             var fname = notePrepFname(NOTE_PREP.subject, NOTE_PREP.unitTitle);
-            fin(null, url, outDoc.getPageCount(), fname);
+            fin(null, url, outDoc.getPageCount(), fname, blanks);
           });
         }
         var p = pdfs[i++];
@@ -1419,6 +1428,16 @@ function notePrepMerge(pdfs, PL, cb){
           for (k = 0; k < cnt; k++) idxs.push(k);
           return outDoc.copyPages(src, idxs).then(function(copies){
             for (k = 0; k < copies.length; k++) outDoc.addPage(copies[k]);
+            /* v83 — 이 자료 묶음(role)이 끝나고 다음 자료가 남아 있는데 쪽수가 홀수면 빈 페이지 1장 */
+            var nxt = (i < pdfs.length) ? pdfs[i] : null;
+            if (nxt && String(nxt.role || '') !== String(p.role || '') && (outDoc.getPageCount() % 2 === 1)){
+              var sz = null;
+              try { sz = outDoc.getPage(outDoc.getPageCount() - 1).getSize(); } catch(e1){ sz = null; }
+              var bw = (sz && sz.width) ? sz.width : 595.28;
+              var bh = (sz && sz.height) ? sz.height : 841.89;
+              outDoc.addPage([bw, bh]);
+              blanks++;
+            }
             return step();
           });
         });
@@ -1475,7 +1494,8 @@ function notePrepPaint(){
     if (p.files && p.files.length) html += notePrepLinksHtml(p.files);
   } else if (p.state === 'done'){
     var full = (String(p.nextUnitTitle || '') !== '') && !(p.missing || []).length;
-    html = '✅ ' + (full ? '3종 합본 PDF 준비 완료' : '수업준비 세트 PDF 준비 완료') + ' <b>(' + p.pages + '쪽)</b>';
+    html = '✅ ' + (full ? '3종 합본 PDF 준비 완료' : '수업준비 세트 PDF 준비 완료') + ' <b>(' + p.pages + '쪽' +
+      (p.blanks ? ' · 양면 빈 페이지 ' + p.blanks + '장 포함' : '') + ')</b>';
     var miss = notePrepMissingText();
     if (miss) html += '<span class="nprepmiss">' + esc(miss) + '</span>';
   }
