@@ -5,6 +5,8 @@
  * v80 — 파일 이름 변경: 줄마다 `✏️ 이름` 버튼 → 그 줄이 인라인 입력창(저장 · 취소 · Enter · Esc)으로 바뀝니다.
  *        기본값은 확장자를 뺀 이름 · 확장자가 없으면 원래 확장자를 자동으로 붙임 · 저장하는 순간 화면 이름부터
  *        바꾸고(낙관적 UI) 서버가 실패할 때만 되돌립니다.
+ * v81 — 파일 이름 자동 접두 `{학생명}_{YYYY-MM-DD}_`: 올릴 때부터 오늘 날짜로 자동으로 붙고,
+ *        `✏️ 이름` 편집창에는 고정 접두 라벨 + 확장자를 뺀 '핵심 내용'만 입력합니다(접두를 또 적어도 중복 제거 · 확장자 유지).
  *  · 🔍 학생별 진도 조회에서 학생을 고르면 그 학생 자료함만 지연 로딩(apiStudentFiles)합니다.
  *    (apiBootstrap 에는 들어 있지 않아 첫 화면·수업 입력 속도는 그대로입니다)
  *  · 파일은 base64 로 보내고 서버가 Google Drive `[엠앤제이] 학생 자료함/{학생명}` 폴더에 저장합니다(1개 25MB 이하).
@@ -17,7 +19,7 @@ var FILE_IMG_MAX = 1600;                       // v79 — 이미지 자동 경�
 var FILE_IMG_Q = 0.82;                         // v79 — JPEG 품질
 var FILE_IMG_MIN = 400 * 1024;                 // v79 — 이보다 큰 이미지만 줄입니다(그 아래는 원본 그대로)
 var FILE_REN_MAX = 200;                        // v80 — 파일 이름 최대 글자 수(서버 apiStudentFileRename 과 같게)
-var FILE_REN = {};                             // v80 — 지금 이름을 고치는 파일 { id, name, t, draft, focus }
+var FILE_REN = {};                             // v81 — 이름을 고치는 파일 { id, name, t, date, prefix, ext, draft, max, focus }
 var FILE_REN_MSG = '파일 이름을 바꾸지 못했습니다.';
 
 function fileVaultOn(teacher){
@@ -43,9 +45,10 @@ function fileRowHtml(f){
     return '<div class="fvrow editing" data-fvid="' + esc(f.id) + '">' +
       '<div class="fvmain">' +
         '<div class="fvrenbox">' +
+          '<span class="fvrenpfx" title="파일 이름 앞에 자동으로 붙습니다">' + esc(FILE_REN.prefix || '') + '</span>' +
           '<input type="text" class="fvreninp" id="fvRenInp" data-fvreninp="' + esc(f.id) + '" value="' + esc(FILE_REN.draft) + '"' +
-            ' maxlength="' + FILE_REN_MAX + '" autocomplete="off" spellcheck="false" enterkeyhint="done"' +
-            ' placeholder="새 파일 이름" aria-label="새 파일 이름">' +
+            ' maxlength="' + (FILE_REN.max || FILE_REN_MAX) + '" autocomplete="off" spellcheck="false" enterkeyhint="done"' +
+            ' placeholder="예: 오답노트, 기출풀이" aria-label="파일 이름에 붙일 내용">' +
           '<button type="button" class="fvbtn primary" data-fvrens="' + esc(f.id) + '" title="새 이름으로 저장합니다(Enter)">저장</button>' +
           '<button type="button" class="fvbtn" data-fvrenx="' + esc(f.id) + '" title="이름 바꾸기를 닫습니다(Esc)">취소</button>' +
         '</div>' +
@@ -226,7 +229,8 @@ function uploadStudentFile(name, file, isPublic){
   if (!fileVaultOn(S.t) || !file) return;
   var t = S.t, k = t + '|' + name;
   if (S.fileUp[k]){ toast('파일을 올리는 중입니다. 잠시만 기다려 주세요.'); return; }
-  var size = Number(file.size) || 0, fn = String(file.name || '파일').trim() || '파일';
+  var size = Number(file.size) || 0, origFn = String(file.name || '파일').trim() || '파일';
+  var fn = fileAutoName_(name, origFn);          // v81 — `{학생명}_{오늘(KST)}_` 자동 접두(이미 있으면 그대로 · 200자 제한)
   if (size > FILE_MAX){ toast('파일은 25MB 이하만 올릴 수 있습니다. (' + fmtFileSize(size) + ')', true); return; }
   S.fileUp[k] = { name: fn, size: size };
   paintFileVault(name);
@@ -415,26 +419,120 @@ function fileBaseOf_(fn){
   return ext ? s.slice(0, s.length - ext.length) : s;
 }
 
-/** 입력한 이름 → 최종 이름: 줄바꿈·제어문자 제거 · 200자 제한 · 확장자가 없으면 원래 확장자를 붙입니다.
- *  이미 같은 확장자를 붙였으면 중복으로 붙이지 않습니다. */
-function fileFinalName_(origName, input){
-  var s = String(input == null ? '' : input).replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s{2,}/g, ' ').trim();
-  if (!s) return '';
-  var ext = fileExtOf_(origName);
-  if (ext && !fileExtOf_(s)){                      // 확장자가 없으면 원래 확장자를 붙입니다(이미 붙었으면 중복 없음)
-    if (s.length + ext.length > FILE_REN_MAX) s = s.slice(0, FILE_REN_MAX - ext.length).replace(/\s+$/, '');
-    return s + ext;
-  }
-  if (s.length > FILE_REN_MAX) s = s.slice(0, FILE_REN_MAX).replace(/\s+$/, '');
-  return s;
+/* v81 — 파일 이름 접두 `{학생명}_{YYYY-MM-DD}_`
+ *  · 올릴 때: 파일 이름이 `{학생명}_{날짜}_` 로 아직 시작하지 않으면 `{학생명}_{오늘(KST)}_` 를 앞에 붙입니다.
+ *  · 이름 변경: 날짜는 ① 파일 이름에 이미 붙은 `{학생명}_{날짜}_` ② uploadedAt ③ 오늘(KST) 순서로 정하고,
+ *    편집창에는 접두 라벨(`fvrenpfx`)과 확장자를 뺀 '핵심 내용'만 입력합니다. */
+
+/** 정규식 특수문자를 글자 그대로 찾게 이스케이프 */
+function fileEscRe_(s){
+  return String(s == null ? '' : s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** ✏️ 이름 버튼 — 그 파일 줄을 인라인 입력창으로 바꾸고 확장자를 뺀 이름으로 채워 포커스합니다. */
+/** 파일 이름 접두 — `{학생명}_{YYYY-MM-DD}_` */
+function filePrefixOf_(studentName, dateStr){
+  return String(studentName == null ? '' : studentName).trim() + '_' + String(dateStr == null ? '' : dateStr).trim() + '_';
+}
+
+/** 파일 이름이 `{학생명}_{YYYY-MM-DD}_` 로 시작하면 그 날짜(YYYY-MM-DD), 아니면 '' */
+function filePrefixDateOf_(studentName, fn){
+  var nm = String(studentName == null ? '' : studentName).trim();
+  if (!nm) return '';
+  var m = String(fn == null ? '' : fn).trim().match(new RegExp('^' + fileEscRe_(nm) + '_(\\d{4}-\\d{2}-\\d{2})_'));
+  return m ? m[1] : '';
+}
+
+/** 날짜 문자열에서 YYYY-MM-DD 만 뽑기 — '2026-12-19 07:55' · '2026.12.19' · '2026/12/19' · '2026-12-19T...' */
+function fileDateFromStamp_(s){
+  var m = String(s == null ? '' : s).match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+  if (!m) return '';
+  var mo = parseInt(m[2], 10), da = parseInt(m[3], 10);
+  if (mo < 1 || mo > 12 || da < 1 || da > 31) return '';
+  return m[1] + '-' + ('0' + mo).slice(-2) + '-' + ('0' + da).slice(-2);
+}
+
+/** 오늘 날짜(KST 기준 · 앱의 todayYmd 와 같은 값) — 'YYYY-MM-DD' */
+function fileTodayYmd_(){
+  try {
+    var d = fileDateFromStamp_((typeof todayYmd === 'function') ? todayYmd() : '');
+    if (d) return d;
+  } catch (e) {}
+  var n = new Date();
+  return n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2);
+}
+
+/** v81 — 이 파일의 접두 날짜: ① 이미 `{학생명}_{날짜}_` 로 시작하면 그 날짜 ② uploadedAt ③ 오늘(KST) */
+function filePrefixDate_(f, studentName){
+  if (f){
+    var d = filePrefixDateOf_(studentName, f.name);
+    if (d) return d;
+    d = fileDateFromStamp_(f.uploadedAt);
+    if (d) return d;
+  }
+  return fileTodayYmd_();
+}
+
+/** v81 — 이름 편집 입력창의 기본값: 파일 이름에서 접두 `{학생명}_{날짜}_` 와 확장자를 뺀 핵심 내용 */
+function fileRenameCore_(fn, studentName, dateStr){
+  var base = fileBaseOf_(fn);
+  var pfx = filePrefixOf_(studentName, dateStr);
+  if (pfx.length > 2 && base.indexOf(pfx) === 0) return base.slice(pfx.length);
+  return base;
+}
+
+/** v81 — 200자 제한(확장자는 잘리지 않게 남깁니다) */
+function fileCapName_(fn){
+  var s = String(fn == null ? '' : fn).trim();
+  if (s.length <= FILE_REN_MAX) return s;
+  var ext = fileExtOf_(s);
+  if (ext && ext.length < FILE_REN_MAX){
+    return s.slice(0, s.length - ext.length).slice(0, FILE_REN_MAX - ext.length).replace(/\s+$/, '') + ext;
+  }
+  return s.slice(0, FILE_REN_MAX).replace(/\s+$/, '');
+}
+
+/** v81 — 올릴 때 파일 이름: 이미 `{학생명}_{YYYY-MM-DD}_` 로 시작하면 그대로, 아니면 `{학생명}_{오늘(KST)}_` 을 앞에 붙입니다. */
+function fileAutoName_(studentName, fn){
+  var s = String(fn == null ? '' : fn).replace(/[\u0000-\u001f\u007f]/g, '').trim() || '파일';
+  if (!filePrefixDateOf_(studentName, s)) s = filePrefixOf_(studentName, fileTodayYmd_()) + s;
+  return fileCapName_(s);
+}
+
+/** v81 — 입력한 '핵심 내용' → 최종 파일 이름: `{학생명}_{날짜}_{내용}{원래 확장자}`.
+ *  · 앞에 실수로 적은 `{학생명}_{YYYY-MM-DD}_` 접두는 떼어 냅니다(중복 없음 · 접두만 적었으면 빈 이름).
+ *  · 내용 끝에 확장자를 적었으면 떼어 내고 원래 확장자를 붙입니다(확장자 중복 없음 · 확장자 유지).
+ *  · 줄바꿈·제어문자 제거 · 여러 공백 하나로 · trim · 200자 제한(확장자 유지).
+ *  · prefix 를 주지 않으면 접두 없이 v80 처럼 확장자만 다듬습니다. */
+function fileFinalName_(origName, input, prefix, studentName){
+  var s = String(input == null ? '' : input).replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s{2,}/g, ' ').trim();
+  var pfx = String(prefix == null ? '' : prefix).replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  var nm = String(studentName == null ? '' : studentName).trim();
+  if (nm) s = s.replace(new RegExp('^' + fileEscRe_(nm) + '_\\d{4}-\\d{2}-\\d{2}_\\s*'), '');
+  if (pfx && s.indexOf(pfx) === 0) s = s.slice(pfx.length);
+  s = s.replace(/\s{2,}/g, ' ').trim();
+  if (!s) return '';
+  var ext = fileExtOf_(origName);
+  var tail = ext ? s.match(/\.[a-z0-9]{2,5}$/i) : null;
+  if (tail && /[a-z]/i.test(tail[0])) s = s.slice(0, s.length - tail[0].length).replace(/\s+$/, '');
+  var room = FILE_REN_MAX - pfx.length - ext.length;
+  if (room < 1) room = 1;
+  if (s.length > room) s = s.slice(0, room).replace(/\s+$/, '');
+  if (!s) return '';
+  return pfx + s + ext;
+}
+
+/** ✏️ 이름 버튼 — 그 파일 줄을 인라인 입력창으로 바꾸고 접두·확장자를 뺀 핵심 내용으로 채워 포커스합니다.
+ *  v81 — 입력창 앞에 고정 접두 라벨(`{학생명}_{YYYY-MM-DD}_`)을 함께 보여 줍니다. */
 function fileStartRename(name, id){
   if (!fileVaultOn(S.t) || !id) return;
   var f = fileById_(name, id);
   if (!f) return;
-  FILE_REN = { id: id, name: name, t: S.t, draft: fileBaseOf_(f.name), focus: true };
+  var dateStr = filePrefixDate_(f, name);
+  var pfx = filePrefixOf_(name, dateStr);
+  var ext = fileExtOf_(f.name);
+  FILE_REN = { id: id, name: name, t: S.t, date: dateStr, prefix: pfx, ext: ext,
+    draft: fileRenameCore_(f.name, name, dateStr),
+    max: Math.max(1, FILE_REN_MAX - pfx.length - ext.length), focus: true };
   if (S.t === FILE_REN.t && S.current === name) paintFileVault(name);
 }
 
@@ -453,7 +551,9 @@ function fileSaveRename(name, id, rawValue){
   var f = fileById_(name, id);
   if (!f) return;
   var prevName = f.name;
-  var finalName = fileFinalName_(prevName, rawValue);
+  var dateStr = (FILE_REN.id === id && FILE_REN.date) ? FILE_REN.date : filePrefixDate_(f, name);
+  var pfx = filePrefixOf_(name, dateStr);
+  var finalName = fileFinalName_(prevName, rawValue, pfx, name);   // v81 — `{학생명}_{날짜}_{핵심 내용}{원래 확장자}`
   if (!finalName){ toast('파일 이름을 입력해 주세요.', true); return; }   // 빈 이름은 저장하지 않고 편집창을 그대로 둡니다
   if (finalName === prevName){ FILE_REN = {}; if (S.t === t && S.current === name) paintFileVault(name); return; }
   FILE_REN = {};

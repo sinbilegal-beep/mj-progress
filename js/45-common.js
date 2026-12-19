@@ -606,7 +606,7 @@ function loadBoot(){
 
 /** PWA(GitHub Pages) 부모 창에 '화면 준비됨'을 알려 스플래시를 부드럽게 걷게 합니다. */
 function readyPing(){
-  try { if (window.parent && window.parent !== window) window.parent.postMessage({ mj: 'ready', v: 80 }, '*'); } catch(e){}
+  try { if (window.parent && window.parent !== window) window.parent.postMessage({ mj: 'ready', v: 81 }, '*'); } catch(e){}
 }
 
 /** 시트에서 다시 불러오기 — 입력 중인 칸(초안)과 보고 있던 화면은 유지합니다. */

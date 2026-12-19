@@ -2025,6 +2025,10 @@
 .fv .fvbtn.ren:hover{background:#f2f6ff;border-color:#a9c1ee}
 .fv .fvrow.editing{align-items:flex-start}
 .fv .fvrenbox{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;width:100%}
+/* v81 — 이름 편집: 자동으로 붙는 고정 접두 라벨 `{학생명}_{YYYY-MM-DD}_` */
+.fv .fvrenpfx{flex:0 0 auto;display:inline-block;max-width:100%;height:32px;line-height:30px;padding:0 8px;
+  border:1px solid #d8e2f2;border-radius:8px;background:#eef3fb;color:#3e5a7d;font-size:12.5px;font-weight:800;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fv .fvreninp{flex:1 1 180px;min-width:0;height:32px;padding:0 10px;border:1px solid #c7d7f5;border-radius:8px;
   background:#fff;color:#22304a;font-size:13px;font-weight:700;font-family:inherit;line-height:normal}
 .fv .fvreninp:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px rgba(37,99,235,.15)}
@@ -2034,4 +2038,5 @@
   .fv .fvrow{flex-direction:column;align-items:stretch;gap:8px}
   .fv .fvact{justify-content:flex-start}
   .fv .fvreninp{flex:1 1 140px;font-size:16px;height:36px}   /* v80 — iOS 확대 방지 16px · 한 줄 유지 */
+  .fv .fvrenpfx{height:36px;line-height:34px;font-size:13px}   /* v81 — 입력창과 같은 높이 */
 }

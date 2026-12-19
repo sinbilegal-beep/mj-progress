@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v80)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v81)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -8,30 +8,31 @@
  * v78 — 🔍 진도 조회 타임라인 가독성(📘 진도 · 📝 테스트 라벨 카드형) + index.html 에셋에 ?v=78 쿼리를 붙여 즉시 새 스타일이 받아지게 합니다.
  * v79 — 📁 학생 자료함 속도 개선: 학부모 공개 전환이 누르는 즉시 반응(낙관적 UI)하고, 큰 이미지는 올릴 때 1600px·JPEG 0.82 로 줄입니다(서버 공개 전환 경량화·폴더 캐시는 Code.gs). 에셋 ?v=79.
  * v80 — 📝 📁 학생 자료함 파일 이름 변경: 줄마다 `✏️ 이름` 버튼 → 인라인 입력창(저장 · 취소 · Enter · Esc) · 확장자 자동 유지 · 저장하는 순간 화면 이름 전환(낙관적 UI). 서버 apiStudentFileRename(Code.gs). 에셋 ?v=80.
+ * v81 — 🏷️ 📁 학생 자료함 파일 이름 `{학생명}_{YYYY-MM-DD}_` 자동 접두: 올릴 때부터 오늘 날짜로 붙고, `✏️ 이름` 편집창은 고정 접두 라벨 + 핵심 내용만 입력(접두 중복 제거 · 확장자 유지). 서버 변경 없음(Code.gs v80 그대로). 에셋 ?v=81.
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v12';
+const CACHE_NAME = 'mj-shell-v13';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=80',
-  './js/00-api.js?v=80',
-  './js/10-core.js?v=80',
-  './js/20-cache.js?v=80',
-  './js/30-queue.js?v=80',
-  './js/40-exams.js?v=80',
-  './js/45-common.js?v=80',
-  './js/50-input.js?v=80',
-  './js/55-roster.js?v=80',
-  './js/60-lookup.js?v=80',
-  './js/65-files.js?v=80',
-  './js/70-note.js?v=80',
-  './js/80-todo.js?v=80',
-  './js/90-events.js?v=80',
-  './js/99-boot.js?v=80',
+  './css/app.css?v=81',
+  './js/00-api.js?v=81',
+  './js/10-core.js?v=81',
+  './js/20-cache.js?v=81',
+  './js/30-queue.js?v=81',
+  './js/40-exams.js?v=81',
+  './js/45-common.js?v=81',
+  './js/50-input.js?v=81',
+  './js/55-roster.js?v=81',
+  './js/60-lookup.js?v=81',
+  './js/65-files.js?v=81',
+  './js/70-note.js?v=81',
+  './js/80-todo.js?v=81',
+  './js/90-events.js?v=81',
+  './js/99-boot.js?v=81',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',
