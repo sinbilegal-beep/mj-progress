@@ -2040,3 +2040,32 @@
   .fv .fvreninp{flex:1 1 140px;font-size:16px;height:36px}   /* v80 — iOS 확대 방지 16px · 한 줄 유지 */
   .fv .fvrenpfx{height:36px;line-height:34px;font-size:13px}   /* v81 — 입력창과 같은 높이 */
 }
+
+/* ── v82 · 🖨️ 수업준비 3종 세트 (단원 줄 오른쪽 `🖨️ 세트` 버튼 + 모달 결과 바) ── */
+.nrowwrap{display:flex;align-items:stretch;gap:6px;width:100%}
+.nrowwrap .nrow{flex:1 1 auto;min-width:0;width:auto}
+.nrowwrap .nprep{flex:0 0 auto;height:38px;padding:0 9px;border:1px solid #cdd9ee;border-radius:9px;
+  background:#f4f8ff;color:#1d4fd7;font:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.2px;
+  white-space:nowrap;cursor:pointer;line-height:1}
+.nrowwrap .nprep:hover{background:#e6f0ff;border-color:#9ab8ee}
+.nrowwrap .nprep:active{transform:translateY(1px)}
+.nprepbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 16px 8px;padding:8px 10px;
+  border:1px solid #cfe0f7;border-radius:10px;background:#f2f7ff;font-size:12px;font-weight:700;color:#24466e;line-height:1.45}
+.nprepbar.hidden{display:none}
+.nprepbar.ok{background:#f1fbf4;border-color:#c6e5d2;color:#1f5a3a}
+.nprepbar.bad{background:#fff5f3;border-color:#f0c7c0;color:#a03325}
+.nprepbar .nprepmsg{flex:1 1 100%;min-width:0}
+.nprepbar .nprepmsg b{color:inherit}
+.nprepbar .nprepmiss{display:block;margin-top:2px;font-weight:800;color:#a97a2a}
+.nprepbar.bad .npreplinks,.nprepbar .npreplinks{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px}
+.nprepbar .npreplinks a{font-size:11.5px;font-weight:800;color:#1d4fd7;text-decoration:underline;word-break:break-all}
+.nprepbar .nprepacts{display:flex;flex-wrap:wrap;gap:5px}
+.nprepbar .nprepacts.hidden{display:none}
+.nprepbar .nprepacts .btn{height:32px;font-size:12px;padding:0 10px}
+.nprepbar .nprepfiles{flex:1 1 100%;font-size:10.5px;font-weight:600;color:#6c7f96;word-break:break-all}
+.nprepbar .nprepfiles.hidden{display:none}
+@media (max-width:768px){
+  .nrowwrap{gap:4px}
+  .nrowwrap .nprep{height:38px;padding:0 7px;font-size:10.5px}
+  .nprepbar{margin:0 12px 8px;padding:7px 9px;font-size:11.5px}
+}

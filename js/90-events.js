@@ -651,12 +651,13 @@ function wire(){
     if (!b) return;
     NOTE.subject = b.dataset.nsub || '';
     NOTE.touched = true;
+    notePrepReset();   // v82 — 과목을 바꾸면 이전 과목의 수업준비 결과 바를 지웁니다
     noteRender();
   });
-  if ($('#noteBody')) $('#noteBody').addEventListener('click', function(e){
-    var b = e.target.closest('[data-nkey]');
-    if (b) noteTap(b.dataset.nkey);
-  });
+  if ($('#noteBody')) $('#noteBody').addEventListener('click', noteBodyClick);   // v82 — 🖨️ 세트 버튼은 완료 토글과 분리
+  if ($('#notePrepPrint')) $('#notePrepPrint').addEventListener('click', notePrepPrint);   // v82
+  if ($('#notePrepSave')) $('#notePrepSave').addEventListener('click', notePrepSave);
+  if ($('#notePrepOpen')) $('#notePrepOpen').addEventListener('click', notePrepOpen);
   if ($('#noteTodayTog')) $('#noteTodayTog').addEventListener('click', noteTodayToggle);   // v46
   if ($('#noteBulkTog')) $('#noteBulkTog').addEventListener('click', noteBulkToggle);     // v46
   if ($('#noteTextBtn')) $('#noteTextBtn').addEventListener('click', noteCopyText);

@@ -9,6 +9,8 @@
  *   ② 🖼️ 이미지 저장(PNG) — 캔버스에 학원 이름·학생·과목·진행률·단원 표를 그린 카드(2배 해상도)
  * 누적기록에서 단원 이름이 보이면 💬 힌트로 표시하고, 「누적기록으로 자동 채우기」로 한 번에 완료 표시할 수 있습니다.
  * 🔒 교사 메모(rec.memo)는 여기서도 쓰지 않습니다 — 진도·과제 글만 참고합니다.
+ * v82 — 각 단원 줄 오른쪽 `🖨️ 세트`: 그 단원 블랭크테스트 · 필수예제 · 다음 순서 단원 개념노트를
+ *        서버(apiPrepSetPdfs)가 Drive 에서 찾아 주면 pdf-lib 으로 PDF 1개로 합쳐 인쇄 창을 띄웁니다.
  */
 var NOTE = { open: false, name: '', subject: '', busy: 0, touched: false,
   fromInput: false, auto: {}, rowEl: {}, dirty: {}, drawT: 0, savedT: 0, seq: 0, applied: 0,
@@ -724,6 +726,7 @@ function noteOpen(name, subject, src){
   NOTE.rowEl = {};
   NOTE.savedT = 0;
   NOTE.subject = (subject && subs.indexOf(subject) >= 0) ? subject : noteAutoSubject(name);
+  notePrepReset();      // v82 — 새로 열면 수업준비 결과 바를 지웁니다
   var box = $('#noteModal');
   if (box) box.classList.remove('hidden');
   noteEnsureHist(name);
@@ -756,6 +759,7 @@ function noteClose(){
   NOTE.rowEl = {};
   var box = $('#noteModal');
   if (box) box.classList.add('hidden');
+  notePrepReset();      // v82 — 수업준비 합본 결과 바 정리
   noteFlush();          // 실제로 바뀐 게 없으면 호출조차 하지 않습니다
 }
 function noteEnsureHist(name){
@@ -836,7 +840,9 @@ function noteRender(){
       html += '<div class="nsec">' + esc(u.major || '단원') + '</div>';
     }
     var s2 = noteStatusOf(name, subj, u.no);
-    html += '<button type="button" class="nrow ' + s2 + '" data-nkey="' + u.no + '"' +
+    /* v82 — 단원 줄(완료 토글) 옆에 `🖨️ 세트` 버튼(수업준비 합본 PDF). 버튼을 눌러도 단원 상태는 바뀌지 않습니다 */
+    html += '<div class="nrowwrap">' +
+      '<button type="button" class="nrow ' + s2 + '" data-nkey="' + u.no + '"' +
       ' title="' + NOTE_ROW_TITLE + '">' +
       '<span class="nmk">' + noteStatusMark(s2) + '</span>' +
       '<span class="nno">' + u.no + '</span>' +
@@ -844,7 +850,10 @@ function noteRender(){
       (hints[String(u.no)] ? '<span class="nhintb" title="누적기록에 이 단원 이름이 나옵니다">💬</span>' : '') +
       (u.page ? '<span class="npg">p.' + esc(u.page) + '</span>' : '') +
       '<span class="nst">' + noteStatusText(s2) + '</span>' +
-    '</button>';
+      '</button>' +
+      '<button type="button" class="nprep" data-nprep="' + u.no + '"' +
+        ' title="' + esc('수업준비 세트 — 이 단원 블랭크테스트 · 필수예제 · 다음 단원 개념노트를 PDF 1개로 합쳐 인쇄합니다') + '">🖨️ 세트</button>' +
+      '</div>';
   });
   if (!noteUnits(subj).length) html = '<div class="nphempty">교재목차 시트에 이 과목 단원이 없습니다.</div>';
   if ($('#noteBody')) $('#noteBody').innerHTML = html;
@@ -861,12 +870,13 @@ function noteRender(){
  * 무거운 PNG 미리보기는 클릭이 멈춘 뒤(400ms)에만 다시 그리고, 서버와는 닫을 때 한 번만 통신합니다. */
 /** 지금 모달에서 아직 저장하지 않은 변경 수 — {과목|순번: {s,k,st,prev}} */
 function noteDirtyCount(){ return Object.keys(NOTE.dirty || {}).length; }
-/** #noteBody 의 단원 줄 요소 — {순번: element} */
+/** #noteBody 의 단원 줄 요소 — {순번: element} (v82 — 줄이 .nrowwrap 안의 .nrow 로 들어갑니다) */
 function noteRowMap(){
   var box = $('#noteBody'), out = {};
-  if (!box || !box.children) return out;
-  for (var i = 0; i < box.children.length; i++){
-    var el = box.children[i];
+  if (!box) return out;
+  var els = (box.querySelectorAll ? box.querySelectorAll('[data-nkey]') : []);
+  for (var i = 0; i < els.length; i++){
+    var el = els[i];
     if (el && el.dataset && el.dataset.nkey != null && el.dataset.nkey !== '') out[String(el.dataset.nkey)] = el;
   }
   return out;
@@ -1225,6 +1235,304 @@ function noteCopyImage(){
       });
     } catch(e){ toast('이미지 복사가 막혔습니다. 「이미지 저장(PNG)」을 눌러 주세요.', true); }
   }, 'image/png');
+}
+
+/* ═════════════════ v82 · 🖨️ 수업준비 3종 세트 (블랭크 · 필수예제 · 다음 단원 개념노트) ═════════════════
+ * 개념노트 진도표 모달의 단원 줄 오른쪽 `🖨️ 세트` 버튼을 누르면
+ *   ① 그 단원 블랭크테스트  ② 그 단원 필수예제(없으면 문제)  ③ 다음 순서 단원 개념노트
+ * 를 서버(apiPrepSetPdfs)가 Drive 에서 찾아 base64 로 내려 주고, 여기서 pdf-lib 으로 PDF 1개로 합칩니다.
+ *  · 합치면 숨긴 iframe 으로 인쇄를 한 번 시도하고, 모달 안 결과 바에
+ *    [🖨️ 다시 인쇄] [⬇️ PDF 저장] [새 탭 열기] 버튼을 띄웁니다(팝업 차단·모바일 대비).
+ *  · pdf-lib 을 못 불러왔거나 파일이 없으면 각 파일의 Google Drive 열기 링크를 대신 보여 줍니다.
+ *  · 버튼 누름은 단원 완료 토글과 분리합니다 — noteBodyClick 이 e.stopPropagation() 으로 끊습니다.
+ */
+var NOTE_PREP = { state: '', seq: 0, unitKey: '', subject: '', unitTitle: '', nextUnitTitle: '', pages: 0,
+  blobUrl: '', fname: '', files: [], missing: [], msg: '', printT: 0, printed: 0 };
+
+/** 대단원 이름 앞의 로마숫자(Ⅰ·Ⅱ·Ⅲ … 또는 I·II·III) → 번호. 없으면 0 */
+function noteMajorNo(major){
+  var m = String(major == null ? '' : major).replace(/^\s+/, '');
+  var map = { 'Ⅰ': 1, 'Ⅱ': 2, 'Ⅲ': 3, 'Ⅳ': 4, 'Ⅴ': 5, 'Ⅵ': 6, 'Ⅶ': 7, 'Ⅷ': 8, 'Ⅸ': 9, 'Ⅹ': 10 };
+  var ch = m.charAt(0);
+  if (map[ch]) return map[ch];
+  var mm = m.match(/^([IVX]+)\b/);
+  if (mm){
+    var s = mm[1], v = 0, i, c, nxt;
+    var rv = { I: 1, V: 5, X: 10 };
+    for (i = 0; i < s.length; i++){
+      c = rv[s.charAt(i)] || 0; nxt = rv[s.charAt(i + 1)] || 0;
+      v += (c < nxt) ? -c : c;
+    }
+    return v;
+  }
+  return 0;
+}
+/** 과목 단원 목록 순서대로 단원 코드 4자리(대단원 번호 2자리 + 그 안의 순번 2자리) — 0101, 0102 … 0201 …
+ *  대단원 이름이 `Ⅲ. 함수와 그래프` 처럼 로마숫자로 시작하면 그 번호를 쓰고, 없으면 나온 순서(1, 2 …)를 씁니다. */
+function noteUnitCodes(subject){
+  var units = noteUnits(subject), out = [], maj = null, mi = 0, ui = 0, i, u, mj, num;
+  for (i = 0; i < units.length; i++){
+    u = units[i]; mj = String(u.major == null ? '' : u.major);
+    if (i === 0 || mj !== maj){
+      maj = mj; ui = 0;
+      num = noteMajorNo(mj);
+      mi = num || (mi + 1);
+    }
+    ui++;
+    out.push(('0' + mi).slice(-2) + ('0' + ui).slice(-2));
+  }
+  return out;
+}
+/** idx 번째 단원의 문자열 `0101.중복순열` (서버가 코드·제목을 나눠 Drive 파일과 맞춥니다) */
+function notePrepUnitStr(subject, idx){
+  var units = noteUnits(subject), codes = noteUnitCodes(subject), u = units[idx];
+  if (!u) return '';
+  return String(codes[idx] || '') + '.' + String(u.mid == null ? '' : u.mid);
+}
+/** 수업준비 결과 바 · 상태를 처음으로 되돌립니다 */
+function notePrepReset(){
+  if (NOTE_PREP.printT){ try { clearTimeout(NOTE_PREP.printT); } catch(e){} }
+  if (NOTE_PREP.blobUrl){ try { if (typeof URL !== 'undefined' && URL.revokeObjectURL) URL.revokeObjectURL(NOTE_PREP.blobUrl); } catch(e2){} }
+  NOTE_PREP = { state: '', seq: (NOTE_PREP.seq || 0) + 1, unitKey: '', subject: '', unitTitle: '', nextUnitTitle: '',
+    pages: 0, blobUrl: '', fname: '', files: [], missing: [], msg: '', printT: 0, printed: 0 };
+  var bar = $('#notePrep'); if (bar) bar.className = 'nprepbar hidden';
+  var msg = $('#notePrepMsg'); if (msg) msg.innerHTML = '';
+  var acts = $('#notePrepActs'); if (acts) acts.classList.add('hidden');
+  var det = $('#notePrepFiles'); if (det){ det.innerHTML = ''; det.classList.add('hidden'); }
+}
+/** 단원 줄 클릭 — `🖨️ 세트` 버튼이면 수업준비 세트(완료 토글과 분리 · stopPropagation), 아니면 예정 ↔ 완료 */
+function noteBodyClick(e){
+  var t = e && e.target;
+  if (!t || !t.closest) return;
+  var pb = t.closest('[data-nprep]');
+  if (pb){
+    if (e.stopPropagation) e.stopPropagation();      // v82 — 단원 완료 토글과 이벤트 버블링 분리
+    notePrepStart(pb.getAttribute('data-nprep'));
+    return;
+  }
+  var b = t.closest('[data-nkey]');
+  if (b) noteTap(b.getAttribute('data-nkey'));
+}
+/** `🖨️ 세트` 시작 — 지금 단원과 교재목차상 바로 다음 단원을 서버에 보내 PDF 를 받아 옵니다 */
+function notePrepStart(key){
+  if (!NOTE.open) return;
+  var subj = NOTE.subject, units = noteUnits(subj), idx = -1, i;
+  for (i = 0; i < units.length; i++){ if (String(units[i].no) === String(key)){ idx = i; break; } }
+  if (idx < 0){ toast('단원을 찾지 못했습니다.', true); return; }
+  var curTitle = notePrepUnitStr(subj, idx);
+  var nextTitle = (idx + 1 < units.length) ? notePrepUnitStr(subj, idx + 1) : '';
+  var seq = (NOTE_PREP.seq || 0) + 1;
+  if (NOTE_PREP.blobUrl){ try { if (typeof URL !== 'undefined' && URL.revokeObjectURL) URL.revokeObjectURL(NOTE_PREP.blobUrl); } catch(e0){} }
+  NOTE_PREP = { state: 'busy', seq: seq, unitKey: String(key), subject: subj, unitTitle: curTitle,
+    nextUnitTitle: nextTitle, pages: 0, blobUrl: '', fname: '', files: [], missing: [], msg: '', printT: 0, printed: 0 };
+  notePrepPaint();
+  call('apiPrepSetPdfs', [subj, curTitle, nextTitle], function(res){
+    if (NOTE_PREP.seq !== seq) return;                 // 그동안 다른 세트를 눌렀으면 무시
+    notePrepHandle(res, seq);
+  }, function(err){
+    if (NOTE_PREP.seq !== seq) return;
+    NOTE_PREP.state = 'error';
+    NOTE_PREP.msg = '수업준비 세트를 불러오지 못했습니다: ' + ((err && err.message) || '네트워크 오류');
+    notePrepPaint();
+    toast(NOTE_PREP.msg, true);
+  });
+}
+/** 서버 응답 처리 — 파일이 있으면 pdf-lib 으로 합치고, 없거나 도구가 없으면 Drive 링크 안내 */
+function notePrepHandle(res, seq){
+  if (!res){
+    NOTE_PREP.state = 'error'; NOTE_PREP.msg = '서버 응답이 없습니다.'; notePrepPaint(); return;
+  }
+  if (!res.ok){
+    NOTE_PREP.state = 'error';
+    NOTE_PREP.msg = res.message || '수업준비 세트를 만들지 못했습니다.';
+    NOTE_PREP.files = res.files || [];
+    notePrepPaint();
+    toast(NOTE_PREP.msg, true);
+    return;
+  }
+  var pdfs = res.pdfs || [];
+  NOTE_PREP.missing = res.missing || [];
+  NOTE_PREP.files = pdfs.map(function(p){ return { role: p.role, label: p.label, id: p.id, name: p.name, size: p.size }; });
+  if (!pdfs.length){
+    NOTE_PREP.state = 'error';
+    NOTE_PREP.msg = '드라이브에서 세트로 묶을 파일을 찾지 못했습니다.' +
+      ((res.missing && res.missing.length) ? ' (' + res.missing.join(', ') + ')' : '');
+    notePrepPaint();
+    toast(NOTE_PREP.msg, true);
+    return;
+  }
+  var PL = (typeof window !== 'undefined' && window.PDFLib) ? window.PDFLib : null;
+  if (!PL || !PL.PDFDocument){
+    NOTE_PREP.state = 'error';
+    NOTE_PREP.msg = 'PDF 합치기 도구(pdf-lib)를 불러오지 못했습니다. 아래 Google Drive 링크에서 파일을 하나씩 열어 주세요.';
+    notePrepPaint();
+    return;
+  }
+  NOTE_PREP.state = 'merge';
+  notePrepPaint();
+  notePrepMerge(pdfs, PL, function(err, blobUrl, pages, fname){
+    if (NOTE_PREP.seq !== seq) return;
+    if (err || !blobUrl){
+      NOTE_PREP.state = 'error';
+      NOTE_PREP.msg = 'PDF 를 합치지 못했습니다. 아래 Google Drive 링크에서 파일을 하나씩 열어 주세요.';
+      notePrepPaint();
+      return;
+    }
+    NOTE_PREP.state = 'done';
+    NOTE_PREP.blobUrl = blobUrl;
+    NOTE_PREP.pages = pages;
+    NOTE_PREP.fname = fname;
+    notePrepPaint();
+    notePrepPrint();
+  });
+}
+/** base64 → Uint8Array */
+function notePrepBytes(b64){
+  var bin = atob(String(b64 || ''));
+  var n = bin.length, out = new Uint8Array(n), i;
+  for (i = 0; i < n; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+/** 서버가 내려준 PDF 들(블랭크 → 필수예제 → 다음 개념노트 순서)을 PDF 1개로 합칩니다 */
+function notePrepMerge(pdfs, PL, cb){
+  var done = false;
+  function fin(err, url, pages, fname){
+    if (done) return; done = true;
+    cb(err, url, pages, fname);
+  }
+  try {
+    PL.PDFDocument.create().then(function(outDoc){
+      var i = 0;
+      function step(){
+        if (i >= pdfs.length){
+          return outDoc.save().then(function(bytes){
+            var blob = new Blob([bytes], { type: 'application/pdf' });
+            var url = URL.createObjectURL(blob);
+            var fname = notePrepFname(NOTE_PREP.subject, NOTE_PREP.unitTitle);
+            fin(null, url, outDoc.getPageCount(), fname);
+          });
+        }
+        var p = pdfs[i++];
+        var bytes = notePrepBytes(p.b64);
+        return PL.PDFDocument.load(bytes, { ignoreEncryption: true }).then(function(src){
+          var cnt = src.getPageCount(), idxs = [], k;
+          for (k = 0; k < cnt; k++) idxs.push(k);
+          return outDoc.copyPages(src, idxs).then(function(copies){
+            for (k = 0; k < copies.length; k++) outDoc.addPage(copies[k]);
+            return step();
+          });
+        });
+      }
+      return step();
+    }).then(null, function(err){ fin(err || new Error('merge')); });
+  } catch(e){ fin(e); }
+}
+/** 합본 파일 이름 — 수업준비세트_확률과통계_0101.중복순열_20261219.pdf */
+function notePrepFname(subject, unitTitle){
+  var d = '';
+  try { d = String(todayYmd() || '').replace(/-/g, ''); } catch(e){ d = ''; }
+  var u = String(unitTitle || '').replace(/[\s\\/:*?"<>|]+/g, ' ').replace(/^\s+|\s+$/g, '').slice(0, 40);
+  return '수업준비세트_' + String(subject || '') + '_' + u + (d ? '_' + d : '') + '.pdf';
+}
+/** 결과 바에 적을 「묶은 파일」 라벨 목록(겹치지 않게 등장 순서대로) */
+function notePrepFoundLabels(){
+  var out = [], i, p, lb, files = NOTE_PREP.files || [];
+  for (i = 0; i < files.length; i++){
+    p = files[i]; lb = p.label || p.role || '';
+    if (lb && out.indexOf(lb) < 0) out.push(lb);
+  }
+  return out;
+}
+/** 누락 안내 — 예: `필수예제 파일이 드라이브에 없어 블랭크테스트 + 다음 단원 개념노트만 묶었습니다.` */
+function notePrepMissingText(){
+  var m = NOTE_PREP.missing || [];
+  if (!m.length) return '';
+  var found = notePrepFoundLabels();
+  if (!found.length) return m.join(', ') + ' 파일을 드라이브에서 찾지 못했습니다.';
+  return m.join(', ') + ' 파일이 드라이브에 없어 ' + found.join(' + ') + '만 묶었습니다.';
+}
+/** 파일 목록 → Google Drive 열기 링크 (pdf-lib 실패·용량 초과 때 하나씩 열 수 있게) */
+function notePrepLinksHtml(files){
+  var h = '<span class="npreplinks">', i, f, url;
+  for (i = 0; i < files.length; i++){
+    f = files[i]; url = f.url || ('https://drive.google.com/file/d/' + f.id + '/view');
+    h += '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc((f.label || '') + ' · ' + (f.name || '')) + '</a>';
+  }
+  return h + '</span>';
+}
+/** 모달 안 결과 바를 상태에 맞춰 칠합니다 */
+function notePrepPaint(){
+  var bar = $('#notePrep'), msg = $('#notePrepMsg'), acts = $('#notePrepActs'), det = $('#notePrepFiles');
+  if (!bar) return;
+  var p = NOTE_PREP;
+  if (!p.state){ bar.className = 'nprepbar hidden'; return; }
+  bar.className = 'nprepbar ' + (p.state === 'done' ? 'ok' : (p.state === 'error' ? 'bad' : p.state));
+  var html = '';
+  if (p.state === 'busy' || p.state === 'merge'){
+    html = '🖨️ 블랭크·필수예제·다음 개념노트 모으는 중...';
+  } else if (p.state === 'error'){
+    html = '⚠️ ' + esc(p.msg || '수업준비 세트를 만들지 못했습니다.');
+    if (p.files && p.files.length) html += notePrepLinksHtml(p.files);
+  } else if (p.state === 'done'){
+    var full = (String(p.nextUnitTitle || '') !== '') && !(p.missing || []).length;
+    html = '✅ ' + (full ? '3종 합본 PDF 준비 완료' : '수업준비 세트 PDF 준비 완료') + ' <b>(' + p.pages + '쪽)</b>';
+    var miss = notePrepMissingText();
+    if (miss) html += '<span class="nprepmiss">' + esc(miss) + '</span>';
+  }
+  if (msg) msg.innerHTML = html;
+  if (acts) acts.classList.toggle('hidden', p.state !== 'done' || !p.blobUrl);
+  if (det){
+    if (p.state === 'done' && p.files.length){
+      var names = [], i, f;
+      for (i = 0; i < p.files.length; i++){ f = p.files[i]; names.push(esc((f.label || '') + ': ' + (f.name || ''))); }
+      det.innerHTML = '📎 ' + names.join(' · ');
+      det.classList.remove('hidden');
+    } else { det.innerHTML = ''; det.classList.add('hidden'); }
+  }
+}
+/** 숨긴 iframe 으로 합본 PDF 인쇄를 시도합니다(팝업 차단·모바일이면 결과 바의 버튼을 씁니다) */
+function notePrepPrint(){
+  var p = NOTE_PREP;
+  if (!p.blobUrl) return;
+  try {
+    var fr = (document.getElementById ? document.getElementById('notePrepFrame') : null);
+    if (!fr){
+      fr = document.createElement('iframe');
+      fr.id = 'notePrepFrame';
+      fr.setAttribute('aria-hidden', 'true');
+      fr.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;border:0;';
+      document.body.appendChild(fr);
+    }
+    fr.src = p.blobUrl;
+    var go = function(){
+      try { if (fr.contentWindow){ fr.contentWindow.focus(); fr.contentWindow.print(); NOTE_PREP.printed = 1; } } catch(e){}
+    };
+    if (fr.addEventListener) fr.addEventListener('load', go);
+    if (typeof setTimeout === 'function'){ NOTE_PREP.printT = setTimeout(go, 900); }
+  } catch(e){ toast('인쇄 창을 열지 못했습니다. [⬇️ PDF 저장]으로 받아 열어 주세요.', true); }
+}
+/** ⬇️ PDF 저장 — 합본 PDF 를 파일로 내려받습니다 */
+function notePrepSave(){
+  var p = NOTE_PREP;
+  if (!p.blobUrl) return;
+  try {
+    var a = document.createElement('a');
+    a.href = p.blobUrl;
+    a.download = p.fname || '수업준비세트.pdf';
+    document.body.appendChild(a);
+    if (typeof a.click === 'function') a.click();
+    if (a.remove) a.remove(); else if (document.body.removeChild) document.body.removeChild(a);
+    toast('⬇️ ' + a.download + ' 저장을 시작했습니다.');
+  } catch(e){ toast('PDF 저장을 시작하지 못했습니다. [새 탭 열기]로 열어 저장해 주세요.', true); }
+}
+/** 새 탭 열기 — 합본 PDF 를 새 탭에서 엽니다 */
+function notePrepOpen(){
+  var p = NOTE_PREP;
+  if (!p.blobUrl) return;
+  try {
+    var w = (typeof window !== 'undefined' && typeof window.open === 'function') ? window.open(p.blobUrl, '_blank') : null;
+    if (!w) toast('새 탭이 막혔습니다. [⬇️ PDF 저장]으로 받아서 열어 주세요.', true);
+  } catch(e){ toast('새 탭을 열지 못했습니다. [⬇️ PDF 저장]을 눌러 주세요.', true); }
 }
 
 /* ───────────────────────── 📝 할일 · 자유 메모 (v58 · v59 보드) ─────────────────────────
