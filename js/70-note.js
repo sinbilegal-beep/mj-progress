@@ -1320,20 +1320,35 @@ function notePrepRemember(subj, code, title){
   noteQuickPaint();
 }
 /** 그 학생이 지금 진행 중인 과목(우선: noteRateSubject)에서 아직 완료하지 않은 첫 단원 — 없으면 다음 과목 순서로 — 모두 끝났으면 null */
+/** 그 학생이 지금 진행 중인 과목(우선: noteRateSubject)에서 아직 완료하지 않은 첫 단원.
+ *  · 그 과목을 다 끝냈으면 교육과정상 뒤(다음) 과목 중 아직 시작 안 한 첫 과목의 첫 단원 — 없으면 null(전 단원 완료). */
 function notePrepNextUnit(name){
   var subs = noteSubjects();
   if (!subs.length || !name) return null;
-  var pref = [];
-  try { var curSub = noteRateSubject(name); if (curSub) pref.push(curSub); } catch(e){}
-  if (NOTE.subject && pref.indexOf(NOTE.subject) < 0) pref.push(NOTE.subject);
-  subs.forEach(function(s){ if (pref.indexOf(s) < 0) pref.push(s); });
-  for (var k = 0; k < pref.length; k++){
-    var subj = pref[k], units = noteUnits(subj);
+  function firstOf(subj){
+    var units = noteUnits(subj);
     for (var i = 0; i < units.length; i++){
       if (noteStatusOf(name, subj, units[i].no) !== 'done'){
         return { subj: subj, code: String(units[i].no), title: notePrepUnitStr(subj, i) };
       }
     }
+    return null;
+  }
+  var cur = '';
+  try { cur = noteRateSubject(name) || ''; } catch(e){ cur = ''; }
+  if (!cur) cur = NOTE.subject || '';
+  if (subs.indexOf(cur) < 0) cur = '';
+  if (cur){
+    var a = firstOf(cur);
+    if (a) return a;
+    var ci = subs.indexOf(cur);
+    for (var k = ci + 1; k < subs.length; k++){
+      if (noteStats(name, subs[k]).done === 0){ var b = firstOf(subs[k]); if (b) return b; }
+    }
+    return null;
+  }
+  for (var j = 0; j < subs.length; j++){
+    if (noteStats(name, subs[j]).pct < 100){ var c = firstOf(subs[j]); if (c) return c; }
   }
   return null;
 }
