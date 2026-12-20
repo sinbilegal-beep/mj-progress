@@ -9,7 +9,7 @@
  * 받아 오는 동안 화면은 그대로 동작하고, 도착하면 지금 보고 있는 화면만 다시 그립니다.
  */
 var NLZKEY = 'mj_nlazy_v73';
-var NLZVER = 73;
+var NLZVER = 89;   // v89 — 교재목차 개편(중2-1·중3-1)을 기기에 캐시된 옛 목차 없이 한 번 새로 받습니다
 /** 부팅 응답에 개념노트 묶음이 들어 있는가 (옛 캐시·옛 테스트 모양 판별) */
 function nlazyHasPack(res){
   if (!res || typeof res !== 'object') return false;

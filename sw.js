@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v88)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v89)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -15,31 +15,32 @@
  * v85 — 🎯 예비생·상담 탭: 👥 명단 관리 모달 안에 👥 재원생 명단 · 🎯 예비생·상담 두 탭(등록/수정 폼 · 상태 필터 칩 · 카드 목록 · 상태 빠른 변경 · ✅ 재원생 등록 전환) · 새 시트 `예비생` · apiProspectList/Save/Delete/Convert(Code.gs) · ❄️ 방학특강 모드 스위치 클릭 버그 수정(#spModeBar 직접 연결 · ON/OFF 글자도 토글) · 앱 표기 v85 · 에셋 ?v=85 · SW 캐시 mj-shell-v17.
  * v86 — 🎯 예비생·상담(상태 상담예정) → 📝 할일 자동 연동: 서버 syncProspectTodo_ · 학원메모 할일 id `pr_{예비생 id}` · apiProspectSave/Delete/Convert 응답의 todos 를 화면 배지·할일 뷰에 즉시 반영 · 예비생 폼 학교 셀렉트(등록 학교 + ✏️ 직접 입력...) · 앱 표기 v86 · 에셋 ?v=86 · SW 캐시 mj-shell-v18.
  * v87 — 🎯 예비생·상담 저장(추가·수정)·상태 변경·삭제에 낙관적 UI: 서버 응답을 기다리지 않고 화면(카드·배지·할일)부터 즉시 반영 · 임시 id(tmp_…) → 서버 id 매핑 · 큐(PR.q)로 연타 순서 보장 · 실패 때만 롤백 + 에러 토스트 · 서버는 학원메모 중복 읽기 제거(Code.gs v87) · 앱 표기 v87 · 에셋 ?v=87 · SW 캐시 mj-shell-v19.
+ * v89 — 중학교 학기 분리(중2-1 · 중3-1): 교재목차·교재진도 과목명 학기 구분(중1 → 중2-1 → 중3-1 → …) · 수업준비 세트 새 폴더(중2-1 18단원 필수예제1·2·3 · 중3-1 · 미적분1 필수예제 · 대수(심화) 통합 세트) · `_수정.pdf` 우선 · 기기에 캐시된 옛 목차(NLZVER 89) 새로 받기 · 앱 표기 v89 · 에셋 ?v=89 · SW 캐시 mj-shell-v21.
  * v88 — 실전 4종: ① 예비생 상담일을 구글 캘린더(`엠앤제이학원일정`)에 자동 등록(상담시간 선택 입력 · 상담완료·등록·보류·삭제 시 일정 정리 · Code.gs v88) ② 🎯 오늘 날짜 예비생 상담 배지를 오늘의 수업 입력 상단에(누르면 예비생·상담 탭) ③ 🔍 진도 조회 · 📁 자료함 · 🔗 학부모 링크 복사 원클릭 이동(수업 입력 줄·시간표 전체 목록·진도 조회 헤더·자료함 헤더) ④ 수업준비 세트에 ⏱️ 최근 뽑은 단원 · ➡️ 다음 단원 빠른 선택 칩 · 앱 표기 v88 · 에셋 ?v=88 · SW 캐시 mj-shell-v20.
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v20';
+const CACHE_NAME = 'mj-shell-v21';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=88',
-  './js/00-api.js?v=88',
-  './js/10-core.js?v=88',
-  './js/20-cache.js?v=88',
-  './js/30-queue.js?v=88',
-  './js/40-exams.js?v=88',
-  './js/45-common.js?v=88',
-  './js/50-input.js?v=88',
-  './js/55-roster.js?v=88',
-  './js/60-lookup.js?v=88',
-  './js/65-files.js?v=88',
-  './js/70-note.js?v=88',
-  './js/80-todo.js?v=88',
-  './js/90-events.js?v=88',
-  './js/99-boot.js?v=88',
+  './css/app.css?v=89',
+  './js/00-api.js?v=89',
+  './js/10-core.js?v=89',
+  './js/20-cache.js?v=89',
+  './js/30-queue.js?v=89',
+  './js/40-exams.js?v=89',
+  './js/45-common.js?v=89',
+  './js/50-input.js?v=89',
+  './js/55-roster.js?v=89',
+  './js/60-lookup.js?v=89',
+  './js/65-files.js?v=89',
+  './js/70-note.js?v=89',
+  './js/80-todo.js?v=89',
+  './js/90-events.js?v=89',
+  './js/99-boot.js?v=89',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',
