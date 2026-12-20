@@ -1,5 +1,6 @@
 /* 65-files.js
- * 📁 학생 자료함 (v77) — 정현 클래스 학생만 · Google Drive 저장 · 학부모 공개 토글
+ * 📁 학생 자료함 (v77) — 정현 · 민지애 클래스 학생 · Google Drive 저장 · 학부모 공개 토글
+ * v84 — 대상 반을 민지애 선생님 반까지 넓힘: FILE_TEACHERS = ['정현', '민지애'] (서버 Code.gs FILE_VAULT.TEACHERS 와 같게).
  * v79 — 공개 전환 낙관적 UI(누르는 즉시 화면 전환 · 실패 때만 되돌림 · 연타는 마지막 의도로 정리) +
  *        큰 이미지는 올릴 때 브라우저 canvas 로 줄여(긴 변 1600px · JPEG 0.82) 올립니다.
  * v80 — 파일 이름 변경: 줄마다 `✏️ 이름` 버튼 → 그 줄이 인라인 입력창(저장 · 취소 · Enter · Esc)으로 바뀝니다.
@@ -11,9 +12,9 @@
  *    (apiBootstrap 에는 들어 있지 않아 첫 화면·수업 입력 속도는 그대로입니다)
  *  · 파일은 base64 로 보내고 서버가 Google Drive `[엠앤제이] 학생 자료함/{학생명}` 폴더에 저장합니다(1개 25MB 이하).
  *  · `👨‍👩‍👧 학부모 공개` 로 켠 파일만 학부모 ?p= 링크에 나오고, `🔒 교사만` 은 앱에서만 보입니다.
- *  · 대상 반은 FILE_TEACHERS 하나로 관리합니다 — 서버 Code.gs FILE_VAULT.TEACHERS 와 같은 목록(지금은 정현 클래스만).
+ *  · 대상 반은 FILE_TEACHERS 하나로 관리합니다 — 서버 Code.gs FILE_VAULT.TEACHERS 와 같은 목록(v84 — 정현 · 민지애 클래스).
  */
-var FILE_TEACHERS = ['정현'];                 // ← 자료함을 쓰는 선생님 반 (서버 FILE_VAULT.TEACHERS 와 같게)
+var FILE_TEACHERS = ['정현', '민지애'];        // ← 자료함을 쓰는 선생님 반 (v84 — 서버 FILE_VAULT.TEACHERS 와 같게)
 var FILE_MAX = 25 * 1024 * 1024;              // 1개 파일 최대 25MB
 var FILE_IMG_MAX = 1600;                       // v79 — 이미지 자동 경량화: 긴 변 최대 px
 var FILE_IMG_Q = 0.82;                         // v79 — JPEG 품질
@@ -106,7 +107,7 @@ function fileVaultInnerHtml(name){
     '<div class="fvlist" id="fvList">' + fileVaultListHtml(st) + '</div>';
 }
 
-/** 섹션 전체 — 정현 클래스(대상 반)의 학생을 보고 있을 때만 나옵니다. */
+/** 섹션 전체 — 대상 반(FILE_TEACHERS: 정현 · 민지애)의 학생을 보고 있을 때만 나옵니다. */
 function fileVaultHtml(name){
   if (!fileVaultOn(S.t) || name !== S.current) return '';
   var st = S.files[fileKeyOf(name)];

@@ -493,7 +493,7 @@ function renderStudent(name, silent){
       '<span class="lksline">' + lkLineHtml(name) + '</span>' +
       lkNoteHtml(name) +
     '</div>' +
-    fileVaultHtml(name);   // v77 — 📁 학생 자료함 (정현 클래스 학생만 · 학생을 고를 때 지연 로딩)
+    fileVaultHtml(name);   // v77 — 📁 학생 자료함 (대상 반: 정현 · 민지애 · 학생을 고를 때 지연 로딩)
 
   if (!total && !list.length){
     html += '<div class="ph">아직 누적기록이 없습니다.<br>「오늘의 수업 입력」 탭에서 저장하면 여기에 쌓입니다.</div>';
