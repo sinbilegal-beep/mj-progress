@@ -1013,6 +1013,237 @@ function prospectTodoIn(res, id){
   return null;
 }
 
+
+/* ── v87 — 낙관적 UI(Optimistic UI): 예비생 저장·상태 변경·삭제를 누르는 즉시 화면에 반영 ──
+ *  · 화면 상태(S.prospects[t] · S.todoByT[t].todos · S.todos)는 "마지막 서버 확정본(PR.base) + 아직 서버가 답하지 않은
+ *    작업들(PR.q)" 을 다시 계산해서 만듭니다.
+ *  · 새 예비생은 임시 id('tmp_...')로 먼저 넣고, 서버가 진짜 id를 돌려주면 기다리던 작업·화면의 id를 바꿔 끼웁니다.
+ *  · 서버 호출은 PR.q 에 차례대로 하나씩 보내, 빠르게 여러 건을 저장해도 순서가 어긋나지 않습니다.
+ *  · 실패한 작업만 확정본에서 빼고 다시 계산하므로(롤백), 그 사이 성공한 다른 작업은 그대로 남습니다. */
+PR.q = [];          // [{ seq, t, kind:'save'|'quick'|'delete', id, item, isNew }] — 서버 답을 기다리는 작업(보내는 중 포함)
+PR.qBusy = false;   // 지금 서버 왕복 중인 작업이 있는지
+PR.seq = 0;         // 작업 번호
+PR.base = {};       // 선생님 → { prospects:[…], todos:[…] } 마지막 서버 확정본
+
+function prClone(x){ return (x == null) ? x : JSON.parse(JSON.stringify(x)); }
+function prCloneList(a){ return (a || []).map(prClone); }
+function prNowText(){
+  try { if (typeof todayYmd === 'function' && typeof hm === 'function') return todayYmd() + ' ' + hm(new Date()); } catch(e){}
+  return '';
+}
+/** 확정본(PR.base[t])을 준비합니다 — 처음 쓸 때는 지금 화면의 목록(서버에서 받아 둔 그대로)을 확정본으로 삼습니다 */
+function prEnsureBase(t){
+  var b = PR.base[t];
+  if (!b) b = PR.base[t] = { prospects: null, todos: null };
+  if (!Array.isArray(b.prospects)) b.prospects = prCloneList(prospectListOf(t));
+  if (!Array.isArray(b.todos)){
+    var pack = S.todoByT ? S.todoByT[t] : null;
+    var cur = pack ? (pack.todos || []) : ((t === S.t) ? (S.todos || []) : []);
+    b.todos = prCloneList(cur);
+  }
+  return b;
+}
+/** 서버가 돌려준 목록으로 확정본을 맞춥니다 */
+function prSetBase(t, prospects, todos){
+  var b = prEnsureBase(t);
+  if (Array.isArray(prospects)) b.prospects = prCloneList(prospects);
+  if (Array.isArray(todos)) b.todos = prCloneList(todos);
+  return b;
+}
+function prPendingOps(t){ return (PR.q || []).filter(function(op){ return op.t === t; }); }
+/** 서버 prospectTodoTitle_ 와 같은 규칙 — '[예비생 상담] 이름 (학교 학년)' */
+function prTodoTitleOf(it){
+  var name = String((it && it.name) || '').trim();
+  if (!name) return '';
+  var meta = [];
+  if (String((it && it.school) || '').trim()) meta.push(String(it.school).trim());
+  if (String((it && it.grade) || '').trim()) meta.push(String(it.grade).trim());
+  var s = '[예비생 상담] ' + name + (meta.length ? ' (' + meta.join(' ') + ')' : '');
+  if (s.length > 200) s = s.slice(0, 200).replace(/\s+$/, '');
+  return s;
+}
+/** 서버 prospectTodoMemo_ 와 같은 규칙 — 희망 · 연락처 · 메모 */
+function prTodoMemoOf(it){
+  var parts = [];
+  var wish = String((it && it.wish) || '').trim();
+  var phone = String((it && it.phone) || '').trim();
+  var memo = String((it && it.memo) || '').replace(/\r\n?/g, '\n').trim();
+  if (wish) parts.push('🕒 희망: ' + wish);
+  if (phone) parts.push('📞 연락처: ' + phone);
+  if (memo) parts.push('📝 메모: ' + memo);
+  var s = parts.join('\n');
+  if (s.length > 1000) s = s.slice(0, 1000).replace(/\s+$/, '');
+  return s;
+}
+/** 확정 목록 위에 아직 서버가 답하지 않은 작업들을 차례대로 얹은 예비생 목록 */
+function prReplayProspects(base, ops, t){
+  var list = prCloneList(base);
+  (ops || []).forEach(function(op){
+    if (!op || op.t !== t) return;
+    if (op.kind === 'delete'){
+      list = list.filter(function(x){ return x.id !== op.id; });
+      return;
+    }
+    var it = op.item;
+    if (!it) return;
+    var id = op.id || it.id;
+    var hit = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id){ hit = list[i]; break; }
+    if (hit){
+      for (var k in it) if (k !== 'id' && Object.prototype.hasOwnProperty.call(it, k)) hit[k] = it[k];
+      hit.id = id;
+    } else if (op.isNew){
+      var copy = prClone(it);
+      copy.id = id;
+      list.push(copy);
+    }
+  });
+  return list;
+}
+/** 확정 할일 목록 위에 대기 중인 예비생 작업들의 할일 효과를 얹은 목록 (서버 syncProspectTodo_ 와 같은 규칙) */
+function prReplayTodos(base, ops, t){
+  var list = prCloneList(base);
+  (ops || []).forEach(function(op){
+    if (!op || op.t !== t) return;
+    var tid = 'pr_' + op.id;
+    if (op.kind === 'delete'){
+      list = list.filter(function(x){ return x.id !== tid; });
+      return;
+    }
+    var it = op.item || {};
+    var st = prospectStatusOk(it.status) || '상담예정';
+    var hit = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === tid){ hit = list[i]; break; }
+    var stamp = it.updatedAt || prNowText();
+    if (st === '상담예정'){
+      var title = prTodoTitleOf(it);
+      if (!title) return;
+      var memo = prTodoMemoOf(it);
+      var due = /^\d{4}-\d{2}-\d{2}$/.test(String(it.consultDate || '')) ? String(it.consultDate) : '';
+      if (hit){
+        hit.title = title; hit.memo = memo; hit.due = due;
+        if (todoStatusOf(hit) === 'done'){ hit.status = 'todo'; hit.done = 0; hit.doneAt = ''; }
+        hit.updated = stamp;
+      } else {
+        list.push({ id: tid, scope: t, title: title, memo: memo, due: due, star: 0,
+          status: 'todo', done: 0, doneAt: '', created: stamp, updated: stamp });
+      }
+    } else if (hit && todoStatusOf(hit) !== 'done'){
+      hit.status = 'done'; hit.done = 1; hit.doneAt = stamp; hit.updated = stamp;
+    }
+  });
+  return list;
+}
+/** 확정본 + 대기 작업으로 화면 상태(S.prospects[t] · 할일)를 다시 계산해 그립니다 */
+function prApplyState(t){
+  if (!t) return;
+  var b = PR.base[t];
+  if (!b) return;
+  var ops = prPendingOps(t);
+  var plist = prReplayProspects(b.prospects || [], ops, t);
+  var tlist = prReplayTodos(b.todos || [], ops, t);
+  S.prospects = S.prospects || {};
+  S.prospects[t] = plist;
+  S.todoByT = S.todoByT || {};
+  var pack = S.todoByT[t];
+  if (!pack){
+    var notes = (t === S.t && S.freeNotes) ? S.freeNotes : { '공통': '' };
+    pack = S.todoByT[t] = { todos: tlist, notes: notes };
+  } else {
+    pack.todos = tlist;
+  }
+  if (t === S.t){
+    S.todos = tlist;
+    paintProspectBadge();
+    paintTodoBadge();
+    renderProspectPane();
+    if (typeof CURTAB !== 'undefined' && CURTAB === 'todo') renderTodo();
+  }
+}
+/** 임시 id → 서버가 준 진짜 id (대기 중인 작업 · 수정 중인 항목 · 확정본·화면에 남은 id) */
+function prRemapId(t, oldId, newId){
+  if (!oldId || !newId || oldId === newId) return;
+  (PR.q || []).forEach(function(op){
+    if (op.t !== t) return;
+    if (op.id === oldId) op.id = newId;
+    if (op.item && op.item.id === oldId) op.item.id = newId;
+  });
+  if (PR.editId === oldId) PR.editId = newId;
+  var b = PR.base[t];
+  if (b && Array.isArray(b.prospects)) b.prospects.forEach(function(x){ if (x.id === oldId) x.id = newId; });
+  var pack = S.todoByT ? S.todoByT[t] : null;
+  if (pack && Array.isArray(pack.todos)) pack.todos.forEach(function(x){ if (x.id === 'pr_' + oldId) x.id = 'pr_' + newId; });
+  if (t === S.t && Array.isArray(S.todos)) S.todos.forEach(function(x){ if (x.id === 'pr_' + oldId) x.id = 'pr_' + newId; });
+}
+/** 작업 하나를 큐에 넣습니다 (화면은 호출부가 prApplyState 로 먼저 바꾸고, 서버로는 prPump 가 보냅니다) */
+function prQueuePush(op){
+  PR.seq = (PR.seq || 0) + 1;
+  op.seq = PR.seq;
+  PR.q = PR.q || [];
+  PR.q.push(op);
+}
+/** 큐 머리 하나를 서버로 보냅니다 — 응답이 오면 확정본을 갱신하고 남은 대기 작업을 다시 얹습니다 */
+function prPump(){
+  if (PR.qBusy) return;
+  if (!PR.q || !PR.q.length) return;
+  var op = PR.q[0];
+  PR.qBusy = true;
+  var fn = (op.kind === 'delete') ? 'apiProspectDelete' : 'apiProspectSave';
+  var args;
+  if (op.kind === 'delete'){
+    args = [op.t, op.id];
+  } else {
+    var payload = prClone(op.item);
+    if (op.isNew) payload.id = '';   // 새 추가는 서버가 id 를 만들도록 빈 id 로 보냅니다(임시 id 는 화면·큐에서만)
+    args = [op.t, payload];
+  }
+  call(fn, args, function(res){
+    PR.qBusy = false;
+    prQDone(op, res, null);
+    prPump();
+  }, function(err){
+    PR.qBusy = false;
+    prQDone(op, null, err || new Error('저장하지 못했습니다.'));
+    prPump();
+  });
+}
+/** 작업 응답 처리 — 성공: 확정본 + 임시 id 매핑 + 조용히 다시 그림 / 실패: 그 작업만 빼고 롤백 + 에러 토스트 */
+function prQDone(op, res, err){
+  var i = PR.q ? PR.q.indexOf(op) : -1;
+  if (i >= 0) PR.q.splice(i, 1);
+  var t = op.t;
+  var ok = !err && res && res.ok;
+  if (ok){
+    PR.doneSeq = (PR.doneSeq || 0) + 1;   // v87 — 목록 조회 응답이 그사이 완료된 저장을 덮어쓰지 않게 하는 세대
+    var b = PR.base[t] || (PR.base[t] = { prospects: null, todos: null });
+    if (Array.isArray(res.prospects)) b.prospects = prCloneList(res.prospects);
+    if (Array.isArray(res.todos)) b.todos = prCloneList(res.todos);
+    if (op.isNew && res.item && res.item.id && res.item.id !== op.id) prRemapId(t, op.id, res.item.id);
+    prApplyState(t);
+    return;
+  }
+  // 실패 — 새로 추가하던 임시 id 라면 그 임시 id 에 기대어 줄 서 있던 뒤 작업(수정·삭제)도 함께 취소
+  if (op.isNew && PR.q){
+    for (var k = PR.q.length - 1; k >= 0; k--){
+      if (PR.q[k].t === t && PR.q[k].id === op.id) PR.q.splice(k, 1);
+    }
+  }
+  if (op.switchedFilter && PR.filter === '전체' && op.prevFilter) PR.filter = op.prevFilter;
+  prApplyState(t);
+  var msg = (res && res.message) || (err && err.message) || '알 수 없는 오류';
+  toast((op.kind === 'delete' ? '예비생·상담 삭제 실패: ' : '예비생·상담 저장 실패: ') + msg, true);
+}
+/** v87 — 다른 경로(할일 저장·부팅 등)가 할일 목록을 새로 받았을 때: 확정본을 맞추고 대기 중인 예비생 작업 효과를 다시 얹습니다 */
+function prAfterExternalTodos(t){
+  if (!t) return;
+  var b = PR.base[t];
+  if (!b || !Array.isArray(b.todos)) return;
+  var pack = S.todoByT ? S.todoByT[t] : null;
+  var cur = pack ? (pack.todos || []) : ((t === S.t) ? (S.todos || []) : []);
+  b.todos = prCloneList(cur);
+  if (prPendingOps(t).length) prApplyState(t);
+}
+
 /** 폼의 학년·상태 선택지 (PROSPECT_GRADES · PROSPECT_STATUSES 와 같은 목록) */
 function paintProspectFormOptions(){
   var gr = $('#prGrade');
@@ -1060,7 +1291,11 @@ function prospectEdit(id){
   renderProspectPane();
 }
 
-/** 폼 저장 — 추가(PR.editId 없음) 또는 수정 */
+/** 폼 저장 — 추가(PR.editId 없음) 또는 수정 — v87 낙관적 UI: 입력값 검사를 통과하면 서버 응답을 기다리지 않고
+ *  화면(카드 목록·탭 배지·할일 배지·할일 뷰)부터 바로 바꾸고, 서버에는 큐로 차례대로 보냅니다.
+ *  · 서버가 돌려준 확정 목록(res.prospects)과 확정 할일(res.todos)로는 조용히 동기화합니다.
+ *  · 실패했을 때만 확정본으로 롤백하고 에러 토스트를 띄웁니다.
+ *  · 저장 버튼은 서버 왕복 동안 잠그지 않아 바로 다음 예비생을 이어서 넣을 수 있습니다. */
 function prospectFormSubmit(){
   var name = prFormVal('#prName').trim();
   if (!name){
@@ -1069,6 +1304,9 @@ function prospectFormSubmit(){
     return;
   }
   var wasEdit = !!PR.editId;
+  var t = S.t;
+  var isNew = !wasEdit;
+  var now = prNowText();
   var item = {
     id: PR.editId || '',
     name: name,
@@ -1080,85 +1318,71 @@ function prospectFormSubmit(){
     memo: prFormVal('#prMemo'),
     status: prFormVal('#prStatus') || '상담예정'
   };
-  var btn = $('#prSave');
-  if (btn && btn.disabled) return;
-  if (btn) btn.disabled = true;
-  call('apiProspectSave', [S.t, item], function(res){
-    if (btn) btn.disabled = false;
-    if (!res || !res.ok){
-      toast('예비생·상담 저장 실패: ' + ((res && res.message) || '알 수 없는 오류'), true);
-      return;
-    }
-    var t = res.teacher || S.t;
-    (S.prospects || (S.prospects = {}))[t] = res.prospects || [];
-    PR.loaded[t] = true;
-    if (!wasEdit && PR.filter !== '전체' && item.status !== PR.filter) PR.filter = '전체';
-    paintProspectBadge();
-    todoApplyFromProspect(res);   // v86 — 응답에 함께 온 할일 목록(학원메모) 즉시 반영 · 상단 배지·할일 뷰 갱신
-    prospectFormReset();
-    renderProspectPane();
-    var savedMsg = wasEdit ? (name + ' 님의 예비생·상담 기록을 수정했습니다.') : (name + ' 님을 예비생·상담에 추가했습니다.');
-    if (item.status === '상담예정') savedMsg += wasEdit ? ' 📝 할일 목록도 맞췄습니다.' : ' 📝 할일 목록에도 넣었습니다.';
-    toast(savedMsg);
-  }, function(err){
-    if (btn) btn.disabled = false;
-    toast('예비생·상담 저장 실패: ' + (err && err.message ? err.message : err), true);
-  });
+  prEnsureBase(t);
+  if (isNew){
+    item.id = 'tmp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    item.createdAt = now;
+    item.updatedAt = now;
+  } else {
+    var cur = null;
+    prospectListOf(t).forEach(function(x){ if (x.id === item.id) cur = x; });
+    if (cur && !item.createdAt) item.createdAt = cur.createdAt || now;
+    item.updatedAt = now;
+  }
+  var prevFilter = PR.filter;
+  var switched = false;
+  if (isNew && PR.filter !== '전체' && item.status !== PR.filter){ PR.filter = '전체'; switched = true; }
+  var op = { t: t, kind: 'save', id: item.id, item: item, isNew: isNew, prevFilter: prevFilter, switchedFilter: switched };
+  prQueuePush(op);
+  // ── 낙관적 반영: 화면부터 즉시 ──
+  prApplyState(t);
+  prospectFormReset();
+  renderProspectPane();
+  var savedMsg = wasEdit ? (name + ' 님의 예비생·상담 기록을 수정했습니다.') : (name + ' 님을 예비생·상담에 추가했습니다.');
+  if (item.status === '상담예정') savedMsg += wasEdit ? ' 📝 할일 목록도 맞췄습니다.' : ' 📝 할일 목록에도 넣었습니다.';
+  toast(savedMsg);
+  prPump();
 }
+/** v87 — plan.md 의 이름(prospectSave)으로도 부를 수 있게 하는 별칭 */
+function prospectSave(){ prospectFormSubmit(); }
 
-/** 카드 안 상태 칩 — 누르는 즉시 화면에 반영(낙관적), 실패하면 되돌림 */
+/** 카드 안 상태 칩 — 누르는 즉시 화면·할일에 반영(낙관적), 실패하면 되돌림 (v87 — 큐로 순서 보장) */
 function prospectQuickStatus(id, st){
   st = prospectStatusOk(st);
   if (!st) return;
+  var t = S.t;
   var it = null;
-  prospectListOf().forEach(function(x){ if (x.id === id) it = x; });
+  prospectListOf(t).forEach(function(x){ if (x.id === id) it = x; });
   if (!it) return;
   var bef = prospectStatusOk(it.status) || '상담예정';
   if (bef === st) return;
-  it.status = st;
-  renderProspectPane();
-  call('apiProspectSave', [S.t, { id: id, status: st }], function(res){
-    if (!res || !res.ok){
-      it.status = bef;
-      renderProspectPane();
-      toast('상태 저장 실패: ' + ((res && res.message) || '알 수 없는 오류'), true);
-      return;
-    }
-    var t = res.teacher || S.t;
-    (S.prospects || (S.prospects = {}))[t] = res.prospects || [];
-    paintProspectBadge();
-    todoApplyFromProspect(res);   // v86 — 상태에 따라 생기거나 완료된 할일 즉시 반영
-    renderProspectPane();
-    var stMsg = it.name + ' 님 상태를 ' + st + prRoWord(st) + ' 바꿨습니다.';
-    var stTodo = prospectTodoIn(res, id);
-    if (st === '상담예정' && stTodo) stMsg += ' 📝 할일 목록에도 반영했습니다.';
-    else if (st !== '상담예정' && stTodo && todoStatusOf(stTodo) === 'done') stMsg += ' 📝 할일은 완료 처리했습니다.';
-    toast(stMsg);
-  }, function(err){
-    it.status = bef;
-    renderProspectPane();
-    toast('상태 저장 실패: ' + (err && err.message ? err.message : err), true);
-  });
+  var nm = it.name;
+  var item = prClone(it);
+  item.status = st;
+  item.updatedAt = prNowText();
+  prEnsureBase(t);
+  prQueuePush({ t: t, kind: 'quick', id: id, item: item });
+  prApplyState(t);
+  var stMsg = nm + ' 님 상태를 ' + st + prRoWord(st) + ' 바꿨습니다.';
+  var curTodo = null;
+  (S.todoByT && S.todoByT[t] ? (S.todoByT[t].todos || []) : []).forEach(function(x){ if (x.id === 'pr_' + id) curTodo = x; });
+  if (st === '상담예정' && curTodo) stMsg += ' 📝 할일 목록에도 반영했습니다.';
+  else if (st !== '상담예정' && curTodo && todoStatusOf(curTodo) === 'done') stMsg += ' 📝 할일은 완료 처리했습니다.';
+  toast(stMsg);
+  prPump();
 }
 
-/** 🗑 삭제 — 두 번째 누름(정말 삭제)에서 서버 삭제 */
+/** 🗑 삭제 — 두 번째 누름(정말 삭제)에서 즉시 화면에서 지우고(낙관적) 서버 삭제는 백그라운드로 보냅니다.
+ *  · 실패하면 확정본으로 롤백하고 에러 토스트를 띄웁니다. */
 function prospectDelete(id){
-  var hadTodoBefore = (S.todos || []).some(function(x){ return x.id === 'pr_' + id; });   // v86 — 함께 지워질 할일이 있었는지 미리 기억
-  call('apiProspectDelete', [S.t, id], function(res){
-    if (!res || !res.ok){
-      toast('예비생·상담 삭제 실패: ' + ((res && res.message) || '알 수 없는 오류'), true);
-      return;
-    }
-    var t = res.teacher || S.t;
-    (S.prospects || (S.prospects = {}))[t] = res.prospects || [];
-    if (PR.editId === id) prospectFormReset();
-    paintProspectBadge();
-    todoApplyFromProspect(res);   // v86 — 함께 지워진 할일 즉시 반영
-    renderProspectPane();
-    toast('예비생·상담 기록을 삭제했습니다.' + (hadTodoBefore ? ' 📝 연결된 할일도 함께 지웠습니다.' : ''));
-  }, function(err){
-    toast('예비생·상담 삭제 실패: ' + (err && err.message ? err.message : err), true);
-  });
+  var t = S.t;
+  var hadTodoBefore = (S.todos || []).some(function(x){ return x.id === 'pr_' + id; });
+  prEnsureBase(t);
+  prQueuePush({ t: t, kind: 'delete', id: id, item: null });
+  if (PR.editId === id) prospectFormReset();
+  prApplyState(t);
+  toast('예비생·상담 기록을 삭제했습니다.' + (hadTodoBefore ? ' 📝 연결된 할일도 함께 지웠습니다.' : ''));
+  prPump();
 }
 
 /** ✅ 재원생 등록 전환 응답으로 명단·시간표·조회 화면 상태를 한 번에 맞춥니다 (pumpRoster 성공 처리와 같은 갱신) */
@@ -1200,9 +1424,14 @@ function prospectConvert(id){
       return;
     }
     var t = res.teacher || S.t;
-    if (res.prospects) (S.prospects || (S.prospects = {}))[t] = res.prospects;
+    if (res.prospects){
+      // v87 — 확정본으로 반영하고, 대기 중인 예비생 작업이 있으면 그 효과를 다시 얹습니다
+      prSetBase(t, res.prospects, Array.isArray(res.todos) ? res.todos : null);
+      prApplyState(t);
+    } else {
+      todoApplyFromProspect(res);   // v86 — 재원생 등록으로 완료된 할일 즉시 반영
+    }
     paintProspectBadge();
-    todoApplyFromProspect(res);   // v86 — 재원생 등록으로 완료된 할일 즉시 반영
     if (res.duplicate){
       renderProspectPane();
       toast(res.message || ('이미 ' + t + ' 선생님 반에 ' + it.name + ' 학생이 있습니다. 중복으로 추가하지 않았습니다.'), true);
@@ -1235,6 +1464,7 @@ function loadProspects(force){
   if (!force && PR.loaded[t]) return;
   PR.busy[t] = true;
   PR.err[t] = '';
+  var doneSnap = PR.doneSeq || 0;   // v87 — 조회 중에 저장·삭제가 끝나면 그 응답이 더 새롭습니다(목록 응답으로 덮어쓰지 않음)
   if (PR.tab === 'pros') renderProspectPane();
   call('apiProspectList', [t], function(res){
     PR.busy[t] = false;
@@ -1243,10 +1473,21 @@ function loadProspects(force){
       if (S.t === t){ paintProspectBadge(); if (PR.tab === 'pros') renderProspectPane(); }
       return;
     }
-    (S.prospects || (S.prospects = {}))[t] = res.prospects || [];
+    // v87 — 확정본을 새로 받아 두고, 아직 답을 못 받은 작업이 있으면 그 효과를 다시 얹습니다
     PR.loaded[t] = true;
     PR.err[t] = '';
-    if (S.t === t){ paintProspectBadge(); if (PR.tab === 'pros') renderProspectPane(); }
+    if ((PR.doneSeq || 0) === doneSnap){
+      prSetBase(t, res.prospects || [], null);
+      if (prPendingOps(t).length) prApplyState(t);
+      else {
+        (S.prospects || (S.prospects = {}))[t] = res.prospects || [];
+        if (S.t === t){ paintProspectBadge(); if (PR.tab === 'pros') renderProspectPane(); }
+      }
+    } else {
+      // 그사이 저장·삭제가 서버에서 끝났음 — 지금 화면(확정본 + 대기 작업)을 그대로 두고 다시 그립니다
+      if (prPendingOps(t).length) prApplyState(t);
+      else if (S.t === t){ paintProspectBadge(); if (PR.tab === 'pros') renderProspectPane(); }
+    }
   }, function(err){
     PR.busy[t] = false;
     PR.err[t] = (err && err.message) ? err.message : String(err || '목록을 불러오지 못했습니다.');

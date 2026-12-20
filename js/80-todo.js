@@ -55,8 +55,9 @@ function todoSetFrom(res){
   var t = res.teacher || S.t;
   var pack = { todos: (res.todos || []).slice(), notes: res.freeNotes || {} };
   if (t) S.todoByT[t] = pack;
+  if (t && typeof prAfterExternalTodos === 'function') prAfterExternalTodos(t);   // v87 — 예비생 큐 확정본 동기화
   if (!t || t === S.t){
-    S.todos = pack.todos;
+    S.todos = (t && S.todoByT[t]) ? S.todoByT[t].todos : pack.todos;
     S.freeNotes = pack.notes;
   }
   paintTodoBadge();
@@ -71,6 +72,7 @@ function todoApplyFromProspect(res){
   var prev = S.todoByT[t];
   var notes = (prev && prev.notes) ? prev.notes : ((t === S.t && S.freeNotes) ? S.freeNotes : { '공통': '' });
   S.todoByT[t] = { todos: res.todos.slice(), notes: notes };
+  if (typeof prAfterExternalTodos === 'function') prAfterExternalTodos(t);   // v87 — 예비생 큐 확정본 동기화
   if (t !== S.t) return;
   S.todos = S.todoByT[t].todos;
   paintTodoBadge();
@@ -93,10 +95,12 @@ function todoSwitch(t){
       if (tt !== S.t) return;
       S.todos = S.todoByT[tt].todos.slice();
       S.freeNotes = S.todoByT[tt].notes;
+      if (typeof prAfterExternalTodos === 'function') prAfterExternalTodos(tt);   // v87 — 예비생 큐 확정본 동기화
       paintTodoBadge();
       if (CURTAB === 'todo'){ paintTodoScope(); paintTodoList(); fnPaint(fnTyping()); }
     });
   }
+  if (typeof prAfterExternalTodos === 'function') prAfterExternalTodos(t);   // v87 — 예비생 큐 확정본 동기화
   paintTodoBadge();
   if (CURTAB === 'todo'){ paintTodoScope(); paintTodoList(); fnPaint(false); }
 }
@@ -393,6 +397,7 @@ function todoApplyServer(res){
   if (!res || !res.ok) return;
   var t = res.teacher || S.t;
   S.todoByT[t] = { todos: (res.todos || []).slice(), notes: res.freeNotes || {} };
+  if (typeof prAfterExternalTodos === 'function') prAfterExternalTodos(t);   // v87 — 예비생 큐 확정본 동기화
   if (t !== S.t) return;
   S.todos = S.todoByT[t].todos;
   S.freeNotes = S.todoByT[t].notes;
