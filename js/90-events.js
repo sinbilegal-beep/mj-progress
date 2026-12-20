@@ -676,6 +676,21 @@ function wire(){
   $('#rosterList').addEventListener('click', onRosterClick);
   $('#btnAddStu').addEventListener('click', addNewStudent);
   $('#newName').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); addNewStudent(); } });
+  // v85 — 명단 관리 두 탭 (👥 재원생 명단 · 🎯 예비생·상담) · 예비생 폼/필터/카드
+  if ($('#rosterTabs')) $('#rosterTabs').addEventListener('click', function(e){
+    var tb = e.target.closest('[data-rtab]');
+    if (tb) setRosterTab(tb.dataset.rtab);
+  });
+  // v85 — ❄️ 방학특강 모드 스위치 클릭 버그 수정: #spModeBar 는 #rosterList 바깥이라 클릭이 닿지 않았습니다.
+  //       이제 #spModeBar 에서 #spModeTog 스위치와 .spstate(ON/OFF 글자)를 누르면 함께 켜고 끕니다.
+  if ($('#spModeBar')) $('#spModeBar').addEventListener('click', function(e){
+    if (e.target.closest('#spModeTog') || e.target.closest('.spstate')) setSpecialMode(!spMode());
+  });
+  if ($('#prSave')) $('#prSave').addEventListener('click', prospectFormSubmit);
+  if ($('#prCancel')) $('#prCancel').addEventListener('click', function(){ prospectFormReset(); renderProspectPane(); });
+  if ($('#prName')) $('#prName').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); prospectFormSubmit(); } });
+  if ($('#prFilter')) $('#prFilter').addEventListener('click', onProspectFilterClick);
+  if ($('#prList')) $('#prList').addEventListener('click', onProspectClick);
 
   // 동기화
   $('#btnSync').addEventListener('click', function(){ sync(false); });

@@ -67,6 +67,13 @@ function openRoster(){
   renderRoster();
   paintSpMode();             // v55 — ❄️ 방학특강 모드 스위치 상태
   spPaintDirty();            // v56 — «변경 N명 · 닫으면 저장»
+  // v85 — 열면 👥 재원생 명단 탭부터 · 🎯 예비생·상담 폼 옵션/기본값을 맞추고, 이번 선생님 목록을 조용히 읽어 배지 숫자를 채웁니다
+  PR.tab = 'stu';
+  paintRosterTabDom();
+  paintProspectFormOptions();
+  prospectFormReset();
+  paintProspectBadge();
+  loadProspects(true);
   $('#rosterModal').classList.remove('hidden');
 }
 
@@ -884,4 +891,456 @@ function applyRenameLocal(old, nm, res){
   if (!$('#view-msg').classList.contains('hidden')){ ensureMsgInit(); renderMsg(); }
   if (S.current){ renderStudent(S.current, true); }
   if (!wasCur) updateHeader();
+}
+
+/* ─────────────────── 🎯 예비생·상담 탭 (v85) ───────────────────
+ * 👥 명단 관리 모달(#rosterModal) 안의 두 번째 탭.
+ *  · 재원생 명단 탭(기존 그대로): ❄️ 방학특강 모드 · 요일/시간 칩 · 신입/휴원 · 특강 설정.
+ *  · 예비생·상담 탭: 등록/수정 폼 · 상태 필터 칩 · 카드 목록(상담일 최신순) · 상태 빠른 변경 · ✏️ 수정 · 🗑 삭제 · ✅ 재원생 등록.
+ *  · 목록은 서버 `예비생` 시트(apiProspectList)에서 이 탭을 열 때 지연 조회합니다(부팅 응답에는 넣지 않음).
+ *  · ✅ 재원생 등록 → apiProspectConvert → 현재 선생님 반 학생DB 에 🌱 신입생으로 들어가고 예비생 상태는 '등록' · 탭이 재원생 명단으로 바뀝니다.
+ */
+var PROSPECT_STATUSES = ['상담예정', '상담완료', '등록', '보류'];
+var PROSPECT_GRADES = ['초등', '중1', '중2', '중3', '고1', '고2', '고3', '기타'];
+var PR = { tab: 'stu', filter: '전체', editId: '', loaded: {}, busy: {}, err: {} };
+var PR_HINT_STU = '요일을 누를 때마다 5시 → 7시 → 해제 순으로 바뀝니다 (토요일은 10시 → 12시 → 해제)';
+var PR_HINT_PROS = '상담일 최신순 · 상태 칩으로 골라 봅니다. ✅ 재원생 등록을 누르면 지금 선생님 반 명단으로 들어갑니다.';
+
+function prospectStatusCls(st){
+  if (st === '상담완료') return 'done';
+  if (st === '등록') return 'reg';
+  if (st === '보류') return 'hold';
+  return 'wait';
+}
+function prospectStatusOk(st){
+  var v = String(st == null ? '' : st).trim();
+  return PROSPECT_STATUSES.indexOf(v) >= 0 ? v : '';
+}
+function prospectListOf(t){
+  var m = S.prospects || (S.prospects = {});
+  return m[t || S.t] || [];
+}
+/** 목록 정렬 — 상담일 최신순(빈 날짜는 뒤), 같은 날이면 나중에 넣은 것(createdAt). 서버 prospectSortRows_ 와 같은 순서 */
+function prospectSortList(list){
+  return (list || []).slice().sort(function(a, b){
+    var ad = a.consultDate || '', bd = b.consultDate || '';
+    if (ad !== bd){ if (!ad) return 1; if (!bd) return -1; return ad < bd ? 1 : -1; }
+    var ac = a.createdAt || '', bc = b.createdAt || '';
+    if (ac !== bc) return ac < bc ? 1 : -1;
+    var ai = String(a.id || ''), bi = String(b.id || '');
+    return ai === bi ? 0 : (ai < bi ? 1 : -1);
+  });
+}
+function prospectDateText(d){
+  var m = String(d || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!m) return String(d || '');
+  var w = DOW[new Date(+m[1], +m[2] - 1, +m[3]).getDay()];
+  return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) + ' (' + w + ')';
+}
+function prospectCounts(list){
+  var c = { '전체': (list || []).length };
+  PROSPECT_STATUSES.forEach(function(st){ c[st] = 0; });
+  (list || []).forEach(function(it){
+    var st = prospectStatusOk(it.status) || '상담예정';
+    c[st] = (c[st] || 0) + 1;
+  });
+  return c;
+}
+/** 받침 여부에 따라 '으로' / '로' (상태 이름 뒤 조사) */
+function prRoWord(w){
+  var str = String(w || ''), c = str.charCodeAt(str.length - 1);
+  return (c >= 0xAC00 && c <= 0xD7A3 && ((c - 0xAC00) % 28) > 0) ? '으로' : '로';
+}
+function prospectToday(){ return (typeof todayYmd === 'function' && todayYmd()) || S.today || ''; }
+function prFormVal(id){ var el = $(id); return el ? String(el.value == null ? '' : el.value) : ''; }
+function prFormSet(id, v){ var el = $(id); if (el) el.value = (v == null ? '' : String(v)); }
+
+/** 폼의 학년·상태 선택지 (PROSPECT_GRADES · PROSPECT_STATUSES 와 같은 목록) */
+function paintProspectFormOptions(){
+  var gr = $('#prGrade');
+  if (gr) gr.innerHTML = '<option value="">학년 선택</option>' + PROSPECT_GRADES.map(function(g){
+    return '<option value="' + esc(g) + '">' + esc(g) + '</option>';
+  }).join('');
+  var st = $('#prStatus');
+  if (st) st.innerHTML = PROSPECT_STATUSES.map(function(s){
+    return '<option value="' + esc(s) + '">' + esc(s) + '</option>';
+  }).join('');
+}
+
+/** 폼을 새 추가 상태로 되돌립니다 (수정 취소 포함) — 상담일은 오늘 날짜로 채웁니다 */
+function prospectFormReset(fillDate){
+  PR.editId = '';
+  prFormSet('#prName', ''); prFormSet('#prSchool', ''); prFormSet('#prGrade', '');
+  prFormSet('#prDate', fillDate === false ? '' : prospectToday());
+  prFormSet('#prWish', ''); prFormSet('#prPhone', ''); prFormSet('#prMemo', '');
+  prFormSet('#prStatus', '상담예정');
+  var f = $('#prForm'); if (f) f.classList.remove('edit');
+  var ttl = $('#prFormTitle'); if (ttl) ttl.textContent = '➕ 예비생·상담 추가';
+  var btn = $('#prSave'); if (btn){ btn.textContent = '➕ 추가'; btn.disabled = false; }
+  var cancel = $('#prCancel'); if (cancel) cancel.classList.add('hidden');
+  var note = $('#prFormNote'); if (note) note.innerHTML = '<i>*</i> 학생명은 꼭 적어 주세요';
+}
+
+/** 카드의 ✏️ 수정 — 그 항목을 폼에 채우고 수정 모드로 */
+function prospectEdit(id){
+  var it = null;
+  prospectListOf().forEach(function(x){ if (x.id === id) it = x; });
+  if (!it){ toast('예비생·상담 기록을 찾지 못했습니다.', true); return; }
+  PR.editId = id;
+  paintProspectFormOptions();
+  prFormSet('#prName', it.name); prFormSet('#prSchool', it.school || '');
+  prFormSet('#prGrade', it.grade || ''); prFormSet('#prDate', it.consultDate || '');
+  prFormSet('#prWish', it.wish || ''); prFormSet('#prPhone', it.phone || '');
+  prFormSet('#prMemo', it.memo || ''); prFormSet('#prStatus', prospectStatusOk(it.status) || '상담예정');
+  var f = $('#prForm'); if (f) f.classList.add('edit');
+  var ttl = $('#prFormTitle'); if (ttl) ttl.textContent = '✏️ 예비생·상담 수정 — ' + it.name;
+  var btn = $('#prSave'); if (btn) btn.textContent = '💾 저장';
+  var cancel = $('#prCancel'); if (cancel) cancel.classList.remove('hidden');
+  var note = $('#prFormNote'); if (note) note.textContent = '고친 뒤 💾 저장을 누르세요.';
+  var body = $('#prBody'); if (body){ try { body.scrollTop = 0; } catch(e){} }
+  renderProspectPane();
+}
+
+/** 폼 저장 — 추가(PR.editId 없음) 또는 수정 */
+function prospectFormSubmit(){
+  var name = prFormVal('#prName').trim();
+  if (!name){
+    toast('학생 이름을 입력해 주세요.', true);
+    try { if ($('#prName') && $('#prName').focus) $('#prName').focus(); } catch(e){}
+    return;
+  }
+  var wasEdit = !!PR.editId;
+  var item = {
+    id: PR.editId || '',
+    name: name,
+    school: prFormVal('#prSchool').trim(),
+    grade: prFormVal('#prGrade'),
+    consultDate: prFormVal('#prDate'),
+    wish: prFormVal('#prWish').trim(),
+    phone: prFormVal('#prPhone').trim(),
+    memo: prFormVal('#prMemo'),
+    status: prFormVal('#prStatus') || '상담예정'
+  };
+  var btn = $('#prSave');
+  if (btn && btn.disabled) return;
+  if (btn) btn.disabled = true;
+  call('apiProspectSave', [S.t, item], function(res){
+    if (btn) btn.disabled = false;
+    if (!res || !res.ok){
+      toast('예비생·상담 저장 실패: ' + ((res && res.message) || '알 수 없는 오류'), true);
+      return;
+    }
+    var t = res.teacher || S.t;
+    (S.prospects || (S.prospects = {}))[t] = res.prospects || [];
+    PR.loaded[t] = true;
+    if (!wasEdit && PR.filter !== '전체' && item.status !== PR.filter) PR.filter = '전체';
+    paintProspectBadge();
+    prospectFormReset();
+    renderProspectPane();
+    toast(wasEdit ? (name + ' 님의 예비생·상담 기록을 수정했습니다.') : (name + ' 님을 예비생·상담에 추가했습니다.'));
+  }, function(err){
+    if (btn) btn.disabled = false;
+    toast('예비생·상담 저장 실패: ' + (err && err.message ? err.message : err), true);
+  });
+}
+
+/** 카드 안 상태 칩 — 누르는 즉시 화면에 반영(낙관적), 실패하면 되돌림 */
+function prospectQuickStatus(id, st){
+  st = prospectStatusOk(st);
+  if (!st) return;
+  var it = null;
+  prospectListOf().forEach(function(x){ if (x.id === id) it = x; });
+  if (!it) return;
+  var bef = prospectStatusOk(it.status) || '상담예정';
+  if (bef === st) return;
+  it.status = st;
+  renderProspectPane();
+  call('apiProspectSave', [S.t, { id: id, status: st }], function(res){
+    if (!res || !res.ok){
+      it.status = bef;
+      renderProspectPane();
+      toast('상태 저장 실패: ' + ((res && res.message) || '알 수 없는 오류'), true);
+      return;
+    }
+    var t = res.teacher || S.t;
+    (S.prospects || (S.prospects = {}))[t] = res.prospects || [];
+    paintProspectBadge();
+    renderProspectPane();
+    toast(it.name + ' 님 상태를 ' + st + prRoWord(st) + ' 바꿨습니다.');
+  }, function(err){
+    it.status = bef;
+    renderProspectPane();
+    toast('상태 저장 실패: ' + (err && err.message ? err.message : err), true);
+  });
+}
+
+/** 🗑 삭제 — 두 번째 누름(정말 삭제)에서 서버 삭제 */
+function prospectDelete(id){
+  call('apiProspectDelete', [S.t, id], function(res){
+    if (!res || !res.ok){
+      toast('예비생·상담 삭제 실패: ' + ((res && res.message) || '알 수 없는 오류'), true);
+      return;
+    }
+    var t = res.teacher || S.t;
+    (S.prospects || (S.prospects = {}))[t] = res.prospects || [];
+    if (PR.editId === id) prospectFormReset();
+    paintProspectBadge();
+    renderProspectPane();
+    toast('예비생·상담 기록을 삭제했습니다.');
+  }, function(err){
+    toast('예비생·상담 삭제 실패: ' + (err && err.message ? err.message : err), true);
+  });
+}
+
+/** ✅ 재원생 등록 전환 응답으로 명단·시간표·조회 화면 상태를 한 번에 맞춥니다 (pumpRoster 성공 처리와 같은 갱신) */
+function applyRosterSnapshot(t, res){
+  if (!res) return;
+  if (res.statuses) S.statuses = res.statuses;
+  if (res.schools) S.schools = res.schools;
+  if (res.specials) S.special = res.specials;
+  if (t === S.t){
+    if (res.days){
+      S.allDays[S.t] = res.days;
+      DAYS.forEach(function(d){ S.days[d] = (res.days[d] || []).slice(); });
+    }
+    if (res.slots) S.slots[S.t] = res.slots;
+    if (res.orders) S.orders[S.t] = res.orders;
+  }
+  rebuildStudents();
+  sortDaysByOrder();
+  fillDatalist();
+  try { paintSlotF(); } catch(e){}
+  try { paintTT(); } catch(e2){}
+  if (!$('#view-msg').classList.contains('hidden') && typeof renderMsg === 'function') renderMsg();
+  try { updateHeader(); } catch(e3){}
+  scheduleRowsRefresh();
+}
+
+/** ✅ 재원생 등록 — 현재 선생님 반 학생DB(🌱 신입생)로 + 예비생 상태 '등록' + 👥 재원생 명단 탭으로 전환 */
+function prospectConvert(id){
+  var it = null;
+  prospectListOf().forEach(function(x){ if (x.id === id) it = x; });
+  if (!it){ toast('예비생·상담 기록을 찾지 못했습니다.', true); return; }
+  var key = 'conv|' + id;
+  if (PR.busy[key]) return;
+  PR.busy[key] = true;
+  call('apiProspectConvert', [S.t, id], function(res){
+    delete PR.busy[key];
+    if (!res || !res.ok){
+      toast('재원생 등록 실패: ' + ((res && res.message) || '알 수 없는 오류'), true);
+      return;
+    }
+    var t = res.teacher || S.t;
+    if (res.prospects) (S.prospects || (S.prospects = {}))[t] = res.prospects;
+    paintProspectBadge();
+    if (res.duplicate){
+      renderProspectPane();
+      toast(res.message || ('이미 ' + t + ' 선생님 반에 ' + it.name + ' 학생이 있습니다. 중복으로 추가하지 않았습니다.'), true);
+      return;
+    }
+    applyRosterSnapshot(t, res);
+    if (PR.editId === id) prospectFormReset();
+    S.rosterNewOpen = true;          // 🌱 신입생 묶음을 펴서 바로 요일·시간을 정할 수 있게
+    setRosterTab('stu');
+    toast('✅ ' + it.name + ' 님을 ' + t + ' 선생님 반에 재원생으로 등록했습니다. 🌱 신입생으로 들어갔으니 요일·시간을 정해 주세요.');
+    setTimeout(function(){
+      var row = null;
+      $$('#rosterList .rrow').forEach(function(r){ if (!row && r.dataset.name === it.name) row = r; });
+      if (row && row.scrollIntoView){ try { row.scrollIntoView({block:'center'}); } catch(e){} }
+    }, 30);
+  }, function(err){
+    delete PR.busy[key];
+    toast('재원생 등록 실패: ' + (err && err.message ? err.message : err), true);
+  });
+}
+
+/** 🎯 예비생·상담 목록 지연 조회 — force 면 다시 읽습니다(탭을 열 때마다 최신으로) */
+function loadProspects(force){
+  var t = S.t;
+  if (!t) return;
+  if (PR.busy[t]) return;
+  if (!force && PR.loaded[t]) return;
+  PR.busy[t] = true;
+  PR.err[t] = '';
+  if (PR.tab === 'pros') renderProspectPane();
+  call('apiProspectList', [t], function(res){
+    PR.busy[t] = false;
+    if (!res || !res.ok){
+      PR.err[t] = (res && res.message) || '목록을 불러오지 못했습니다.';
+      if (S.t === t){ paintProspectBadge(); if (PR.tab === 'pros') renderProspectPane(); }
+      return;
+    }
+    (S.prospects || (S.prospects = {}))[t] = res.prospects || [];
+    PR.loaded[t] = true;
+    PR.err[t] = '';
+    if (S.t === t){ paintProspectBadge(); if (PR.tab === 'pros') renderProspectPane(); }
+  }, function(err){
+    PR.busy[t] = false;
+    PR.err[t] = (err && err.message) ? err.message : String(err || '목록을 불러오지 못했습니다.');
+    if (S.t === t){ paintProspectBadge(); if (PR.tab === 'pros') renderProspectPane(); }
+  });
+}
+
+/** 탭 옆 숫자 배지 — 이번 선생님의 예비생·상담 총 건수 */
+function paintProspectBadge(){
+  var el = $('#prosBadge');
+  if (!el) return;
+  var t = S.t;
+  if (PR.err[t] && !PR.loaded[t]){ el.textContent = '!'; return; }
+  var a = (S.prospects || {})[t];
+  el.textContent = String(a ? a.length : 0);
+}
+
+/** 탭 표시(버튼 on · 패널 hidden · 재원생 전용(학년순·명단 수·❄️ 방학특강 모드 줄) 숨김 · 머리 힌트 글)만 맞춥니다 */
+function paintRosterTabDom(){
+  var tab = (PR.tab === 'pros') ? 'pros' : 'stu';
+  var isPros = (tab === 'pros');
+  var tabs = $('#rosterTabs');
+  if (tabs){
+    $$('[data-rtab]', tabs).forEach(function(b){
+      var on = (b.dataset.rtab === tab);
+      b.classList.toggle('on', on);
+      if (b.setAttribute) b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  var pStu = $('#rPaneStu'), pPros = $('#rPanePros');
+  if (pStu) pStu.classList.toggle('hidden', isPros);
+  if (pPros) pPros.classList.toggle('hidden', !isPros);
+  ['#gsRoster', '#rosterCount', '#spModeBar'].forEach(function(sel){
+    var el = $(sel); if (el) el.classList.toggle('hidden', isPros);
+  });
+  var hint = $('#rosterHint');
+  if (hint) hint.textContent = isPros ? PR_HINT_PROS : PR_HINT_STU;
+}
+
+/** 명단 관리 탭 전환 — 'stu'(👥 재원생 명단) | 'pros'(🎯 예비생·상담) */
+function setRosterTab(tab){
+  var isPros = (tab === 'pros');
+  PR.tab = isPros ? 'pros' : 'stu';
+  paintRosterTabDom();
+  if (!isPros){
+    renderRoster();
+    paintProspectBadge();
+    return;
+  }
+  paintProspectBadge();
+  if (!PR.busy[S.t]) loadProspects(true);          // 탭을 열 때마다 최신 목록으로 (불러오는 동안엔 받아 둔 목록을 그대로 보여 줍니다)
+  renderProspectPane();
+}
+
+/** 상태별 필터 칩 HTML — 전체 · 상담예정 · 상담완료 · 등록 · 보류 (건수 포함) */
+function prospectFilterHtml(list){
+  var c = prospectCounts(list);
+  var names = ['전체'].concat(PROSPECT_STATUSES);
+  return names.map(function(n){
+    var on = (PR.filter === n);
+    return '<button type="button" class="prchip' + (on ? ' on' : '') + '" data-pf="' + esc(n) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      esc(n) + ' <b>' + (c[n] || 0) + '</b></button>';
+  }).join('');
+}
+
+/** 예비생 카드 한 장 HTML */
+function prospectCardHtml(it){
+  var st = prospectStatusOk(it.status) || '상담예정';
+  var meta = [];
+  if (it.school) meta.push(it.school);
+  if (it.grade) meta.push(it.grade);
+  var h = '<div class="prcard' + (PR.editId === it.id ? ' editing' : '') + '" data-id="' + esc(it.id) + '">';
+  h += '<div class="prtop">';
+  h += '<span class="prname">' + esc(it.name) + '</span>';
+  if (meta.length) h += '<span class="prmeta">' + esc(meta.join(' · ')) + '</span>';
+  if (it.consultDate) h += '<span class="prdate">📅 ' + esc(prospectDateText(it.consultDate)) + '</span>';
+  h += '<span class="prbadge ' + prospectStatusCls(st) + '">' + esc(st) + '</span>';
+  h += '</div>';
+  if (it.wish) h += '<div class="prline"><span class="lb">🕒 희망</span><span>' + esc(it.wish) + '</span></div>';
+  if (it.phone) h += '<div class="prline"><span class="lb">📞 연락처</span><span>' + esc(it.phone) + '</span></div>';
+  if (it.memo) h += '<div class="prline"><span class="lb">📝 메모</span><span class="prmemotext">' + esc(it.memo) + '</span></div>';
+  h += '<div class="prstatrow"><span class="lb">상태</span>' + PROSPECT_STATUSES.map(function(s){
+    return '<button type="button" class="prstchip ' + prospectStatusCls(s) + (s === st ? ' on' : '') + '" data-pstat="' + esc(s) + '" aria-pressed="' + (s === st ? 'true' : 'false') + '" title="상태를 ' + esc(s) + '(으)로 바꿉니다">' + esc(s) + '</button>';
+  }).join('') + '</div>';
+  h += '<div class="practs">';
+  h += '<button type="button" class="prbtn edit" data-pact="edit">✏️ 수정</button>';
+  h += '<button type="button" class="prbtn del" data-pact="del">🗑 삭제</button>';
+  h += '<span class="spacer"></span>';
+  h += '<button type="button" class="prbtn conv" data-pact="conv">✅ 재원생 등록</button>';
+  h += '</div>';
+  h += '</div>';
+  return h;
+}
+
+/** 카드 목록 HTML (필터 적용 · 빈 상태/오류/불러오는 중 안내 포함) */
+function prospectListHtml(list){
+  var t = S.t;
+  if (PR.err[t] && !PR.loaded[t]){
+    return '<div class="phempty bad">목록을 불러오지 못했습니다: ' + esc(PR.err[t]) + '<div><button type="button" class="prbtn" data-pact="reload">↻ 다시 불러오기</button></div></div>';
+  }
+  if (list == null){
+    return '<div class="phempty">불러오는 중…</div>';
+  }
+  if (!list.length){
+    return '<div class="phempty">아직 등록한 예비생·상담이 없습니다.<br>위 폼에서 첫 예비생을 추가해 보세요.</div>';
+  }
+  var shown = (PR.filter === '전체') ? list : list.filter(function(it){ return (prospectStatusOk(it.status) || '상담예정') === PR.filter; });
+  if (!shown.length){
+    return '<div class="phempty">「' + esc(PR.filter) + '」 상태의 기록이 없습니다.<br>위 칩에서 <b>전체</b>를 눌러 모든 기록을 볼 수 있습니다.</div>';
+  }
+  return shown.map(prospectCardHtml).join('');
+}
+
+/** 예비생·상담 탭의 필터 칩과 카드 목록을 그립니다 */
+function renderProspectPane(){
+  if (PR.tab !== 'pros') return;
+  var t = S.t;
+  var loaded = !!PR.loaded[t];
+  var list = loaded ? prospectSortList(prospectListOf(t)) : [];
+  var fl = $('#prFilter');
+  if (fl) fl.innerHTML = loaded ? prospectFilterHtml(list) : '';
+  var lw = $('#prList');
+  if (lw) lw.innerHTML = prospectListHtml(loaded ? list : null);
+  paintProspectBadge();
+}
+
+/** 필터 칩 클릭 */
+function onProspectFilterClick(e){
+  var b = e.target && e.target.closest ? e.target.closest('[data-pf]') : null;
+  if (!b) return;
+  var f = b.dataset.pf || '전체';
+  if (f !== '전체' && PROSPECT_STATUSES.indexOf(f) < 0) return;
+  PR.filter = f;
+  renderProspectPane();
+}
+
+/** 카드 목록 클릭 — 상태 칩·수정·삭제(두 번 눌러 확인)·✅ 재원생 등록·다시 불러오기 */
+function onProspectClick(e){
+  var tgt = e.target;
+  if (!tgt || !tgt.closest) return;
+  var reload = tgt.closest('[data-pact="reload"]');
+  if (reload){ loadProspects(true); return; }
+  var stBtn = tgt.closest('[data-pstat]');
+  if (stBtn){
+    var sc = stBtn.closest('.prcard');
+    if (sc && sc.dataset.id) prospectQuickStatus(sc.dataset.id, stBtn.dataset.pstat);
+    return;
+  }
+  var act = tgt.closest('[data-pact]');
+  if (!act) return;
+  var card = act.closest('.prcard');
+  var id = card ? card.dataset.id : '';
+  if (!id) return;
+  var kind = act.dataset.pact;
+  if (kind === 'edit'){ prospectEdit(id); return; }
+  if (kind === 'conv'){ prospectConvert(id); return; }
+  if (kind === 'del'){
+    if (!act.classList.contains('confirm')){
+      act.classList.add('confirm');
+      act.textContent = '정말 삭제';
+      clearTimeout(act._t);
+      act._t = setTimeout(function(){
+        if (act.isConnected){ act.classList.remove('confirm'); act.textContent = '🗑 삭제'; }
+      }, 3000);
+      return;
+    }
+    clearTimeout(act._t);
+    prospectDelete(id);
+  }
 }

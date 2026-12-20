@@ -2069,3 +2069,105 @@
   .nrowwrap .nprep{height:38px;padding:0 7px;font-size:10.5px}
   .nprepbar{margin:0 12px 8px;padding:7px 9px;font-size:11.5px}
 }
+
+/* ═══ v85 — 👥 명단 관리 두 탭 (👥 재원생 명단 · 🎯 예비생·상담) · ❄️ 방학특강 모드 ON/OFF 글자 클릭 ═══ */
+.sptop .spstate{border:0;background:transparent;padding:0;font-family:inherit;line-height:1;cursor:pointer}
+.sptop .spstate:hover{text-decoration:underline}
+.sptop .spstate:focus-visible{outline:2px solid #9ecbdb;outline-offset:2px;border-radius:4px}
+.rtabs{display:flex;align-items:flex-end;gap:4px;padding:8px 18px 0;background:#f8fafd;border-bottom:1px solid var(--line);flex:0 0 auto}
+.rtab{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid transparent;border-bottom:0;
+  border-radius:10px 10px 0 0;background:transparent;color:#6b7a90;font-size:13px;font-weight:800;letter-spacing:-.2px;
+  font-family:inherit;white-space:nowrap;line-height:1;position:relative;top:1px}
+.rtab:hover{color:#1d4fd7;background:#eff5ff}
+.rtab:focus-visible{outline:2px solid #9ec3fb;outline-offset:1px}
+.rtab.on{background:#fff;border-color:var(--line);color:#17324d;margin-bottom:-1px;padding-bottom:1px}
+.rtab .rtabn{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:19px;padding:0 6px;
+  border-radius:999px;background:#eef5ff;border:1px solid #cfe0f7;color:#1d4fd7;font-size:11px;font-weight:900;
+  font-variant-numeric:tabular-nums;line-height:1}
+.rtab.on .rtabn{background:#17324d;border-color:#17324d;color:#fff}
+.rtab-pane{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}
+.rtab-pane.hidden{display:none !important}
+.rtab-pane > .mbody,.rtab-pane > .mfoot,.rtab-pane > .sptop{flex:0 0 auto}
+.rtab-pane > .mbody{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.prbody{padding:14px 18px}
+.prform{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:11px 12px 12px;margin-bottom:10px}
+.prform.edit{background:#f4f8ff;border-color:#bfd3f5}
+.prfh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.prfh b{font-size:13px;letter-spacing:-.2px;color:#1a2d47}
+.prfnote{font-size:11px;font-weight:600;color:var(--muted)}
+.prfnote i,.prf>span i{font-style:normal;color:#d64545;font-weight:800}
+.prgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 8px}
+.prf{display:flex;flex-direction:column;gap:3px;min-width:0}
+.prf>span{font-size:10.5px;font-weight:800;color:#5d6f88;letter-spacing:-.1px;display:flex;gap:3px;align-items:baseline}
+.prf>span em{font-style:normal;font-weight:700;color:#93a1b4}
+.prf input,.prf select,.prf textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:#fff;
+  font-family:inherit;font-size:12.5px;color:var(--ink);height:32px;padding:0 9px}
+.prf textarea{height:auto;min-height:54px;padding:7px 9px;line-height:1.45;resize:vertical}
+.prf input:focus,.prf select:focus,.prf textarea:focus{outline:none;border-color:#7ea7f0;box-shadow:0 0 0 2px rgba(37,99,235,.13)}
+.prf.prwish{grid-column:span 2}
+.prf.prmemo{grid-column:span 3}
+.prf.pracs{flex-direction:row;align-items:flex-end;justify-content:flex-end;gap:6px;flex-wrap:nowrap}
+.pracs .btn{flex:0 0 auto;white-space:nowrap;height:32px;padding:0 11px;font-size:12.5px}
+.prfilter{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 10px}
+.prchip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;
+  border:1px solid #dbe4f0;background:#fff;color:#5d6f88;font-size:12px;font-weight:800;font-family:inherit;line-height:1;white-space:nowrap}
+.prchip:hover{border-color:#b9cdee;color:#1d4fd7;background:#f5f9ff}
+.prchip:focus-visible{outline:2px solid #9ec3fb;outline-offset:1px}
+.prchip.on{background:#17324d;border-color:#17324d;color:#fff}
+.prchip b{font-size:11px;font-weight:900;opacity:.8}
+.prchip.on b{opacity:1}
+.prlist{border-top:0}
+.prcard{border:1px solid #e3eaf3;border-radius:11px;padding:10px 12px;margin:0 0 9px;background:#fff;box-shadow:0 1px 2px rgba(20,40,70,.04)}
+.prcard.editing{border-color:#9dbcf0;background:#f8fbff;box-shadow:0 0 0 2px rgba(37,99,235,.10)}
+.prtop{display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap}
+.prname{font-size:14.5px;font-weight:800;letter-spacing:-.3px;color:var(--ink)}
+.prmeta{font-size:11.5px;font-weight:700;color:#6b7f99}
+.prdate{font-size:11.5px;font-weight:800;color:#41536b;background:#f2f6fb;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.prbadge{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid;white-space:nowrap;line-height:1}
+.prbadge.wait{background:#eef5ff;border-color:#c9dcf9;color:#1d4fd7}
+.prbadge.done{background:#e8f6f4;border-color:#b3ded8;color:#0f766e}
+.prbadge.reg{background:#eaf8ef;border-color:#b4dfc6;color:#0b7a3e}
+.prbadge.hold{background:#f8f5ee;border-color:#e2dccd;color:#8a6d2f}
+.prline{display:flex;gap:6px;align-items:flex-start;font-size:12px;line-height:1.55;color:#33465f;margin-top:5px}
+.prline .lb{flex:0 0 auto;font-weight:800;color:#8794a6;font-size:11px;padding-top:1px;white-space:nowrap}
+.prline>span:last-child{min-width:0;word-break:break-word}
+.prmemotext{white-space:pre-wrap}
+.prstatrow{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:8px;padding-top:7px;border-top:1px dashed #e6ecf4}
+.prstatrow .lb{font-size:10.5px;font-weight:800;color:#96a4b6;margin-right:1px}
+.prstchip{height:24px;padding:0 8px;border-radius:999px;border:1px solid #dbe4f0;background:#fff;color:#7d8ea6;
+  font-size:11px;font-weight:800;font-family:inherit;line-height:1;white-space:nowrap}
+.prstchip:hover{border-color:#b9cdee;color:#1d4fd7}
+.prstchip.on.wait{background:#eef5ff;border-color:#9dbcf0;color:#1d4fd7}
+.prstchip.on.done{background:#e8f6f4;border-color:#8fc9c1;color:#0f766e}
+.prstchip.on.reg{background:#eaf8ef;border-color:#8fcda9;color:#0b7a3e}
+.prstchip.on.hold{background:#f8f5ee;border-color:#cdbf9f;color:#8a6d2f}
+.practs{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:8px}
+.practs .spacer{flex:1 1 auto}
+.prbtn{display:inline-flex;align-items:center;justify-content:center;height:28px;padding:0 9px;border-radius:8px;
+  border:1px solid #d5deea;background:#fff;color:#2c3e57;font-size:11.5px;font-weight:800;font-family:inherit;
+  white-space:nowrap;line-height:1}
+.prbtn:hover{border-color:#b9c7d9;background:#f8fbff}
+.prbtn:focus-visible{outline:2px solid #9ec3fb;outline-offset:1px}
+.prbtn.conv{background:#eefaf2;border-color:#bfe4d2;color:#0b7a3e}
+.prbtn.conv:hover{background:#e2f6ea;border-color:#9fd4b2}
+.prbtn.del{color:#c33a3a;border-color:#f0d3d3}
+.prbtn.del:hover{background:#fdf3f3;border-color:#e7b9b9}
+.prbtn.del.confirm{border-color:var(--red);background:var(--red);color:#fff}
+.phempty{padding:24px 10px;text-align:center;font-size:12.5px;color:#8b98ab;line-height:1.7}
+.phempty.bad{color:#b23b3b}
+.phempty .prbtn{margin-top:8px}
+@media (max-width:768px){
+  .rtabs{padding:6px 12px 0;gap:3px}
+  .rtab{height:34px;padding:0 10px;font-size:12.5px}
+  .prbody{padding:12px 12px}
+  .prform{padding:10px 10px 11px}
+  .prgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .prf.prname,.prf.prschool,.prf.prwish,.prf.prmemo,.prf.pracs{grid-column:span 2}
+  .prf input,.prf select{height:36px;font-size:14px}
+  .prf textarea{font-size:14px}
+  .pracs .btn{flex:1 1 auto;height:36px;font-size:13px}
+  .prcard{padding:10px}
+  .practs .spacer{display:none}
+  .prbtn{height:32px;padding:0 10px;font-size:12px}
+  .prbtn.conv{flex:1 1 auto}
+}

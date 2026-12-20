@@ -34,7 +34,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=84">
+<link rel="stylesheet" href="css/app.css?v=85">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <!-- v82 — 🖨️ 수업준비 3종 세트 합본 PDF: pdf-lib 으로 PDF 를 한 파일로 합칩니다(로드 실패·오프라인이면 Drive 링크 안내) -->
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
@@ -65,7 +65,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v84</div>
+      <div class="s">v85</div>
     </div>
   </div>
   <div class="tbar">
@@ -309,39 +309,75 @@
   </section>
 </main>
 
-<!-- ───── 명단 관리 모달 ───── -->
+<!-- ───── 명단 관리 모달 (v85 — 👥 재원생 명단 · 🎯 예비생·상담 두 탭) ───── -->
 <div class="modal hidden" id="rosterModal">
   <div class="sheet roster">
     <div class="mhead">
       <b>👥 명단 관리</b>
-      <span class="mhint">요일을 누를 때마다 5시 → 7시 → 해제 순으로 바뀝니다 (토요일은 10시 → 12시 → 해제)</span>
+      <span class="mhint" id="rosterHint">요일을 누를 때마다 5시 → 7시 → 해제 순으로 바뀝니다 (토요일은 10시 → 12시 → 해제)</span>
       <button type="button" class="gschip" id="gsRoster" data-gs="roster" aria-pressed="false" title="학년 오름차순 (중1→중3→고1→고3)">학년순</button>
       <span class="mcount" id="rosterCount"></span>
       <button class="mclose" id="rosterClose">✕</button>
     </div>
-    <!-- v55 — ❄️ 방학특강 모드 (설정 시트 specialMode 에 저장 · 기본 ON) -->
-    <div class="sptop on" id="spModeBar">
-      <span class="splab">❄️ 방학특강 모드</span>
-      <button type="button" class="sw on" id="spModeTog" role="switch" aria-checked="true"
-        title="방학특강 기능을 켜고 끕니다 — 누적기록은 그대로 남습니다"><i></i></button>
-      <span class="spstate" id="spModeState">ON</span>
-      <span class="sphint">끄면 <b>❄️ 특강</b> 버튼·학생별 특강 요일·시간표 특강 줄이 숨고, 평상시 화면과 같아집니다.</span>
-      <!-- v56 — 누를 때는 화면만 바꾸고, 창을 닫을 때 한 번에 저장합니다 -->
-      <span class="spdirty" id="spDirty">닫을 때 자동 저장</span>
+    <!-- v85 — 명단 관리 안 두 탭: 👥 재원생 명단(기존 그대로) · 🎯 예비생·상담(숫자 배지) -->
+    <div class="rtabs" id="rosterTabs" role="tablist" aria-label="명단 관리 탭">
+      <button type="button" class="rtab on" id="rtabStu" data-rtab="stu" role="tab" aria-selected="true">👥 재원생 명단</button>
+      <button type="button" class="rtab" id="rtabPros" data-rtab="pros" role="tab" aria-selected="false">🎯 예비생·상담 <span class="rtabn" id="prosBadge">0</span></button>
     </div>
-    <div class="mbody">
-      <div class="addbox">
-        <input id="newName" placeholder="학생 이름" maxlength="20">
-        <div class="tags2">
-          <select id="newSch" title="학교 (등록된 학교 + 직접 입력)"></select>
-          <select id="newGr" title="학년"></select>
-        </div>
-        <div class="daypick" id="newDays"></div>
-        <button class="btn primary mini" id="btnAddStu">추가</button>
+    <!-- 탭 1 — 👥 재원생 명단 (v55 ❄️ 방학특강 모드 · 요일/시간 칩 · 신입/휴원) -->
+    <div class="rtab-pane" id="rPaneStu">
+      <!-- v55 — ❄️ 방학특강 모드 (설정 시트 specialMode 에 저장 · 기본 ON) · v85 부터 재원생 명단 탭에서만 보입니다 -->
+      <div class="sptop on" id="spModeBar">
+        <span class="splab">❄️ 방학특강 모드</span>
+        <button type="button" class="sw on" id="spModeTog" role="switch" aria-checked="true"
+          title="방학특강 기능을 켜고 끕니다 — 누적기록은 그대로 남습니다"><i></i></button>
+        <button type="button" class="spstate" id="spModeState" title="눌러서 방학특강 모드 켜기/끄기" aria-label="방학특강 모드 ON/OFF — 눌러서 바꾸기">ON</button>
+        <span class="sphint">끄면 <b>❄️ 특강</b> 버튼·학생별 특강 요일·시간표 특강 줄이 숨고, 평상시 화면과 같아집니다.</span>
+        <!-- v56 — 누를 때는 화면만 바꾸고, 창을 닫을 때 한 번에 저장합니다 -->
+        <span class="spdirty" id="spDirty">닫을 때 자동 저장</span>
       </div>
-      <div class="mlist" id="rosterList"></div>
+      <div class="mbody">
+        <div class="addbox">
+          <input id="newName" placeholder="학생 이름" maxlength="20">
+          <div class="tags2">
+            <select id="newSch" title="학교 (등록된 학교 + 직접 입력)"></select>
+            <select id="newGr" title="학년"></select>
+          </div>
+          <div class="daypick" id="newDays"></div>
+          <button class="btn primary mini" id="btnAddStu">추가</button>
+        </div>
+        <div class="mlist" id="rosterList"></div>
+      </div>
+      <div class="mfoot">요일 칩은 <b>5시 → 7시 → 해제</b> 순으로 바뀝니다. <b>토요일은 10시 → 12시 → 해제</b> 순입니다. <b>요일을 고르지 않고 추가하면 🌱 신입생</b>으로 들어가고, 요일을 모두 해제하면 <b>⏸️ 휴원생</b>으로 내려갑니다. 명단에서 제외해도 누적기록의 과거 수업 내용은 지워지지 않습니다.</div>
     </div>
-    <div class="mfoot">요일 칩은 <b>5시 → 7시 → 해제</b> 순으로 바뀝니다. <b>토요일은 10시 → 12시 → 해제</b> 순입니다. <b>요일을 고르지 않고 추가하면 🌱 신입생</b>으로 들어가고, 요일을 모두 해제하면 <b>⏸️ 휴원생</b>으로 내려갑니다. 명단에서 제외해도 누적기록의 과거 수업 내용은 지워지지 않습니다.</div>
+    <!-- 탭 2 — 🎯 예비생·상담 (v85): 등록/수정 폼 · 상태 필터 칩 · 카드 목록 · 상태 빠른 변경 · ✅ 재원생 등록 -->
+    <div class="rtab-pane hidden" id="rPanePros">
+      <div class="mbody prbody" id="prBody">
+        <div class="prform" id="prForm">
+          <div class="prfh">
+            <b id="prFormTitle">➕ 예비생·상담 추가</b>
+            <span class="prfnote" id="prFormNote"><i>*</i> 학생명은 꼭 적어 주세요</span>
+          </div>
+          <div class="prgrid">
+            <label class="prf prname"><span>학생명 <i>*</i></span><input id="prName" maxlength="40" autocomplete="off" placeholder="학생 이름"></label>
+            <label class="prf prschool"><span>학교</span><input id="prSchool" maxlength="60" autocomplete="off" placeholder="예: 잠신중"></label>
+            <label class="prf prgrade"><span>학년</span><select id="prGrade" title="학년"></select></label>
+            <label class="prf prdate"><span>상담일</span><input id="prDate" type="date" title="상담일"></label>
+            <label class="prf prwish"><span>희망 시간·과목</span><input id="prWish" maxlength="200" autocomplete="off" placeholder="예: 화·목 5시, 공통수학1"></label>
+            <label class="prf prphone"><span>연락처 <em>(선택)</em></span><input id="prPhone" maxlength="40" inputmode="tel" autocomplete="off" placeholder="010-0000-0000"></label>
+            <label class="prf prstatus"><span>상태</span><select id="prStatus" title="상태"></select></label>
+            <label class="prf prmemo"><span>레벨테스트·상담 메모</span><textarea id="prMemo" rows="2" maxlength="2000" placeholder="레벨테스트 결과 · 상담 내용 · 희망 사항"></textarea></label>
+            <div class="prf pracs">
+              <button type="button" class="btn primary mini" id="prSave">➕ 추가</button>
+              <button type="button" class="btn ghost mini hidden" id="prCancel">취소</button>
+            </div>
+          </div>
+        </div>
+        <div class="prfilter" id="prFilter" role="group" aria-label="예비생·상담 상태 필터"></div>
+        <div class="mlist prlist" id="prList"></div>
+      </div>
+      <div class="mfoot">상담일 최신순으로 보여 줍니다. <b>✅ 재원생 등록</b>을 누르면 지금 선생님 반 명단에 <b>🌱 신입생</b>으로 들어가고, <b>👥 재원생 명단</b> 탭에서 바로 요일·시간을 정할 수 있습니다. 예비생·상담 기록은 <b>예비생</b> 시트에만 저장됩니다.</div>
+    </div>
   </div>
 </div>
 
@@ -569,19 +605,19 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=84"></script>
-<script src="js/10-core.js?v=84"></script>
-<script src="js/20-cache.js?v=84"></script>
-<script src="js/30-queue.js?v=84"></script>
-<script src="js/40-exams.js?v=84"></script>
-<script src="js/45-common.js?v=84"></script>
-<script src="js/50-input.js?v=84"></script>
-<script src="js/55-roster.js?v=84"></script>
-<script src="js/60-lookup.js?v=84"></script>
-<script src="js/65-files.js?v=84"></script>
-<script src="js/70-note.js?v=84"></script>
-<script src="js/80-todo.js?v=84"></script>
-<script src="js/90-events.js?v=84"></script>
-<script src="js/99-boot.js?v=84"></script>
+<script src="js/00-api.js?v=85"></script>
+<script src="js/10-core.js?v=85"></script>
+<script src="js/20-cache.js?v=85"></script>
+<script src="js/30-queue.js?v=85"></script>
+<script src="js/40-exams.js?v=85"></script>
+<script src="js/45-common.js?v=85"></script>
+<script src="js/50-input.js?v=85"></script>
+<script src="js/55-roster.js?v=85"></script>
+<script src="js/60-lookup.js?v=85"></script>
+<script src="js/65-files.js?v=85"></script>
+<script src="js/70-note.js?v=85"></script>
+<script src="js/80-todo.js?v=85"></script>
+<script src="js/90-events.js?v=85"></script>
+<script src="js/99-boot.js?v=85"></script>
 </body>
 </html>
