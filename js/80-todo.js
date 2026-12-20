@@ -62,6 +62,21 @@ function todoSetFrom(res){
   paintTodoBadge();
 }
 
+/** v86 — 🎯 예비생·상담 응답에 함께 온 최신 할일(todos)만 지금 화면에 반영합니다.
+ *  · 자유 메모(freeNotes)는 응답에 없으므로 건드리지 않고, 상단 할일 배지와 열려 있는 할일 뷰까지 즉시 갱신합니다. */
+function todoApplyFromProspect(res){
+  if (!res || !res.ok || !Array.isArray(res.todos)) return;
+  var t = res.teacher || S.t;
+  if (!t) return;
+  var prev = S.todoByT[t];
+  var notes = (prev && prev.notes) ? prev.notes : ((t === S.t && S.freeNotes) ? S.freeNotes : { '공통': '' });
+  S.todoByT[t] = { todos: res.todos.slice(), notes: notes };
+  if (t !== S.t) return;
+  S.todos = S.todoByT[t].todos;
+  paintTodoBadge();
+  if (CURTAB === 'todo') renderTodo();
+}
+
 /** 선생님을 바꿀 때 — 받아 둔 것이 있으면 바로 쓰고, 없으면 그 선생님 부팅을 조용히 한 번 받아 둡니다. */
 function todoSwitch(t){
   var pack = S.todoByT[t];

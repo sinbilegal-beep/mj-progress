@@ -955,6 +955,64 @@ function prospectToday(){ return (typeof todayYmd === 'function' && todayYmd()) 
 function prFormVal(id){ var el = $(id); return el ? String(el.value == null ? '' : el.value) : ''; }
 function prFormSet(id, v){ var el = $(id); if (el) el.value = (v == null ? '' : String(v)); }
 
+/* ── v86 — 🎯 예비생·상담 폼 학교: 등록 학교 셀렉트 + ✏️ 직접 입력... (재원생 명단 #newSch 와 같은 학교 목록 examSchools) ── */
+var PR_SCH = { last: '' };            // 마지막으로 고른 학교 — '✏️ 직접 입력...'을 열 때 입력칸에 미리 채웁니다
+/** 학교 셀렉트 옵션 — 학교(빈칸) · 등록 학교(examSchools) … · (지금 값이 목록에 없으면 함께) · ✏️ 직접 입력... */
+function prospectSchoolOptionsHtml(cur){
+  var list = (typeof examSchools === 'function') ? examSchools().slice() : [];
+  var v = String(cur == null ? '' : cur).trim();
+  if (v && v !== '__new' && list.indexOf(v) < 0) list = list.concat([v]);
+  var h = '<option value="">학교</option>';
+  list.forEach(function(s){ h += '<option value="' + esc(s) + '">' + esc(s) + '</option>'; });
+  h += '<option value="__new">✏️ 직접 입력...</option>';
+  return h;
+}
+/** 학교 셀렉트를 지금 값으로 다시 그리고, 직접 입력칸을 숨깁니다 */
+function paintProspectSchoolSelect(cur){
+  var v = String(cur == null ? '' : cur).trim();
+  var sel = $('#prSchool');
+  if (sel){
+    sel.innerHTML = prospectSchoolOptionsHtml(v === '__new' ? '' : v);
+    sel.value = (v === '__new') ? '__new' : v;
+  }
+  var inp = $('#prSchoolIn');
+  if (inp){ inp.value = ''; inp.classList.add('hidden'); }
+  PR_SCH.last = (v === '__new') ? '' : v;
+}
+/** 지금 폼의 학교 값 — 고른 등록 학교, 또는 '✏️ 직접 입력...'이면 입력칸 글자 */
+function prospectSchoolVal(){
+  var sel = $('#prSchool');
+  if (sel && sel.value === '__new'){
+    var inp = $('#prSchoolIn');
+    return inp ? String(inp.value == null ? '' : inp.value).trim() : '';
+  }
+  return sel ? String(sel.value == null ? '' : sel.value).trim() : '';
+}
+/** 학교 셀렉트 change — '✏️ 직접 입력...'이면 입력칸을 띄우고(이전 학교 이름을 미리 채움), 다른 학교면 숨깁니다 */
+function onProspectSchoolChange(){
+  var sel = $('#prSchool');
+  if (!sel) return;
+  var custom = (sel.value === '__new');
+  var inp = $('#prSchoolIn');
+  if (inp){
+    inp.classList.toggle('hidden', !custom);
+    if (custom){
+      inp.value = PR_SCH.last || '';
+      try { inp.focus(); } catch(e){}
+    } else {
+      inp.value = '';
+      PR_SCH.last = sel.value || '';
+    }
+  }
+}
+/** v86 — 응답의 todos 에서 이 예비생과 연결된 할일(id 'pr_' + id) 찾기 */
+function prospectTodoIn(res, id){
+  var list = (res && res.todos) || [];
+  var tid = 'pr_' + id;
+  for (var i = 0; i < list.length; i++) if (list[i].id === tid) return list[i];
+  return null;
+}
+
 /** 폼의 학년·상태 선택지 (PROSPECT_GRADES · PROSPECT_STATUSES 와 같은 목록) */
 function paintProspectFormOptions(){
   var gr = $('#prGrade');
@@ -965,12 +1023,13 @@ function paintProspectFormOptions(){
   if (st) st.innerHTML = PROSPECT_STATUSES.map(function(s){
     return '<option value="' + esc(s) + '">' + esc(s) + '</option>';
   }).join('');
+  paintProspectSchoolSelect('');   // v86 — 학교 셀렉트: 등록 학교 + ✏️ 직접 입력...
 }
 
 /** 폼을 새 추가 상태로 되돌립니다 (수정 취소 포함) — 상담일은 오늘 날짜로 채웁니다 */
 function prospectFormReset(fillDate){
   PR.editId = '';
-  prFormSet('#prName', ''); prFormSet('#prSchool', ''); prFormSet('#prGrade', '');
+  prFormSet('#prName', ''); paintProspectSchoolSelect(''); prFormSet('#prGrade', '');
   prFormSet('#prDate', fillDate === false ? '' : prospectToday());
   prFormSet('#prWish', ''); prFormSet('#prPhone', ''); prFormSet('#prMemo', '');
   prFormSet('#prStatus', '상담예정');
@@ -988,7 +1047,7 @@ function prospectEdit(id){
   if (!it){ toast('예비생·상담 기록을 찾지 못했습니다.', true); return; }
   PR.editId = id;
   paintProspectFormOptions();
-  prFormSet('#prName', it.name); prFormSet('#prSchool', it.school || '');
+  prFormSet('#prName', it.name); paintProspectSchoolSelect(it.school || '');
   prFormSet('#prGrade', it.grade || ''); prFormSet('#prDate', it.consultDate || '');
   prFormSet('#prWish', it.wish || ''); prFormSet('#prPhone', it.phone || '');
   prFormSet('#prMemo', it.memo || ''); prFormSet('#prStatus', prospectStatusOk(it.status) || '상담예정');
@@ -1013,7 +1072,7 @@ function prospectFormSubmit(){
   var item = {
     id: PR.editId || '',
     name: name,
-    school: prFormVal('#prSchool').trim(),
+    school: prospectSchoolVal(),
     grade: prFormVal('#prGrade'),
     consultDate: prFormVal('#prDate'),
     wish: prFormVal('#prWish').trim(),
@@ -1035,9 +1094,12 @@ function prospectFormSubmit(){
     PR.loaded[t] = true;
     if (!wasEdit && PR.filter !== '전체' && item.status !== PR.filter) PR.filter = '전체';
     paintProspectBadge();
+    todoApplyFromProspect(res);   // v86 — 응답에 함께 온 할일 목록(학원메모) 즉시 반영 · 상단 배지·할일 뷰 갱신
     prospectFormReset();
     renderProspectPane();
-    toast(wasEdit ? (name + ' 님의 예비생·상담 기록을 수정했습니다.') : (name + ' 님을 예비생·상담에 추가했습니다.'));
+    var savedMsg = wasEdit ? (name + ' 님의 예비생·상담 기록을 수정했습니다.') : (name + ' 님을 예비생·상담에 추가했습니다.');
+    if (item.status === '상담예정') savedMsg += wasEdit ? ' 📝 할일 목록도 맞췄습니다.' : ' 📝 할일 목록에도 넣었습니다.';
+    toast(savedMsg);
   }, function(err){
     if (btn) btn.disabled = false;
     toast('예비생·상담 저장 실패: ' + (err && err.message ? err.message : err), true);
@@ -1065,8 +1127,13 @@ function prospectQuickStatus(id, st){
     var t = res.teacher || S.t;
     (S.prospects || (S.prospects = {}))[t] = res.prospects || [];
     paintProspectBadge();
+    todoApplyFromProspect(res);   // v86 — 상태에 따라 생기거나 완료된 할일 즉시 반영
     renderProspectPane();
-    toast(it.name + ' 님 상태를 ' + st + prRoWord(st) + ' 바꿨습니다.');
+    var stMsg = it.name + ' 님 상태를 ' + st + prRoWord(st) + ' 바꿨습니다.';
+    var stTodo = prospectTodoIn(res, id);
+    if (st === '상담예정' && stTodo) stMsg += ' 📝 할일 목록에도 반영했습니다.';
+    else if (st !== '상담예정' && stTodo && todoStatusOf(stTodo) === 'done') stMsg += ' 📝 할일은 완료 처리했습니다.';
+    toast(stMsg);
   }, function(err){
     it.status = bef;
     renderProspectPane();
@@ -1076,6 +1143,7 @@ function prospectQuickStatus(id, st){
 
 /** 🗑 삭제 — 두 번째 누름(정말 삭제)에서 서버 삭제 */
 function prospectDelete(id){
+  var hadTodoBefore = (S.todos || []).some(function(x){ return x.id === 'pr_' + id; });   // v86 — 함께 지워질 할일이 있었는지 미리 기억
   call('apiProspectDelete', [S.t, id], function(res){
     if (!res || !res.ok){
       toast('예비생·상담 삭제 실패: ' + ((res && res.message) || '알 수 없는 오류'), true);
@@ -1085,8 +1153,9 @@ function prospectDelete(id){
     (S.prospects || (S.prospects = {}))[t] = res.prospects || [];
     if (PR.editId === id) prospectFormReset();
     paintProspectBadge();
+    todoApplyFromProspect(res);   // v86 — 함께 지워진 할일 즉시 반영
     renderProspectPane();
-    toast('예비생·상담 기록을 삭제했습니다.');
+    toast('예비생·상담 기록을 삭제했습니다.' + (hadTodoBefore ? ' 📝 연결된 할일도 함께 지웠습니다.' : ''));
   }, function(err){
     toast('예비생·상담 삭제 실패: ' + (err && err.message ? err.message : err), true);
   });
@@ -1133,6 +1202,7 @@ function prospectConvert(id){
     var t = res.teacher || S.t;
     if (res.prospects) (S.prospects || (S.prospects = {}))[t] = res.prospects;
     paintProspectBadge();
+    todoApplyFromProspect(res);   // v86 — 재원생 등록으로 완료된 할일 즉시 반영
     if (res.duplicate){
       renderProspectPane();
       toast(res.message || ('이미 ' + t + ' 선생님 반에 ' + it.name + ' 학생이 있습니다. 중복으로 추가하지 않았습니다.'), true);
@@ -1142,7 +1212,10 @@ function prospectConvert(id){
     if (PR.editId === id) prospectFormReset();
     S.rosterNewOpen = true;          // 🌱 신입생 묶음을 펴서 바로 요일·시간을 정할 수 있게
     setRosterTab('stu');
-    toast('✅ ' + it.name + ' 님을 ' + t + ' 선생님 반에 재원생으로 등록했습니다. 🌱 신입생으로 들어갔으니 요일·시간을 정해 주세요.');
+    var convMsg = '✅ ' + it.name + ' 님을 ' + t + ' 선생님 반에 재원생으로 등록했습니다. 🌱 신입생으로 들어갔으니 요일·시간을 정해 주세요.';
+    var convTodo = prospectTodoIn(res, id);
+    if (convTodo && todoStatusOf(convTodo) === 'done') convMsg += ' 📝 할일도 완료 처리했습니다.';
+    toast(convMsg);
     setTimeout(function(){
       var row = null;
       $$('#rosterList .rrow').forEach(function(r){ if (!row && r.dataset.name === it.name) row = r; });

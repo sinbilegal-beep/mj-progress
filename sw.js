@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v85)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v86)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -13,30 +13,31 @@
  * v83 — 📄 양면 인쇄용 빈 페이지 자동 삽입: 한 자료 묶음(블랭크 · 필수예제)이 홀수 쪽으로 끝나고 다음 자료가 남아 있으면 직전 페이지 크기의 빈 페이지 1장을 넣어 다음 자료가 새 종이 앞면(홀수 쪽)에서 시작합니다(example 은 묶음 끝에만 · 맨 끝에는 넣지 않음 · 결과 바에 `양면 빈 페이지 N장 포함`). 서버 변경 없음(Code.gs v82 그대로). 에셋 ?v=83.
  * v84 — 📁 학생 자료함 대상을 민지애 선생님 반까지 확장(FILE_TEACHERS = ['정현', '민지애'] · 서버 FILE_VAULT.TEACHERS 도 같게, 배포 125) · 앱 표기 v84 · 에셋 ?v=84 · SW 캐시 mj-shell-v16.
  * v85 — 🎯 예비생·상담 탭: 👥 명단 관리 모달 안에 👥 재원생 명단 · 🎯 예비생·상담 두 탭(등록/수정 폼 · 상태 필터 칩 · 카드 목록 · 상태 빠른 변경 · ✅ 재원생 등록 전환) · 새 시트 `예비생` · apiProspectList/Save/Delete/Convert(Code.gs) · ❄️ 방학특강 모드 스위치 클릭 버그 수정(#spModeBar 직접 연결 · ON/OFF 글자도 토글) · 앱 표기 v85 · 에셋 ?v=85 · SW 캐시 mj-shell-v17.
+ * v86 — 🎯 예비생·상담(상태 상담예정) → 📝 할일 자동 연동: 서버 syncProspectTodo_ · 학원메모 할일 id `pr_{예비생 id}` · apiProspectSave/Delete/Convert 응답의 todos 를 화면 배지·할일 뷰에 즉시 반영 · 예비생 폼 학교 셀렉트(등록 학교 + ✏️ 직접 입력...) · 앱 표기 v86 · 에셋 ?v=86 · SW 캐시 mj-shell-v18.
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v17';
+const CACHE_NAME = 'mj-shell-v18';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=85',
-  './js/00-api.js?v=85',
-  './js/10-core.js?v=85',
-  './js/20-cache.js?v=85',
-  './js/30-queue.js?v=85',
-  './js/40-exams.js?v=85',
-  './js/45-common.js?v=85',
-  './js/50-input.js?v=85',
-  './js/55-roster.js?v=85',
-  './js/60-lookup.js?v=85',
-  './js/65-files.js?v=85',
-  './js/70-note.js?v=85',
-  './js/80-todo.js?v=85',
-  './js/90-events.js?v=85',
-  './js/99-boot.js?v=85',
+  './css/app.css?v=86',
+  './js/00-api.js?v=86',
+  './js/10-core.js?v=86',
+  './js/20-cache.js?v=86',
+  './js/30-queue.js?v=86',
+  './js/40-exams.js?v=86',
+  './js/45-common.js?v=86',
+  './js/50-input.js?v=86',
+  './js/55-roster.js?v=86',
+  './js/60-lookup.js?v=86',
+  './js/65-files.js?v=86',
+  './js/70-note.js?v=86',
+  './js/80-todo.js?v=86',
+  './js/90-events.js?v=86',
+  './js/99-boot.js?v=86',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

@@ -687,6 +687,7 @@ function wire(){
     if (e.target.closest('#spModeTog') || e.target.closest('.spstate')) setSpecialMode(!spMode());
   });
   if ($('#prSave')) $('#prSave').addEventListener('click', prospectFormSubmit);
+  if ($('#prSchool')) $('#prSchool').addEventListener('change', onProspectSchoolChange);   // v86 — 학교 셀렉트: ✏️ 직접 입력... → 입력칸
   if ($('#prCancel')) $('#prCancel').addEventListener('click', function(){ prospectFormReset(); renderProspectPane(); });
   if ($('#prName')) $('#prName').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); prospectFormSubmit(); } });
   if ($('#prFilter')) $('#prFilter').addEventListener('click', onProspectFilterClick);

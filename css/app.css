@@ -2171,3 +2171,6 @@
   .prbtn{height:32px;padding:0 10px;font-size:12px}
   .prbtn.conv{flex:1 1 auto}
 }
+
+/* v86 — 예비생·상담 폼: 학교 셀렉트 아래 '직접 입력...' 입력칸 */
+.prf .prschin{margin-top:0}
