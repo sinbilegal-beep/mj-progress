@@ -529,6 +529,7 @@ function paintTodayBtns(){
 function renderRows(){
   var tb = $('#tbody');
   paintExJump();
+  try { paintTodayConsult(); } catch (eTC) {}   // v88 — 🎯 오늘 날짜 예비생 상담 배지
   paintTodayBtns();
   var all = viewEntries(S.day, S.date);                    // v55 — 전체에는 특강 학생도 함께
   var entries = (S.slotF === '특강')
@@ -687,6 +688,7 @@ function rowFor(name, idx, total, isSpRow, entry){
           (absState.saved ? '✕ 결석 저장됨' : '✓ 저장됨') + '</span>' +
         (isSp ? '<span class="tag-sp">[특강]</span>' : '') +
         (isExtra ? '<span class="tag-extra">' + (isSp ? '오늘만' : '보강') + '</span><button class="rmx" data-act="rmextra" title="오늘 목록에서 빼기">✕</button>' : '') +
+        stuQaHtml(name, { icon: true, cls: 'rowqa' }) +   /* v88 — 🔍 진도 조회 · 📁 자료함 · 🔗 학부모 링크 복사 */
       '</div>' +
     '</td>' +
     '<td class="last">' + lastCellHtml(name) + '</td>' +
@@ -890,6 +892,13 @@ function saveFailed(job, msg){
 
 /* ───── 줄 동작: 지난 진도 복사 / 결석 / 저장 / 보강 줄 빼기 ───── */
 function onRowAction(e){
+  var sqb = e.target.closest('[data-sq]');   // v88 — 🔍 진도 조회 · 📁 자료함 · 🔗 학부모 링크 복사 (줄 안 원클릭 버튼)
+  if (sqb){
+    if (e.stopPropagation) e.stopPropagation();
+    var sqtr = sqb.closest('tr');
+    if (sqtr) stuQuickAct(sqb.dataset.sq, sqtr.dataset.name, S.t);
+    return;
+  }
   var btn = e.target.closest('[data-act]');
   if (!btn) return;
   var tr = btn.closest('tr');

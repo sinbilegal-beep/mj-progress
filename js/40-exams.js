@@ -1074,6 +1074,13 @@ function ttAllRowHtml(stu){
     '<b class="nm">' + esc(stu.name) + '</b>' + sb +
     '<span class="meta">' + meta + '</span>' +
     '<span class="tb ' + ttAllTeacherCls(stu.teacher) + '">' + esc(stu.teacher) + '</span>' +
+    /* v88 — 🔍 진도 조회 · 📁 자료함 (🔗 학부모 링크 복사 옆) */
+    '<button type="button" class="ttallcp" data-ttq="lookup" data-name="' + esc(stu.name) + '" data-teacher="' + esc(stu.teacher) + '"' +
+      ' title="' + esc(stu.name + ' 학생 진도 조회로 이동') + '" aria-label="' + esc(stu.name + ' 진도 조회') + '">🔍</button>' +
+    (fileVaultOn(stu.teacher)
+      ? '<button type="button" class="ttallcp" data-ttq="files" data-name="' + esc(stu.name) + '" data-teacher="' + esc(stu.teacher) + '"' +
+        ' title="' + esc(stu.name + ' 학생 자료함 열기') + '" aria-label="' + esc(stu.name + ' 자료함') + '">📁</button>'
+      : '') +
     '<button type="button" class="ttallcp' + (cpOn ? '' : ' dis') + '" data-ttcopy="1" data-name="' + esc(stu.name) +
       '" data-teacher="' + esc(stu.teacher) + '"' + (cpOn ? '' : ' disabled') +
       ' title="' + esc(cpTip) + '" aria-label="' + esc(stu.name + ' 학부모 진도표 링크 복사') + '">🔗</button>' +

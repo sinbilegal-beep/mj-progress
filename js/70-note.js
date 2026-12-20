@@ -863,6 +863,7 @@ function noteRender(){
   var hN = Object.keys(hints).length;
   noteHintPaint();                      // v46 — 스위치 상태에 맞는 안내
   noteOptPaint();                       // v46 — 스위치 두 개·안내 줄
+  noteQuickPaint();                     // v88 — ⏱️ 최근 뽑은 단원 · ➡️ 다음 단원 빠른 선택 칩
   if ($('#noteAuto')) $('#noteAuto').classList.toggle('hidden', !hN);
   noteSaveStatus();
   noteDraw();
@@ -1291,6 +1292,94 @@ function notePrepUnitStr(subject, idx){
   if (!u) return '';
   return String(codes[idx] || '') + '.' + String(u.mid == null ? '' : u.mid);
 }
+/* ───── v88 — ⏱️ 최근 뽑은 단원 / ➡️ 다음 단원 빠른 선택 칩 ─────
+ *  · 수업준비 세트(🖨️ 세트)를 만든 단원을 localStorage 에 최근 5개까지 기억합니다 — {subj, code, title}.
+ *  · 개념노트 진도표 모달 위에서 「⏱️ 최근 뽑은 단원」과 「➡️ 다음 단원」(그 학생이 지금 진행 중인 과목의
+ *    아직 완료하지 않은 첫 단원)을 칩으로 띄우고, 누르면 과목을 바꿔 그 단원 수업준비 세트를 바로 시작합니다. */
+var PREP_RECENT_KEY = 'mj_prep_recent_v1';
+var PREP_RECENT_MAX = 5;
+function notePrepRecentLoad(){
+  try {
+    var raw = localStorage.getItem(PREP_RECENT_KEY);
+    if (!raw) return [];
+    var a = JSON.parse(raw);
+    if (!a || !a.length) return [];
+    return a.filter(function(x){ return x && x.subj && x.code !== undefined && x.code !== null && String(x.code) !== ''; }).slice(0, PREP_RECENT_MAX);
+  } catch(e){ return []; }
+}
+function notePrepRecentSave(list){
+  try { localStorage.setItem(PREP_RECENT_KEY, JSON.stringify(list || [])); } catch(e){}
+}
+/** 수업준비 세트를 만든 단원을 최근 목록 맨 앞에 기억합니다(같은 과목·단원은 하나만) */
+function notePrepRemember(subj, code, title){
+  if (!subj || code === undefined || code === null || String(code) === '') return;
+  var list = notePrepRecentLoad().filter(function(x){ return !(x.subj === subj && String(x.code) === String(code)); });
+  list.unshift({ subj: String(subj), code: String(code), title: String(title || '') });
+  if (list.length > PREP_RECENT_MAX) list = list.slice(0, PREP_RECENT_MAX);
+  notePrepRecentSave(list);
+  noteQuickPaint();
+}
+/** 그 학생이 지금 진행 중인 과목(우선: noteRateSubject)에서 아직 완료하지 않은 첫 단원 — 없으면 다음 과목 순서로 — 모두 끝났으면 null */
+function notePrepNextUnit(name){
+  var subs = noteSubjects();
+  if (!subs.length || !name) return null;
+  var pref = [];
+  try { var curSub = noteRateSubject(name); if (curSub) pref.push(curSub); } catch(e){}
+  if (NOTE.subject && pref.indexOf(NOTE.subject) < 0) pref.push(NOTE.subject);
+  subs.forEach(function(s){ if (pref.indexOf(s) < 0) pref.push(s); });
+  for (var k = 0; k < pref.length; k++){
+    var subj = pref[k], units = noteUnits(subj);
+    for (var i = 0; i < units.length; i++){
+      if (noteStatusOf(name, subj, units[i].no) !== 'done'){
+        return { subj: subj, code: String(units[i].no), title: notePrepUnitStr(subj, i) };
+      }
+    }
+  }
+  return null;
+}
+/** 모달 위 빠른 선택 칩을 그립니다 — 최근 뽑은 단원(최대 5개) + 다음 단원 */
+function noteQuickPaint(){
+  var bar = $('#noteQuick');
+  if (!bar) return;
+  if (!NOTE.open){ bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+  var h = '';
+  var recent = notePrepRecentLoad();
+  if (recent.length){
+    h += '<div class="nqrow"><span class="nqlab">⏱️ 최근 뽑은 단원</span>';
+    recent.forEach(function(x){
+      var ttl = x.title || (String(x.subj) + ' ' + String(x.code));
+      h += '<button type="button" class="nqchip recent" data-nqsub="' + esc(x.subj) + '" data-nqcode="' + esc(String(x.code)) + '"' +
+        ' title="' + esc('누르면 바로 수업준비 세트를 준비합니다 — ' + x.subj + ' ' + ttl) + '">' +
+        '<span class="nqsubj">' + esc(x.subj) + '</span>' + esc(ttl) + '</button>';
+    });
+    h += '</div>';
+  }
+  var nx = notePrepNextUnit(NOTE.name);
+  if (nx){
+    h += '<div class="nqrow"><span class="nqlab">➡️ 다음 단원</span>' +
+      '<button type="button" class="nqchip next" data-nqsub="' + esc(nx.subj) + '" data-nqcode="' + esc(nx.code) + '"' +
+      ' title="' + esc('누르면 바로 수업준비 세트를 준비합니다 — ' + nx.subj + ' ' + nx.title) + '">' +
+      '<span class="nqsubj">' + esc(nx.subj) + '</span>' + esc(nx.title) + '</button></div>';
+  } else if (NOTE.name){
+    h += '<div class="nqrow"><span class="nqlab">➡️ 다음 단원</span><span class="nqnone">진행 중인 단원이 없습니다(전 단원 완료).</span></div>';
+  }
+  bar.innerHTML = h;
+  bar.classList.toggle('hidden', !h);
+}
+/** 빠른 선택 칩 클릭 — 과목을 바꾸고 그 단원 수업준비 세트를 바로 시작합니다 */
+function noteQuickClick(e){
+  var b = (e && e.target && e.target.closest) ? e.target.closest('[data-nqsub]') : null;
+  if (!b) return;
+  var subj = b.getAttribute('data-nqsub') || '';
+  var code = b.getAttribute('data-nqcode') || '';
+  if (!code) return;
+  if (noteSubjects().indexOf(subj) >= 0 && NOTE.subject !== subj){
+    NOTE.subject = subj;
+    noteRender();
+  }
+  notePrepStart(code);
+}
+
 /** 수업준비 결과 바 · 상태를 처음으로 되돌립니다 */
 function notePrepReset(){
   if (NOTE_PREP.printT){ try { clearTimeout(NOTE_PREP.printT); } catch(e){} }
@@ -1385,6 +1474,7 @@ function notePrepHandle(res, seq){
     NOTE_PREP.pages = pages;
     NOTE_PREP.blanks = blankAdded || 0;      // v83 — 양면 인쇄용으로 넣은 빈 페이지 수
     NOTE_PREP.fname = fname;
+    try { notePrepRemember(NOTE_PREP.subject, NOTE_PREP.unitKey, NOTE_PREP.unitTitle); } catch (eRem) {}   // v88 — ⏱️ 최근 뽑은 단원에 기억
     notePrepPaint();
     notePrepPrint();
   });

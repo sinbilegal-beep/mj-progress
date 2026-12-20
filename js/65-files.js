@@ -95,6 +95,11 @@ function fileVaultInnerHtml(name){
       '<h3>📁 학생 자료함</h3>' +
       '<span class="fvcnt" id="fvCnt">' + cnt + '</span>' +
       '<span class="fvsub">Google Drive · ' + esc(name) + ' 폴더</span>' +
+      /* v88 — 자료함에서 진도 조회로 바로 돌아가기 · 학부모 링크 복사 */
+      '<span class="sqacts fvqa">' +
+        '<button type="button" class="fvbtn" data-sq="lookup" data-name="' + esc(name) + '" title="' + esc(name + ' 학생 진도 조회 맨 위로 갑니다') + '">🔍 진도 조회로 가기</button>' +
+        '<button type="button" class="fvbtn" data-sq="link" data-name="' + esc(name) + '" title="' + esc(name + ' 학부모 전용 진도표 링크 복사') + '">🔗 학부모 링크 복사</button>' +
+      '</span>' +
       '<button type="button" class="fvbtn fvrefresh" id="fvRefresh" title="자료 목록을 다시 불러옵니다">⟳ 새로고침</button>' +
     '</div>' +
     '<div class="fvup">' +

@@ -2174,3 +2174,49 @@
 
 /* v86 — 예비생·상담 폼: 학교 셀렉트 아래 '직접 입력...' 입력칸 */
 .prf .prschin{margin-top:0}
+
+/* ═══════════════ v88 — 실전 4종 (오늘 상담 배지 · 학생 원클릭 이동 · 수업준비 최근/다음 단원 · 상담시간) ═══════════════ */
+/* ① 🎯 오늘 날짜 예비생 상담 배지 (오늘의 수업 입력 상단 · 보강 배지 줄 위) */
+.todayconsult{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-4px 0 10px;padding:7px 10px;
+  background:#f7f2ff;border:1px solid #dccbf6;border-radius:10px}
+.todayconsult .lab{font-size:11.5px;font-weight:800;color:#6b3fc4;white-space:nowrap}
+.todayconsult button{display:inline-flex;align-items:center;gap:4px;border:1px solid #d5c0f3;background:#fff;
+  color:#5b2fae;font-size:12px;font-weight:800;font-family:inherit;height:28px;padding:0 11px;border-radius:14px;cursor:pointer}
+.todayconsult button:hover{background:#f1e8ff;border-color:#bda1ee}
+.todayconsult button:focus-visible{outline:2px solid #c7b0f5;outline-offset:1px}
+/* ② 🔍 진도 조회 · 📁 자료함 · 🔗 학부모 링크 복사 — 학생 원클릭 이동 버튼 */
+.sqacts{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.sqbtn{display:inline-flex;align-items:center;justify-content:center;gap:3px;height:24px;padding:0 8px;
+  border:1px solid #dbe4f0;border-radius:14px;background:#fff;color:#41536b;font-size:11px;font-weight:800;
+  font-family:inherit;white-space:nowrap;line-height:1;cursor:pointer}
+.sqbtn:hover{border-color:#9fc2fb;background:#eef5ff;color:#1d4fd7}
+.sqbtn:focus-visible{outline:2px solid #9ec3fb;outline-offset:1px}
+.sqbtn.icon{width:22px;height:20px;padding:0;border-radius:6px;font-size:11px}
+.sqbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.who .row2 .sqacts.rowqa{gap:3px}
+.who .row2 .sqbtn{height:20px;font-size:10.5px;padding:0 6px;border-radius:10px}
+.who .row2 .sqbtn.icon{width:20px;padding:0;border-radius:6px;font-size:11px}
+.fv .fvhd .sqacts.fvqa{gap:4px}
+.fv .fvhd .sqacts.fvqa .fvbtn{height:26px;font-size:11px;padding:0 8px}
+/* ③ ⏱️ 최근 뽑은 단원 / ➡️ 다음 단원 (개념노트 수업준비 빠른 선택) */
+.nquick{display:flex;flex-direction:column;gap:5px;margin:0 16px 8px}
+.nquick.hidden{display:none}
+.nquick .nqrow{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.nquick .nqlab{font-size:11px;font-weight:800;color:#5d6f88;white-space:nowrap}
+.nquick .nqchip{display:inline-flex;align-items:center;gap:4px;max-width:100%;height:27px;padding:0 10px;
+  border:1px solid #dbe3ee;border-radius:999px;background:#fff;color:#41566f;font-family:inherit;
+  font-size:11.5px;font-weight:800;letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.nquick .nqchip:hover{background:#f4f8ff;border-color:#bed3f2}
+.nquick .nqchip:focus-visible{outline:2px solid #9ec3fb;outline-offset:1px}
+.nquick .nqchip .nqsubj{font-size:10px;font-weight:800;color:#1d4fd7;background:#eef4ff;border-radius:6px;padding:1px 5px}
+.nquick .nqchip.next{background:#eefaf2;border-color:#bfe4d2;color:#0b6a3e}
+.nquick .nqchip.next:hover{background:#e2f6ea;border-color:#9fd4b2}
+.nquick .nqchip.next .nqsubj{color:#0b6a3e;background:#dff3e7}
+.nquick .nqnone{font-size:11px;font-weight:700;color:#93a1b4}
+/* ④ 예비생 상담시간 입력 칸 — 폼 3행 유지(메모 2칸 + 상태 + 저장 버튼) */
+.prf.prmemo{grid-column:span 2}
+@media (max-width:768px){
+  .prf.prtime{grid-column:span 2}
+  .nquick{margin:0 12px 8px}
+  .todayconsult{margin:-2px 0 8px;padding:6px 9px}
+}

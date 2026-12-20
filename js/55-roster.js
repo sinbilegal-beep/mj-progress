@@ -1157,6 +1157,7 @@ function prApplyState(t){
     paintProspectBadge();
     paintTodoBadge();
     renderProspectPane();
+    try { paintTodayConsult(); } catch (eTC) {}   // v88 — 🎯 오늘 상담 배지도 바로 갱신
     if (typeof CURTAB !== 'undefined' && CURTAB === 'todo') renderTodo();
   }
 }
@@ -1262,6 +1263,7 @@ function prospectFormReset(fillDate){
   PR.editId = '';
   prFormSet('#prName', ''); paintProspectSchoolSelect(''); prFormSet('#prGrade', '');
   prFormSet('#prDate', fillDate === false ? '' : prospectToday());
+  prFormSet('#prTime', '');   // v88 — 상담시간(선택 · 비우면 종일)
   prFormSet('#prWish', ''); prFormSet('#prPhone', ''); prFormSet('#prMemo', '');
   prFormSet('#prStatus', '상담예정');
   var f = $('#prForm'); if (f) f.classList.remove('edit');
@@ -1280,6 +1282,7 @@ function prospectEdit(id){
   paintProspectFormOptions();
   prFormSet('#prName', it.name); paintProspectSchoolSelect(it.school || '');
   prFormSet('#prGrade', it.grade || ''); prFormSet('#prDate', it.consultDate || '');
+  prFormSet('#prTime', it.consultTime || '');   // v88 — 상담시간
   prFormSet('#prWish', it.wish || ''); prFormSet('#prPhone', it.phone || '');
   prFormSet('#prMemo', it.memo || ''); prFormSet('#prStatus', prospectStatusOk(it.status) || '상담예정');
   var f = $('#prForm'); if (f) f.classList.add('edit');
@@ -1313,6 +1316,7 @@ function prospectFormSubmit(){
     school: prospectSchoolVal(),
     grade: prFormVal('#prGrade'),
     consultDate: prFormVal('#prDate'),
+    consultTime: prFormVal('#prTime'),   // v88 — 상담시간(HH:MM · 비우면 종일)
     wish: prFormVal('#prWish').trim(),
     phone: prFormVal('#prPhone').trim(),
     memo: prFormVal('#prMemo'),
@@ -1456,6 +1460,55 @@ function prospectConvert(id){
   });
 }
 
+/* ───── v88 — 🎯 오늘 날짜 예비생 상담 배지 (오늘의 수업 입력 상단) ─────
+ *  · 지금 보고 있는 날짜(S.date)와 상담일이 같고 상태가 '상담예정'인 예비생을 칩으로 띄웁니다.
+ *  · 칩을 누르면 👥 명단 관리의 🎯 예비생·상담 탭이 바로 열립니다(openProspectTab).
+ *  · 목록(S.prospects[S.t])은 첫 로딩 뒤 prospectWarm 이 조용히 한 번 받아 옵니다. */
+function todayConsultList(date){
+  var t = S.t, d = date || S.date;
+  if (!t || !d) return [];
+  var list = (S.prospects || {})[t] || [];
+  return list.filter(function(it){
+    return it && it.consultDate === d && (prospectStatusOk(it.status) || '상담예정') === '상담예정';
+  }).sort(function(a, b){
+    var ta = a.consultTime || '99:99', tb = b.consultTime || '99:99';
+    if (ta !== tb) return ta < tb ? -1 : 1;
+    var na = String(a.name || ''), nb = String(b.name || '');
+    return na < nb ? -1 : (na > nb ? 1 : 0);
+  });
+}
+function todayConsultLabel(it){
+  if (!it) return '';
+  var meta = [];
+  if (it.school) meta.push(String(it.school));
+  if (it.grade) meta.push(String(it.grade));
+  var when = it.consultTime || '종일';
+  return String(it.name || '') + ' (' + (meta.length ? meta.join(' ') + ' · ' : '') + when + ')';
+}
+function paintTodayConsult(){
+  var bar = $('#todayConsultBar');
+  if (!bar) return;
+  var list = todayConsultList(S.date);
+  if (!list.length){ bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+  var html = '<span class="lab">🎯 오늘 상담</span>';
+  list.forEach(function(it){
+    html += '<button type="button" data-tcopen="1" data-tcid="' + esc(it.id) + '" title="' +
+      esc('🎯 ' + todayConsultLabel(it) + ' — 누르면 🎯 예비생·상담 탭이 열립니다') + '">' +
+      '🎯 오늘 상담: ' + esc(todayConsultLabel(it)) + '</button>';
+  });
+  bar.innerHTML = html;
+  bar.classList.remove('hidden');
+}
+/** 🎯 오늘 상담 배지 → 👥 명단 관리의 🎯 예비생·상담 탭 바로 열기 */
+function openProspectTab(){
+  openRoster();
+  setRosterTab('pros');
+}
+/** v88 — 첫 화면 뒤 예비생 목록을 조용히 한 번 받아 둡니다(오늘 상담 배지용 · 이미 받았으면 서버 호출 없음) */
+function prospectWarm(){
+  try { if (S.t && typeof loadProspects === 'function') loadProspects(false); } catch (e) {}
+}
+
 /** 🎯 예비생·상담 목록 지연 조회 — force 면 다시 읽습니다(탭을 열 때마다 최신으로) */
 function loadProspects(force){
   var t = S.t;
@@ -1483,10 +1536,12 @@ function loadProspects(force){
         (S.prospects || (S.prospects = {}))[t] = res.prospects || [];
         if (S.t === t){ paintProspectBadge(); if (PR.tab === 'pros') renderProspectPane(); }
       }
+      if (S.t === t) { try { paintTodayConsult(); } catch (eTC1) {} }   // v88 — 🎯 오늘 상담 배지
     } else {
       // 그사이 저장·삭제가 서버에서 끝났음 — 지금 화면(확정본 + 대기 작업)을 그대로 두고 다시 그립니다
       if (prPendingOps(t).length) prApplyState(t);
       else if (S.t === t){ paintProspectBadge(); if (PR.tab === 'pros') renderProspectPane(); }
+      if (S.t === t) { try { paintTodayConsult(); } catch (eTC2) {} }
     }
   }, function(err){
     PR.busy[t] = false;
@@ -1563,7 +1618,7 @@ function prospectCardHtml(it){
   h += '<div class="prtop">';
   h += '<span class="prname">' + esc(it.name) + '</span>';
   if (meta.length) h += '<span class="prmeta">' + esc(meta.join(' · ')) + '</span>';
-  if (it.consultDate) h += '<span class="prdate">📅 ' + esc(prospectDateText(it.consultDate)) + '</span>';
+  if (it.consultDate) h += '<span class="prdate">📅 ' + esc(prospectDateText(it.consultDate) + (it.consultTime ? ' ' + it.consultTime : '')) + '</span>';   // v88 — 상담시간도 함께
   h += '<span class="prbadge ' + prospectStatusCls(st) + '">' + esc(st) + '</span>';
   h += '</div>';
   if (it.wish) h += '<div class="prline"><span class="lb">🕒 희망</span><span>' + esc(it.wish) + '</span></div>';

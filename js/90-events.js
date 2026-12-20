@@ -187,6 +187,13 @@ function wire(){
     paintTTAllList();
   });
   $('#ttAllList').addEventListener('click', function(e){
+    var tq = e.target.closest('[data-ttq]');      // v88 — 🔍 진도 조회 · 📁 자료함
+    if (tq){
+      if (e.stopPropagation) e.stopPropagation();
+      var qr = tq.closest('.ttallrow');
+      if (qr) stuQuickAct(tq.dataset.ttq, qr.dataset.name, qr.dataset.teacher);
+      return;
+    }
     var cp = e.target.closest('[data-ttcopy]');   // v71 — 🔗 학부모 진도표 링크 복사
     if (cp){ if (e.stopPropagation) e.stopPropagation(); ttAllCopyLink(cp); return; }
     var r = e.target.closest('.ttallrow');
@@ -195,7 +202,7 @@ function wire(){
   });
   $('#ttAllList').addEventListener('keydown', function(e){
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    if (e.target.closest && e.target.closest('[data-ttcopy]')) return;
+    if (e.target.closest && (e.target.closest('[data-ttcopy]') || e.target.closest('[data-ttq]'))) return;
     var r = e.target.closest('.ttallrow');
     if (!r) return;
     e.preventDefault();
@@ -665,9 +672,21 @@ function wire(){
   if ($('#noteImgCopy')) $('#noteImgCopy').addEventListener('click', noteCopyImage);
   if ($('#noteAuto')) $('#noteAuto').addEventListener('click', noteAutoFill);
   if ($('#detail')) $('#detail').addEventListener('click', function(e){
+    var sq = e.target.closest('[data-sq]');   // v88 — 🔍 진도 조회 · 📁 자료함 · 🔗 학부모 링크 복사
+    if (sq){
+      var sqn = sq.dataset.name || S.current;
+      if (sqn) stuQuickAct(sq.dataset.sq, sqn, S.t);
+      return;
+    }
     var b = e.target.closest('[data-noteopen]');
     if (b) noteOpen(b.dataset.noteopen);
   });
+  /* v88 — 🎯 오늘 상담 배지 → 🎯 예비생·상담 탭 · 개념노트 위 빠른 선택 칩(최근 뽑은 단원 · 다음 단원) */
+  if ($('#todayConsultBar')) $('#todayConsultBar').addEventListener('click', function(e){
+    var tc = e.target.closest('[data-tcopen]');
+    if (tc) openProspectTab();
+  });
+  if ($('#noteQuick')) $('#noteQuick').addEventListener('click', noteQuickClick);
 
   // 명단 관리
   $('#btnRoster').addEventListener('click', openRoster);

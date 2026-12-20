@@ -106,6 +106,83 @@ function selectStudent(name){
   renderStudent(name);
 }
 
+/* ───── v88 — 학생 원클릭 이동 (🔍 진도 조회 · 📁 자료함 · 🔗 학부모 링크 복사) ─────
+ *  · 오늘의 수업 입력 줄 · 시간표 옆 전체 목록 · 학생별 진도 조회 헤더 · 자료함 헤더에서 같은 버튼을 씁니다.
+ *  · 🔍 진도 조회: 그 학생의 진도 조회로 이동(이미 있으면 맨 위로) · 📁 자료함: 진도 조회의 📁 학생 자료함으로 바로
+ *    (자료함을 쓰는 반 FILE_TEACHERS 일 때만) · 🔗 학부모 링크 복사: 학부모 전용 진도표 주소(?p=)를 클립보드로 복사. */
+function stuIsWon(name, teacher){
+  teacher = teacher || S.t;
+  if (!unassignedOf(teacher, name)) return false;
+  return statusOf(name, teacher) === '휴원';
+}
+/** 🔍 진도 조회 · 📁 자료함 · 🔗 학부모 링크 복사 버튼 한 줄 — {icon:true} 면 아이콘만(좁은 표 칸용) */
+function stuQaHtml(name, o){
+  o = o || {};
+  var ic = !!o.icon;
+  var h = '<span class="sqacts' + (o.cls ? ' ' + o.cls : '') + '">';
+  h += '<button type="button" class="sqbtn' + (ic ? ' icon' : '') + '" data-sq="lookup" data-name="' + esc(name) + '"' +
+    ' title="' + esc(ic ? (name + ' 진도 조회로 이동') : (name + ' 학생 진도 조회 맨 위로 이동')) + '"' +
+    ' aria-label="' + esc(name + ' 진도 조회') + '">' + (ic ? '🔍' : '🔍 진도 조회') + '</button>';
+  if (fileVaultOn(o.teacher || S.t)){
+    h += '<button type="button" class="sqbtn' + (ic ? ' icon' : '') + '" data-sq="files" data-name="' + esc(name) + '"' +
+      ' title="' + esc(name + ' 학생 자료함 열기') + '"' +
+      ' aria-label="' + esc(name + ' 자료함') + '">' + (ic ? '📁' : '📁 자료함') + '</button>';
+  }
+  h += '<button type="button" class="sqbtn' + (ic ? ' icon' : '') + '" data-sq="link" data-name="' + esc(name) + '"' +
+    ' title="' + esc(name + ' 학부모 전용 진도표 링크 복사') + '"' +
+    ' aria-label="' + esc(name + ' 학부모 링크 복사') + '">' + (ic ? '🔗' : '🔗 학부모 링크 복사') + '</button>';
+  h += '</span>';
+  return h;
+}
+/** 🔗 학부모 전용 진도표 링크(?p=)를 클립보드로 복사 — 진도 기록·토큰이 없거나 휴원생이면 안내만 */
+function stuCopyParentLink(name, teacher){
+  teacher = teacher || S.t;
+  if (!name) return false;
+  if (stuIsWon(name, teacher)){
+    toast(name + ' 님은 휴원생이라 학부모 진도표 링크를 제공하지 않습니다.', true);
+    return false;
+  }
+  var link = ttAllLinkFor(teacher, name);
+  if (!link){
+    if (!nlazyReady()){
+      if (typeof nlazyEnsure === 'function') nlazyEnsure();
+      toast(name + ' 학부모 진도표 링크를 불러오는 중입니다. 잠시 후 다시 눌러 주세요.');
+      return false;
+    }
+    toast(name + ' 님은 개념노트 진도 기록이 아직 없어 학부모 진도표 링크가 없습니다.', true);
+    return false;
+  }
+  writeClipboard(link, function(){
+    toast(name + ' 학부모용 진도표 링크를 복사했습니다. 보낼 곳에 붙여넣기 하세요.');
+  }, function(){
+    toast('복사하지 못했습니다. 링크를 직접 선택해 복사해 주세요.', true);
+  });
+  return true;
+}
+/** 원클릭 이동 — action 'lookup' | 'files' | 'link' */
+function stuQuickAct(action, name, teacher){
+  if (!name) return;
+  teacher = teacher || S.t;
+  if (action === 'link'){ stuCopyParentLink(name, teacher); return; }
+  if (action !== 'lookup' && action !== 'files') return;
+  if (teacher !== S.t && (S.teachers || []).indexOf(teacher) >= 0) setTeacher(teacher);
+  showTab('lookup');
+  selectStudent(name);
+  var jump = function(){
+    try {
+      if (action === 'files'){
+        var fv = document.querySelector('#detail #fv');
+        if (fv && typeof fv.scrollIntoView === 'function') fv.scrollIntoView({ block: 'start' });
+        else if (fv && typeof fv.getBoundingClientRect === 'function') fv.scrollIntoView();
+      } else {
+        var dh = document.querySelector('#detail .dhead');
+        if (dh && typeof dh.scrollIntoView === 'function') dh.scrollIntoView({ block: 'start' });
+      }
+    } catch (e) {}
+  };
+  if (typeof setTimeout === 'function') setTimeout(jump, 30); else jump();
+}
+
 /* ────────────── 월별 보기 도우미 (v14) ──────────────
  *  S.mon = 'YYYY-MM' : 그 달 기록 + 직전 달 마지막 7일을 이어서
  *  S.mon = 'all'     : 달별로 묶어서 전체
@@ -488,6 +565,8 @@ function renderStudent(name, silent){
       '<button type="button" class="btn ghost mini noteopen" data-noteopen="' + esc(name) + '"' +
         ' title="개념노트 단원별 진도를 표시하고, 학부모 문자로 보낼 텍스트 표·이미지를 만듭니다">📊 개념노트 진도표</button>' +
     '</div>' +
+    /* v88 — 🔍 진도 조회 · 📁 자료함 · 🔗 학부모 링크 복사 — 학생 이름 아래 한 줄 원클릭 이동 */
+    '<div class="sqbar" id="stuQaBar">' + stuQaHtml(name) + '</div>' +
     /* v50 — 큰 카드 4개 → 선택한 월 기준 한 줄 요약 + 개념노트 진도율 */
     '<div class="lksum" id="lkSum">' +
       '<span class="lksline">' + lkLineHtml(name) + '</span>' +

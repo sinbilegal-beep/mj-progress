@@ -234,6 +234,7 @@ function setTeacher(t){
   if (!$('#view-msg').classList.contains('hidden')){ ensureMsgInit(); renderMsg(); }
   if (!$('#view-exam').classList.contains('hidden')) renderExams();
   if (GB.open) renderGbModal();   // v71 — 보강 관리 모달이 열려 있으면 새 선생님 기준으로
+  try { prospectWarm(); } catch (ePW) {}   // v88 — 🎯 오늘 상담 배지용 예비생 목록(한 번만 조용히)
   toast(S.t + ' 화면으로 바꿨습니다.');
 }
 
