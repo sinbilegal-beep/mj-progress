@@ -34,7 +34,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=90">
+<link rel="stylesheet" href="css/app.css?v=89">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <!-- v82 — 🖨️ 수업준비 3종 세트 합본 PDF: pdf-lib 으로 PDF 를 한 파일로 합칩니다(로드 실패·오프라인이면 Drive 링크 안내) -->
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
@@ -65,7 +65,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v90</div>
+      <div class="s">v89</div>
     </div>
   </div>
   <div class="tbar">
@@ -311,7 +311,7 @@
   </section>
 </main>
 
-<!-- ───── 명단 관리 모달 (v85 두 탭 · v86 학교 셀렉트 + 예비생→할일 연동 · v87 예비생 낙관적 UI · v88 상담시간 + 캘린더 자동 등록 · v90 ❄️ 특강 신청 불러오기) ───── -->
+<!-- ───── 명단 관리 모달 (v85 두 탭 · v86 학교 셀렉트 + 예비생→할일 연동 · v87 예비생 낙관적 UI · v88 상담시간 + 캘린더 자동 등록) ───── -->
 <div class="modal hidden" id="rosterModal">
   <div class="sheet roster">
     <div class="mhead">
@@ -355,11 +355,6 @@
     <!-- 탭 2 — 🎯 예비생·상담 (v85): 등록/수정 폼 · 상태 필터 칩 · 카드 목록 · 상태 빠른 변경 · ✅ 재원생 등록 -->
     <div class="rtab-pane hidden" id="rPanePros">
       <div class="mbody prbody" id="prBody">
-        <!-- v90 — ❄️ 특강 신청 불러오기: 겨울방학 특강 신청 현황 시트(시트1) → 예비생·상담 -->
-        <div class="spimpbar" id="spImportBar">
-          <button type="button" class="btn primary mini spimpbtn" id="btnSpImport" title="겨울방학 특강 신청서에 들어온 학생을 골라 예비생·상담으로 불러옵니다">❄️ 특강 신청 불러오기</button>
-          <span class="spimphint" id="spImportHint">겨울방학 특강 신청 현황 시트에서 새 신청을 읽어 <b>예비생·상담</b>과 <b>📝 할일</b>에 한 번에 넣습니다.</span>
-        </div>
         <div class="prform" id="prForm">
           <div class="prfh">
             <b id="prFormTitle">➕ 예비생·상담 추가</b>
@@ -385,30 +380,6 @@
         <div class="mlist prlist" id="prList"></div>
       </div>
       <div class="mfoot">상담일 최신순으로 보여 줍니다. <b>✅ 재원생 등록</b>을 누르면 지금 선생님 반 명단에 <b>🌱 신입생</b>으로 들어가고, <b>👥 재원생 명단</b> 탭에서 바로 요일·시간을 정할 수 있습니다. 예비생·상담 기록은 <b>예비생</b> 시트에 저장되고, 상태가 <b>상담예정</b>이면 <b>📝 할일</b> 목록에도 자동으로 들어갑니다(상담완료·등록·보류로 바꾸면 할일은 완료 처리). <b>상태가 상담예정이고 상담일이 있으면 구글 캘린더(엠앤제이학원일정)에도 자동으로 등록됩니다</b>(상담시간이 있으면 그 시각부터 1시간, 비우면 종일 · 상담완료·등록·보류로 바꾸거나 삭제하면 일정도 정리).</div>
-    </div>
-  </div>
-</div>
-
-<!-- ───── v90 — ❄️ 특강 신청 불러오기 모달 (겨울방학 특강 신청 현황 시트 → 예비생·상담) ───── -->
-<div class="modal hidden" id="spModal">
-  <div class="sheet spmsheet">
-    <div class="mhead">
-      <b>❄️ 특강 신청 불러오기</b>
-      <span class="mhint" id="spmHint">불러올 학생을 골라 주세요</span>
-      <span class="mcount" id="spmCount"></span>
-      <button class="mclose" id="spmClose" type="button" title="닫기">✕</button>
-    </div>
-    <div class="mbody spmbody">
-      <div class="spmtools">
-        <button type="button" class="prbtn" id="spmAll">전체 선택</button>
-        <button type="button" class="prbtn" id="spmReload">↻ 새로고침</button>
-        <span class="spmnote" id="spmNote"></span>
-      </div>
-      <div class="spmlist" id="spmList"></div>
-    </div>
-    <div class="mfoot spmfoot">
-      <span class="spmfootnote">선택한 학생은 <b>예비생·상담</b>에 <b>상담예정</b>(상담일 비움)으로 들어가고 <b>📝 할일</b>에도 자동으로 추가됩니다.</span>
-      <button type="button" class="btn primary mini" id="spmImport" disabled>선택한 학생 예비생으로 불러오기</button>
     </div>
   </div>
 </div>
@@ -639,19 +610,19 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=90"></script>
-<script src="js/10-core.js?v=90"></script>
-<script src="js/20-cache.js?v=90"></script>
-<script src="js/30-queue.js?v=90"></script>
-<script src="js/40-exams.js?v=90"></script>
-<script src="js/45-common.js?v=90"></script>
-<script src="js/50-input.js?v=90"></script>
-<script src="js/55-roster.js?v=90"></script>
-<script src="js/60-lookup.js?v=90"></script>
-<script src="js/65-files.js?v=90"></script>
-<script src="js/70-note.js?v=90"></script>
-<script src="js/80-todo.js?v=90"></script>
-<script src="js/90-events.js?v=90"></script>
-<script src="js/99-boot.js?v=90"></script>
+<script src="js/00-api.js?v=89"></script>
+<script src="js/10-core.js?v=89"></script>
+<script src="js/20-cache.js?v=89"></script>
+<script src="js/30-queue.js?v=89"></script>
+<script src="js/40-exams.js?v=89"></script>
+<script src="js/45-common.js?v=89"></script>
+<script src="js/50-input.js?v=89"></script>
+<script src="js/55-roster.js?v=89"></script>
+<script src="js/60-lookup.js?v=89"></script>
+<script src="js/65-files.js?v=89"></script>
+<script src="js/70-note.js?v=89"></script>
+<script src="js/80-todo.js?v=89"></script>
+<script src="js/90-events.js?v=89"></script>
+<script src="js/99-boot.js?v=89"></script>
 </body>
 </html>
