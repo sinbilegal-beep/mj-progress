@@ -2220,3 +2220,52 @@
   .nquick{margin:0 12px 8px}
   .todayconsult{margin:-2px 0 8px;padding:6px 9px}
 }
+
+/* ═══════════════ v90 — ❄️ 특강 신청 불러오기 (겨울방학 특강 신청 현황 시트 → 예비생·상담) ═══════════════ */
+.spimpbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.spimpbar .spimpbtn{height:34px;padding:0 12px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.spimpbar .spimphint{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.45}
+.spimpbar .spimphint b{color:#1d4fd7}
+.modal .sheet.spmsheet{width:min(760px,92vw);max-height:86vh}
+.spmbody{padding:12px 16px 14px;display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0;overflow:auto}
+.spmtools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.spmtools .prbtn{height:28px}
+.spmtools .spmnote{font-size:11px;font-weight:700;color:#7d8ea6;line-height:1.45}
+.spmlist{display:flex;flex-direction:column;gap:8px}
+.spcard{display:flex;align-items:flex-start;gap:9px;border:1px solid #e3eaf3;border-radius:11px;padding:10px 11px;background:#fff;
+  box-shadow:0 1px 2px rgba(20,40,70,.04);cursor:pointer}
+.spcard:hover{border-color:#bcd2f3;background:#fafcff}
+.spcard.on{border-color:#7ea7f0;background:#f4f9ff;box-shadow:0 0 0 2px rgba(37,99,235,.10)}
+.spcard.already{background:#f8fafc;border-color:#e6ecf4;cursor:default}
+.spcard.already:hover{background:#f8fafc;border-color:#e6ecf4}
+.spcard .spck{flex:0 0 auto;width:17px;height:17px;margin:2px 0 0;accent-color:var(--blue);cursor:pointer}
+.spcard.already .spck{cursor:not-allowed}
+.spcard .spmain{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.spcard .sptop2{display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap}
+.spcard .spname{font-size:14px;font-weight:800;letter-spacing:-.25px;color:var(--ink)}
+.spcard .spmeta{font-size:11.5px;font-weight:700;color:#6b7f99}
+.spcard .spwhen{font-size:11px;font-weight:800;color:#41536b;background:#f2f6fb;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.spbadge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid;white-space:nowrap;line-height:1}
+.spbadge.roster{background:#e8f6f4;border-color:#b3ded8;color:#0f766e}
+.spbadge.pros{background:#eef5ff;border-color:#c9dcf9;color:#1d4fd7}
+.spcard .spline{display:flex;gap:6px;align-items:flex-start;font-size:12px;line-height:1.55;color:#33465f;margin-top:4px}
+.spcard .spline i{flex:0 0 auto;font-style:normal;font-weight:800;color:#8794a6;font-size:11px;padding-top:1px;white-space:nowrap}
+.spcard .spline>span:last-child{min-width:0;word-break:break-word}
+.spcard .spnotetext{white-space:pre-wrap}
+.spmfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.spmfoot .spmfootnote{flex:1 1 240px;min-width:0;font-size:11px;line-height:1.45;color:var(--muted)}
+.spmfoot .spmfootnote b{color:#33465f}
+.spmfoot .btn{flex:0 0 auto;height:34px;padding:0 13px;font-size:12.5px;white-space:nowrap}
+.spmfoot .btn:disabled{opacity:.5;cursor:not-allowed}
+@media (max-width:768px){
+  .spimpbar{margin:0 0 8px;gap:5px}
+  .spimpbar .spimpbtn{height:38px;width:100%;font-size:13.5px}
+  .spimpbar .spimphint{font-size:11px}
+  .modal .sheet.spmsheet{width:94vw;max-height:88vh}
+  .spmbody{padding:10px 11px 12px}
+  .spcard{padding:10px}
+  .spcard .spck{width:20px;height:20px}
+  .spmfoot{padding:9px 11px 11px;gap:7px}
+  .spmfoot .spmfootnote{flex:1 1 100%;font-size:10.5px}
+  .spmfoot .btn{width:100%;height:40px;font-size:13.5px}
+}
