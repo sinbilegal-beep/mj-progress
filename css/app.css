@@ -2220,3 +2220,73 @@
   .nquick{margin:0 12px 8px}
   .todayconsult{margin:-2px 0 8px;padding:6px 9px}
 }
+
+/* ═══════════════ v89g — 수업 입력 화면 가독성 개편 (화면 전용 · 1안 + 2안) ═══════════════
+   1안 — 상단 3줄 띠(🕒 보강 예정 · 🧩 이번 달 결석(보강 미정) · 📝 학사일정 D-day)를 한 줄 요약 바(#topSum)로 접기.
+         기본은 접힘 — 수업 입력 표가 바로 위로 올라오고, #topStrips 가 부드럽게 펼쳐집니다.
+   2안 — 학생 줄(.who .row2)의 「저장됨」 배지는 옅은 회색 점으로 낮추고(결석 저장은 그대로 빨강),
+         🔍 📁 🔗 아이콘 버튼은 평소 옅은 모노톤 · hover / tap / 포커스 때 선명하게. */
+/* 1안 · 한 줄 요약 바 */
+.topsum{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:-4px 0 10px;padding:5px 8px;
+  background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 3px rgba(23,50,77,.04);min-width:0}
+.topsum .tschip{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:13px;
+  border:1px solid #e0e5ee;background:#f8fafc;color:#41536b;font-family:inherit;font-size:12px;font-weight:800;
+  letter-spacing:-.1px;white-space:nowrap;line-height:1;cursor:pointer}
+.topsum .tschip b{font-weight:800;font-variant-numeric:tabular-nums}
+.topsum .tschip.ex{background:#fffaf1;border-color:#f0dcc0;color:#8a5528}
+.topsum .tschip.ex b{color:#b4530f}
+.topsum .tschip.ex:hover{background:#fff3e2;border-color:#dfb98a}
+.topsum .tschip.gb{background:#f7f9fd;border-color:#dbe4f0;color:#3d4d63}
+.topsum .tschip.gb b{color:#2f5f9e}
+.topsum .tschip.gb:hover{background:#eef3fb;border-color:#c3d4ea}
+.topsum .tschip.dd{background:#f5f9ff;border-color:#cfe0f7;color:#2c4a78}
+.topsum .tschip.dd b{color:#1d4fd7}
+.topsum .tschip.dd:hover{background:#eaf3ff;border-color:#9fc2fb}
+.topsum .tsmng{display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 9px;border-radius:13px;
+  border:1px solid #c9dcff;background:#f5f9ff;color:#2f5f9e;font-family:inherit;font-size:12px;font-weight:800;
+  white-space:nowrap;line-height:1;cursor:pointer}
+.topsum .tsmng:hover{background:#eaf2ff;border-color:#9fc2fb}
+.topsum .tssp{flex:1 1 auto;min-width:0}
+.topsum .tstog{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:13px;
+  border:1px solid #d6e0ee;background:#f7faff;color:#2f5f9e;font-family:inherit;font-size:12px;font-weight:800;
+  white-space:nowrap;line-height:1;cursor:pointer}
+.topsum .tstog:hover{background:#eaf2ff;border-color:#9fc2fb}
+.topsum.open .tstog{background:#eaf0f9;border-color:#c3cfdf;color:#41536b}
+.topsum .tstog .ar{font-size:10px;line-height:1;color:#6b7d95}
+.topsum .tschip:focus-visible,.topsum .tsmng:focus-visible,.topsum .tstog:focus-visible{outline:2px solid #9ec3fb;outline-offset:1px}
+/* 1안 · 접힘/펼침 — 높이 0 에서 부드럽게 열립니다. 접힌 동안은 탭 이동·보조기기에서도 숨김 */
+.topstrips{display:grid;grid-template-rows:1fr;min-width:0;opacity:1;visibility:visible;
+  transition:grid-template-rows .24s ease,opacity .2s ease,visibility 0s linear 0s}
+.topstrips .tsin{overflow:hidden;min-height:0;min-width:0}
+.topstrips .tsin > *{margin-top:0}
+.topstrips.closed{grid-template-rows:0fr;opacity:0;visibility:hidden;pointer-events:none;
+  transition:grid-template-rows .24s ease,opacity .18s ease,visibility 0s linear .24s}
+
+/* 2안 · 「저장됨」 배지 — 평소엔 옅은 회색 점 + 흐린 글씨 (결석 저장 .abs-saved 는 기존처럼 빨갛게) */
+.who .row2 .badge-saved:not(.abs-saved){background:transparent;border-color:transparent;color:#a9b5c3;
+  font-weight:600;font-size:10px;padding:0 2px;gap:4px}
+.who .row2 .badge-saved:not(.abs-saved)::before{content:'';width:5px;height:5px;border-radius:50%;
+  background:#b8c5d3;display:inline-block;flex:0 0 auto}
+/* 2안 · 학생 줄 아이콘 버튼(🔍 📁 🔗) — 평소 옅은 모노톤, hover / tap / 포커스 때 선명하게 */
+.who .row2 .sqacts.rowqa .sqbtn.icon{opacity:.42;filter:grayscale(1);background:transparent;
+  border-color:transparent;color:#5c6a80;
+  transition:opacity .12s ease,filter .12s ease,background .12s ease,border-color .12s ease,color .12s ease}
+@media (hover:hover){
+  table.grid tbody tr:hover .who .row2 .sqacts.rowqa .sqbtn.icon{opacity:1;filter:none}
+}
+.who .row2 .sqacts.rowqa .sqbtn.icon:hover,
+.who .row2 .sqacts.rowqa .sqbtn.icon:focus-visible,
+.who .row2 .sqacts.rowqa .sqbtn.icon:active,
+table.grid tbody tr:focus-within .who .row2 .sqacts.rowqa .sqbtn.icon{opacity:1;filter:none}
+.who .row2 .sqacts.rowqa .sqbtn.icon:hover,
+.who .row2 .sqacts.rowqa .sqbtn.icon:focus-visible,
+.who .row2 .sqacts.rowqa .sqbtn.icon:active{background:#eef5ff;border-color:#9fc2fb;color:#1d4fd7}
+
+@media (max-width:768px){
+  .topsum{gap:4px;padding:5px 7px;margin:-2px 0 8px}
+  .topsum .tschip,.topsum .tsmng,.topsum .tstog{height:28px;padding:0 9px;font-size:12px}
+}
+@media (max-width:600px){
+  /* 좁은 화면: 상단 .bar 에 📋 보강 관리 버튼이 이미 있어 요약 바에서는 감춥니다 — 1~2줄 유지 */
+  .topsum .tsmng{display:none}
+}

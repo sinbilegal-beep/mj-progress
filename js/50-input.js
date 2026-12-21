@@ -300,7 +300,7 @@ function paintGangboMiss(){
   var el = $('#gbMiss');
   if (!el) return;
   var list = gangboMissList();
-  if (!list.length){ GBOPEN = false; el.classList.add('hidden'); el.classList.remove('open'); el.innerHTML = ''; return; }
+  if (!list.length){ GBOPEN = false; el.classList.add('hidden'); el.classList.remove('open'); el.innerHTML = ''; paintTopSum(); return; }
   el.classList.remove('hidden');
   if (GBOPEN) el.classList.add('open'); else el.classList.remove('open');
   el.innerHTML = '<button type="button" class="gbtog" data-gbtoggle="1" aria-expanded="' + (GBOPEN ? 'true' : 'false') + '"' +
@@ -315,11 +315,63 @@ function paintGangboMiss(){
         esc(mdDot(x.d) + ' 결석 — 이 뒤로 보강이 없습니다. 누르면 ' + x.n + ' 학생 진도 조회로 갑니다') + '">' +
         esc(x.n) + '</button>';
     }).join('<span class="sep">·</span>') + '</div>';
+  paintTopSum();   // v89g — 한 줄 요약 바 숫자도 함께 맞춥니다
 }
 /** v53 — 머리 칩을 누를 때마다 접기 ↔ 펼치기 (화살표도 ▾ / ▴ 로 바뀝니다) */
 function toggleGbMiss(){
   GBOPEN = !GBOPEN;
   paintGangboMiss();
+}
+
+/* ───── v89g · 1안 — 상단 3줄 띠(보강 예정 · 이번 달 결석(보강 미정) · 학사일정 D-day)를 한 줄 요약 바로 접기 ─────
+ * 평소에는 요약 한 줄만 두고(기본 접힘) 수업 입력 표가 바로 위로 올라오게 합니다.
+ * 「펼치기」를 누르면 기존 3줄 띠(#topStrips)가 부드럽게 펼쳐지고, 칩을 누르면 그 띠의 상세까지 열어 줍니다.
+ * 펼침 상태(TOPOPEN)는 화면을 다시 그려도 그대로 두고, 새로 열면 항상 접힌 채로 시작합니다. */
+var TOPOPEN = false;
+/** 요약 바 숫자 — 보강 날짜 수 · 결석(보강 미정) 명수 · D-day 학교 수 */
+function topSumCounts(){
+  var ex = exJumpList(S.date).length;
+  var gb = gangboMissList().length;
+  var dd = 0, seen = {};
+  ddItemsFor(S.date || ymd(new Date())).forEach(function(t){ if (!seen[t.school]){ seen[t.school] = 1; dd++; } });
+  return { ex: ex, gb: gb, dd: dd };
+}
+function paintTopSum(){
+  var bar = $('#topSum'), strips = $('#topStrips');
+  if (!bar || !strips) return;
+  var c = topSumCounts();
+  var any = !!(c.ex || c.gb || c.dd);
+  bar.classList.toggle('hidden', !any);
+  strips.classList.toggle('hidden', !any);
+  if (!any){ TOPOPEN = false; strips.classList.add('closed'); return; }
+  var ex = $('#tsEx'), gb = $('#tsGb'), dd = $('#tsDd'), tog = $('#tsTog');
+  if (ex){
+    ex.classList.toggle('hidden', !c.ex);
+    ex.innerHTML = '🕒 보강 <b>' + c.ex + '</b>';
+    ex.title = c.ex ? ('보강 예정 ' + c.ex + '일 — 누르면 보강 날짜를 펼칩니다' + (TOPOPEN ? ' (다시 누르면 접힘)' : '')) : '';
+  }
+  if (gb){
+    gb.classList.toggle('hidden', !c.gb);
+    gb.innerHTML = '🧩 미정결석 <b>' + c.gb + '</b>';
+    gb.title = c.gb ? ('이번 달 결석(보강 미정) ' + c.gb + '명 — 누르면 이름을 펼칩니다') : '';
+  }
+  if (dd){
+    dd.classList.toggle('hidden', !c.dd);
+    dd.innerHTML = '📝 D-day <b>' + c.dd + '</b>';
+    dd.title = c.dd ? ('학사일정 D-day ' + c.dd + '개교 — 누르면 일정을 펼칩니다') : '';
+  }
+  bar.classList.toggle('open', TOPOPEN);
+  strips.classList.toggle('closed', !TOPOPEN);
+  if (tog){
+    tog.innerHTML = (TOPOPEN ? '접기' : '펼치기') + ' <span class="ar">' + (TOPOPEN ? '▴' : '▾') + '</span>';
+    tog.setAttribute('aria-expanded', TOPOPEN ? 'true' : 'false');
+    tog.title = TOPOPEN ? '상단 띠(보강 · 미정결석 · D-day)를 접습니다' : '상단 띠(보강 · 미정결석 · D-day)를 펼칩니다';
+  }
+}
+/** 펼치기 ↔ 접기 (open 을 주면 그 상태로) */
+function toggleTopStrips(open){
+  TOPOPEN = (open === undefined) ? !TOPOPEN : !!open;
+  paintTopSum();
 }
 
 /* ───── v71 · 📋 보강 관리 모달 — 보강 미정 학생과 잡혀 있는 보강을 한눈에 ─────
@@ -684,8 +736,9 @@ function rowFor(name, idx, total, isSpRow, entry){
       '<div class="row2">' +
         examBadgeHtml(name, S.date) +
         '<button class="abs' + (absState.live ? ' on' : '') + '" data-act="abs">결석</button>' +
-        '<span class="badge-saved' + (absState.saved ? ' abs-saved' : '') + (rec ? '' : ' hidden') + '">' +
-          (absState.saved ? '✕ 결석 저장됨' : '✓ 저장됨') + '</span>' +
+        '<span class="badge-saved' + (absState.saved ? ' abs-saved' : '') + (rec ? '' : ' hidden') + '" title="' +
+          (absState.saved ? '결석으로 저장된 줄입니다' : '오늘 진도가 저장되어 있습니다') + '">' +
+          (absState.saved ? '✕ 결석 저장됨' : '저장됨') + '</span>' +
         (isSp ? '<span class="tag-sp">[특강]</span>' : '') +
         (isExtra ? '<span class="tag-extra">' + (isSp ? '오늘만' : '보강') + '</span><button class="rmx" data-act="rmextra" title="오늘 목록에서 빼기">✕</button>' : '') +
         stuQaHtml(name, { icon: true, cls: 'rowqa' }) +   /* v88 — 🔍 진도 조회 · 📁 자료함 · 🔗 학부모 링크 복사 */
@@ -738,7 +791,8 @@ function patchRow(tr){
   if (badge){
     badge.classList.toggle('hidden', !rec);
     badge.classList.toggle('abs-saved', absState.saved);
-    badge.textContent = absState.saved ? '✕ 결석 저장됨' : '✓ 저장됨';
+    badge.textContent = absState.saved ? '✕ 결석 저장됨' : '저장됨';
+    badge.title = absState.saved ? '결석으로 저장된 줄입니다' : '오늘 진도가 저장되어 있습니다';
   }
   var btn = tr.querySelector('td.act .btnrow');
   if (btn){

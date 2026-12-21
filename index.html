@@ -34,7 +34,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=89">
+<link rel="stylesheet" href="css/app.css?v=89g">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <!-- v82 — 🖨️ 수업준비 3종 세트 합본 PDF: pdf-lib 으로 PDF 를 한 파일로 합칩니다(로드 실패·오프라인이면 Drive 링크 안내) -->
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
@@ -65,7 +65,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v89</div>
+      <div class="s">v89g</div>
     </div>
   </div>
   <div class="tbar">
@@ -115,13 +115,26 @@
 
     <!-- v88 — 🎯 오늘 날짜 예비생 상담 배지 (누르면 🎯 예비생·상담 탭이 열립니다) -->
     <div class="todayconsult hidden" id="todayConsultBar"></div>
-    <div class="exjump hidden" id="exJump"></div>
-    <div class="gbmiss hidden" id="gbMiss"></div>
 
-    <div class="dday hidden closed" id="ddayBar">
-      <button class="ddh" id="ddHead"></button>
-      <div class="ddbody" id="ddBody"></div>
+    <!-- v89g — 1안 · 상단 3줄 띠(보강 예정 · 이번 달 결석(보강 미정) · 학사일정 D-day)를 한 줄 요약 바로 접기.
+         기본은 접힘 — 펼치기(또는 칩)를 누르면 아래 #topStrips 의 기존 3줄 띠가 부드럽게 펼쳐집니다. -->
+    <div class="topsum hidden" id="topSum">
+      <button type="button" class="tschip ex hidden" id="tsEx" data-tstop="ex"></button>
+      <button type="button" class="tschip gb hidden" id="tsGb" data-tstop="gb"></button>
+      <button type="button" class="tschip dd hidden" id="tsDd" data-tstop="dd"></button>
+      <button type="button" class="tsmng" data-gbopen="1" title="보강 미정 학생과 잡혀 있는 보강 일정을 한눈에 보고 예약·취소합니다" aria-label="보강 관리">📋 <span class="tsm-txt">보강 관리</span></button>
+      <span class="tssp"></span>
+      <button type="button" class="tstog" id="tsTog" aria-expanded="false" aria-controls="topStrips" aria-label="상단 요약 펼치기">펼치기 <span class="ar">▾</span></button>
     </div>
+    <div class="topstrips closed hidden" id="topStrips"><div class="tsin">
+      <div class="exjump hidden" id="exJump"></div>
+      <div class="gbmiss hidden" id="gbMiss"></div>
+
+      <div class="dday hidden closed" id="ddayBar">
+        <button class="ddh" id="ddHead"></button>
+        <div class="ddbody" id="ddBody"></div>
+      </div>
+    </div></div>
 
     <div class="extra-bar hidden" id="extraBar">
       <span class="lbl">오늘만(보강)</span>
@@ -610,19 +623,19 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=89"></script>
-<script src="js/10-core.js?v=89"></script>
-<script src="js/20-cache.js?v=89"></script>
-<script src="js/30-queue.js?v=89"></script>
-<script src="js/40-exams.js?v=89"></script>
-<script src="js/45-common.js?v=89"></script>
-<script src="js/50-input.js?v=89"></script>
-<script src="js/55-roster.js?v=89"></script>
-<script src="js/60-lookup.js?v=89"></script>
-<script src="js/65-files.js?v=89"></script>
-<script src="js/70-note.js?v=89"></script>
-<script src="js/80-todo.js?v=89"></script>
-<script src="js/90-events.js?v=89"></script>
-<script src="js/99-boot.js?v=89"></script>
+<script src="js/00-api.js?v=89g"></script>
+<script src="js/10-core.js?v=89g"></script>
+<script src="js/20-cache.js?v=89g"></script>
+<script src="js/30-queue.js?v=89g"></script>
+<script src="js/40-exams.js?v=89g"></script>
+<script src="js/45-common.js?v=89g"></script>
+<script src="js/50-input.js?v=89g"></script>
+<script src="js/55-roster.js?v=89g"></script>
+<script src="js/60-lookup.js?v=89g"></script>
+<script src="js/65-files.js?v=89g"></script>
+<script src="js/70-note.js?v=89g"></script>
+<script src="js/80-todo.js?v=89g"></script>
+<script src="js/90-events.js?v=89g"></script>
+<script src="js/99-boot.js?v=89g"></script>
 </body>
 </html>

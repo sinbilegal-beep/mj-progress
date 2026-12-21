@@ -315,6 +315,24 @@ function wire(){
     showTab('lookup');
   });
 
+  // v89g — 1안 · 상단 3줄 띠 한 줄 요약 바: 펼치기/접기 · 칩을 누르면 그 띠의 상세까지 열기 · 📋 보강 관리
+  if ($('#topSum')) $('#topSum').addEventListener('click', function(e){
+    if (e.target.closest('[data-gbopen]')){ openGbModal(); return; }
+    var ch = e.target.closest('[data-tstop]');
+    if (e.target.closest('#tsTog')){ toggleTopStrips(); return; }
+    if (!ch) return;
+    var which = ch.dataset.tstop;
+    if (which === 'ex'){ toggleTopStrips(); return; }
+    var wasOpen = TOPOPEN;
+    if (!wasOpen) toggleTopStrips(true);          // 접혀 있으면 먼저 펼치고, 그 칩의 상세도 열어 줍니다
+    if (which === 'gb' && !$('#gbMiss').classList.contains('hidden') && (wasOpen || !GBOPEN)) toggleGbMiss();
+    if (which === 'dd' && !$('#ddayBar').classList.contains('hidden') && (wasOpen || !S.ddOpen)){
+      S.ddOpen = !S.ddOpen;
+      try { localStorage.setItem(DDKEY, S.ddOpen ? '1' : '0'); } catch(e2){}
+      renderDday();
+    }
+  });
+
   // v71 — 📋 보강 관리 모달 (보강 미정 | 잡혀 있는 보강 · 예약 · 취소)
   if ($('#btnGbManage')) $('#btnGbManage').addEventListener('click', openGbModal);
   if ($('#gbClose')) $('#gbClose').addEventListener('click', closeGbModal);

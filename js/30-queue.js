@@ -521,7 +521,7 @@ function renderDday(){
   if (!bar) return;
   var date = S.date || ymd(new Date());
   var items = ddItemsFor(date);
-  if (!items.length){ bar.classList.add('hidden'); return; }
+  if (!items.length){ bar.classList.add('hidden'); paintTopSum(); return; }   // v89g — 한 줄 요약 바 숫자도 맞춥니다
   bar.classList.remove('hidden');
   // 요약 줄 — 학교마다 가장 중요한 일정 하나
   var seenS = {}, byS = [];
@@ -548,4 +548,5 @@ function renderDday(){
     }).join('');
   }
   bar.classList.toggle('closed', !S.ddOpen);
+  paintTopSum();   // v89g — 한 줄 요약 바 숫자(D-day 개교 수) 함께 맞춥니다
 }
