@@ -1250,7 +1250,7 @@ function noteCopyImage(){
  *  · 버튼 누름은 단원 완료 토글과 분리합니다 — noteBodyClick 이 e.stopPropagation() 으로 끊습니다.
  */
 var NOTE_PREP = { state: '', seq: 0, unitKey: '', subject: '', unitTitle: '', nextUnitTitle: '', pages: 0, blanks: 0,
-  blobUrl: '', fname: '', files: [], missing: [], msg: '', printT: 0, printed: 0 };
+  blobUrl: '', fname: '', files: [], missing: [], msg: '', printT: 0, printed: 0, outMsg: '' };
 
 /** 대단원 이름 앞의 로마숫자(Ⅰ·Ⅱ·Ⅲ … 또는 I·II·III) → 번호. 없으면 0 */
 function noteMajorNo(major){
@@ -1400,7 +1400,7 @@ function notePrepReset(){
   if (NOTE_PREP.printT){ try { clearTimeout(NOTE_PREP.printT); } catch(e){} }
   if (NOTE_PREP.blobUrl){ try { if (typeof URL !== 'undefined' && URL.revokeObjectURL) URL.revokeObjectURL(NOTE_PREP.blobUrl); } catch(e2){} }
   NOTE_PREP = { state: '', seq: (NOTE_PREP.seq || 0) + 1, unitKey: '', subject: '', unitTitle: '', nextUnitTitle: '',
-    pages: 0, blanks: 0, blobUrl: '', fname: '', files: [], missing: [], msg: '', printT: 0, printed: 0 };
+    pages: 0, blanks: 0, blobUrl: '', fname: '', files: [], missing: [], msg: '', printT: 0, printed: 0, outMsg: '' };
   var bar = $('#notePrep'); if (bar) bar.className = 'nprepbar hidden';
   var msg = $('#notePrepMsg'); if (msg) msg.innerHTML = '';
   var acts = $('#notePrepActs'); if (acts) acts.classList.add('hidden');
@@ -1430,7 +1430,7 @@ function notePrepStart(key){
   var seq = (NOTE_PREP.seq || 0) + 1;
   if (NOTE_PREP.blobUrl){ try { if (typeof URL !== 'undefined' && URL.revokeObjectURL) URL.revokeObjectURL(NOTE_PREP.blobUrl); } catch(e0){} }
   NOTE_PREP = { state: 'busy', seq: seq, unitKey: String(key), subject: subj, unitTitle: curTitle,
-    nextUnitTitle: nextTitle, pages: 0, blanks: 0, blobUrl: '', fname: '', files: [], missing: [], msg: '', printT: 0, printed: 0 };
+    nextUnitTitle: nextTitle, pages: 0, blanks: 0, blobUrl: '', fname: '', files: [], missing: [], msg: '', printT: 0, printed: 0, outMsg: '' };
   notePrepPaint();
   call('apiPrepSetPdfs', [subj, curTitle, nextTitle], function(res){
     if (NOTE_PREP.seq !== seq) return;                 // 그동안 다른 세트를 눌렀으면 무시
@@ -1492,6 +1492,17 @@ function notePrepHandle(res, seq){
     try { notePrepRemember(NOTE_PREP.subject, NOTE_PREP.unitKey, NOTE_PREP.unitTitle); } catch (eRem) {}   // v88 — ⏱️ 최근 뽑은 단원에 기억
     notePrepPaint();
     notePrepPrint();
+    /* v91 · 3안 — 합본 PDF 가 실제로 만들어졌을 때만(성공) 그 학생의 「🖨️ 출력됨」 보관 배지를 자동 저장(새 단원으로 덮어쓰기).
+       오류·파일 없음·합치기 실패 때는 여기까지 오지 않으므로 기록하지 않습니다. */
+    try {
+      if (typeof prnAutoRecord === 'function' && NOTE.name && NOTE_PREP.unitTitle){
+        var prnName = NOTE.name, prnLabel = NOTE_PREP.unitTitle;
+        prnAutoRecord(prnName, prnLabel, function(ok){
+          if (NOTE_PREP.seq !== seq) return;     // 그동안 다른 세트를 눌렀으면 결과 바는 그대로 둡니다(보관 저장은 이미 반영)
+          if (ok){ NOTE_PREP.outMsg = '🖨️ 출력됨 표시됨'; notePrepPaint(); }
+        });
+      }
+    } catch (ePrnAuto) {}
   });
 }
 /** base64 → Uint8Array */
@@ -1601,6 +1612,7 @@ function notePrepPaint(){
     var full = (String(p.nextUnitTitle || '') !== '') && !(p.missing || []).length;
     html = '✅ ' + (full ? '3종 합본 PDF 준비 완료' : '수업준비 세트 PDF 준비 완료') + ' <b>(' + p.pages + '쪽' +
       (p.blanks ? ' · 양면 빈 페이지 ' + p.blanks + '장 포함' : '') + ')</b>';
+    if (p.outMsg) html += '<span class="nprepout">' + esc(p.outMsg) + '</span>';   // v91 · 3안 — 자동 보관 안내
     var miss = notePrepMissingText();
     if (miss) html += '<span class="nprepmiss">' + esc(miss) + '</span>';
   }

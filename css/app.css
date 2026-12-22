@@ -2386,3 +2386,72 @@ table.grid tbody tr:focus-within .who .row2 .sqacts.rowqa .sqbtn.icon{opacity:1;
   .spmfoot .spmfootnote{flex:1 1 100%;font-size:10.5px}
   .spmfoot .btn{width:100%;height:40px;font-size:13.5px}
 }
+
+/* ═══════════════ v91 — 🖨️ 출력됨 보관 배지 (학생별 · 다음 수업에도 자동 표시 · 1안 + 3안) ═══════════════
+   평소 — 학생 줄(.who .row2)에 아주 조용한 작은 버튼 `🖨️ 출력` (v89g 흐린 톤과 어울리게 옅게)
+   보관 중 — 청록/에메랄드 배지 `🖨️ 출력됨 · 0201.원과 직선` (결석 저장 줄의 빨강과 색이 겹치지 않게 구분)
+   클릭 시 — 작은 팝오버(#prnPop): 단원/메모 입력칸 · 저장(보관) · 수정 · ✅ 사용 완료(해제) */
+.who .row2 .prnbtn{display:inline-flex;align-items:center;max-width:100%;height:20px;padding:0 7px;border-radius:10px;
+  border:1px solid transparent;background:transparent;color:#98a6b8;font-family:inherit;font-size:10.5px;font-weight:700;
+  letter-spacing:-.1px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;
+  transition:opacity .12s ease,background .12s ease,border-color .12s ease,color .12s ease}
+@media (hover:hover){
+  table.grid tbody tr:hover .who .row2 .prnbtn{color:#5c6a80;background:#f3f7fc;border-color:#dbe4f0}
+  table.grid tbody tr:hover .who .row2 .prnbtn.on{color:#075e4d;background:#d2f1e8;border-color:#6fc9b1}
+}
+.who .row2 .prnbtn:hover,
+.who .row2 .prnbtn:focus-visible{color:#0f766e;background:#e8f7f3;border-color:#b3ded8}
+.who .row2 .prnbtn.on{background:#e0f6f0;border-color:#8fd9c5;color:#0b6b57;font-weight:800;font-size:11px;height:22px;
+  padding:0 9px;box-shadow:0 1px 2px rgba(13,110,92,.10)}
+.who .row2 .prnbtn.on .ptag{font-weight:800}
+.who .row2 .prnbtn.on:hover,
+.who .row2 .prnbtn.on:focus-visible{background:#d2f1e8;border-color:#6fc9b1;color:#075e4d}
+/* 결석 저장 줄(연한 빨강) 위에서도 배지가 묻히지 않게 청록을 그대로 유지 */
+table.grid tbody tr.absent-saved .who .row2 .prnbtn.on{background:#dff5ee;border-color:#86d5c1;color:#0b6b57}
+
+/* 작은 팝오버 — 단원/메모 입력칸 · 저장(보관) · 수정 · ✅ 사용 완료(해제) */
+.modal .sheet.prnpop{width:min(430px,92vw);max-height:86vh}
+.prnhead .prnwho{font-size:13px;font-weight:800;color:#0f172a;margin-left:2px}
+.prnbody{padding:12px 16px 8px;display:flex;flex-direction:column;gap:6px}
+.prnbody .prnstate{font-size:12px;font-weight:800;color:#0b6b57;line-height:1.45;word-break:break-word}
+.prnbody .prnlab{font-size:11px;font-weight:800;color:#6b7f99}
+.prnbody .prninput{width:100%;box-sizing:border-box;height:38px;padding:0 11px;border:1.5px solid #cfd9e6;border-radius:9px;
+  font-family:inherit;font-size:14px;font-weight:700;color:#0f172a;background:#fff}
+.prnbody .prninput:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+.prnbody .prninput:disabled{background:#f4f7fb;color:#41536b}
+.prnbody .prnhint{font-size:11px;line-height:1.5;color:var(--muted)}
+.prnfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prnfoot .spacer{flex:1 1 auto}
+.prnfoot .btn{height:34px;padding:0 13px;font-size:12.5px;white-space:nowrap}
+.prnfoot .btn.prnrel{background:#e0f6f0;border:1px solid #8fd9c5;color:#0b6b57;font-weight:800}
+.prnfoot .btn.prnrel:hover{background:#d2f1e8;border-color:#6fc9b1}
+.prnfoot .btn.hidden{display:none}
+@media (max-width:768px){
+  .who .row2 .prnbtn{font-size:11px;height:22px;padding:0 8px}
+  .who .row2 .prnbtn.on{font-size:11.5px;height:24px}
+  .modal .sheet.prnpop{width:94vw}
+  .prnfoot .btn{flex:1 1 auto;height:40px;font-size:13px}
+  .prnfoot .spacer{display:none}
+}
+/* 개념노트 진도표 결과 바 — 「🖨️ 출력됨 표시됨」 한 줄 (3안 — 🖨️ 세트 자동 기록) */
+.nprepbar .nprepout{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px;border-radius:9px;
+  background:#e0f6f0;border:1px solid #8fd9c5;color:#0b6b57;font-size:11px;font-weight:800;white-space:nowrap}
+
+/* ── v91 (2차) — ↪️ 이어서(앰버) · 🖨️ 미출력 N 칩 · 오늘 진도에 넣기 ── */
+/* ↪️ 이어서 — 앰버 칩 (🖨️ 출력됨 청록과 한눈에 구분 · 결석 저장 줄의 빨강과도 안 겹침) */
+.who .row2 .prnbtn.cont.on{background:#fff2dc;border-color:#f0c27a;color:#8a4b0f;box-shadow:0 1px 2px rgba(138,75,15,.10)}
+.who .row2 .prnbtn.cont.on:hover,
+.who .row2 .prnbtn.cont.on:focus-visible{background:#ffe7c2;border-color:#e0a94e;color:#7a3f08}
+@media (hover:hover){
+  table.grid tbody tr:hover .who .row2 .prnbtn.cont{color:#8a4b0f;background:#fff7ea;border-color:#f0d3a3}
+  table.grid tbody tr:hover .who .row2 .prnbtn.cont.on{color:#7a3f08;background:#ffe7c2;border-color:#e0a94e}
+}
+table.grid tbody tr.absent-saved .who .row2 .prnbtn.cont.on{background:#fff2dc;border-color:#f0c27a;color:#8a4b0f}
+.prnfoot .btn.prnrel.cont{background:#fff2dc;border:1px solid #f0c27a;color:#8a4b0f}
+.prnfoot .btn.prnrel.cont:hover{background:#ffe7c2;border-color:#e0a94e}
+.prnbody .prnstate.cont{color:#8a4b0f}
+/* 1안 — 🖨️ 미출력 N 칩 (시간대 필터 줄 · 조용한 청록) */
+.mfchips .mfchip.pn{color:#0b6b57}
+.mfchips .mfchip.pn:hover{background:#e8f7f3}
+.mfchips .mfchip.on.pn{background:#0f766e;color:#fff}
+.mfchips .mfchip.on.pn .n{opacity:.9}

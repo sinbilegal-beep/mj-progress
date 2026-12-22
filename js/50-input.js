@@ -40,6 +40,12 @@ function paintSlotF(){
     + slotChipHtml(L[1], L[1], c[2], 's7', S.slotF);
   if (c[0] > 0 || S.slotF === '미지정') html += slotChipHtml('미지정', '미지정', c[0], '', S.slotF);
   if (spMode() && S.day) html += slotChipHtml('특강', '❄️ 특강', spN, 'sp', S.slotF);
+  /* v91 · 1안 — 🖨️ 미출력 N: 오늘 수업 목록 중 결석 저장됨 제외 · 출력됨 배지가 없는 학생만 걸러 보기(누르면 다시 누르거나 전체로 복귀) */
+  if (S.day){
+    var needN = (typeof prnNeedCount === 'function') ? prnNeedCount() : 0;
+    html += '<button type="button" class="mfchip pn' + (S.slotF === '미출력' ? ' on' : '') + '" data-filter="미출력" title="' +
+      esc('오늘 출력할 학생만 보기 — 🖨️ 출력됨 배지가 없고 결석 저장되지 않은 학생 ' + needN + '명') + '">🖨️ 미출력<span class="n">' + needN + '</span></button>';
+  }
   html += gsChipHtml('input', 'mfchip');   // v71 — 입력 줄 학년순 정렬 칩
   wrap.innerHTML = html;
   var all = $('#btnAll');
@@ -587,6 +593,7 @@ function renderRows(){
   var entries = (S.slotF === '특강')
     ? (spMode() ? specialEntries(S.day, S.date) : [])
     : all.filter(function(e){ return slotFilterOk(e.s); });
+  if (S.slotF === '미출력') entries = entries.filter(function(e){ return prnNeedPrint(e.n, e.s === '특강' ? '특강' : ''); });   // v91 · 1안
   // v71 — 학년순 정렬(시간대 묶음 안) + 화면 차례 번호 GS_NO
   var gsDir = gsOf('input');
   GS_NO = null;
@@ -610,6 +617,11 @@ function renderRows(){
         '<div class="sub"><b>👥 명단 관리</b>에서 학생 이름 아래 <b>❄️ 특강</b>을 켜고 ' + esc(S.day || '') + '요일을 골라 주세요.<br>' +
         '오늘만 특강으로 오는 학생은 <b>＋ 오늘만 학생 추가(보강)</b>에서 시간을 <b>특강</b>으로 넣으면 됩니다.</div>' +
         '<button class="btn primary" data-act="openroster">👥 명단 관리 열기</button></div>');
+    } else if (S.slotF === '미출력'){   // v91 · 1안 — 오늘 출력할 학생이 없을 때
+      showEmptyBox('<div class="emptybox"><div class="big">오늘 🖨️ 출력할 학생이 없습니다.</div>' +
+        '<div class="sub">' + esc(S.day || '') + '요일 학생 모두 <b>🖨️ 출력됨</b> 배지가 있거나 <b>결석 저장됨</b>입니다.<br>' +
+        '새로 출력할 학생이 생기면 학생 줄의 <b>🖨️ 출력</b>이나 개념노트 진도표의 <b>🖨️ 세트</b>로 보관해 주세요.</div>' +
+        '<button class="btn primary" data-act="allslot">전체로 보기</button></div>');
     } else {
       showEmptyBox('<div class="emptybox"><div class="big">' + esc(S.slotF) + ' 시간대 학생이 없습니다.</div>' +
         '<div class="sub">' + esc(S.day || '') + '요일 명단에 ' + esc(S.slotF) + ' 학생이 없습니다.<br>' +
@@ -642,6 +654,7 @@ function renderRows(){
   paintSlotF();
   renderDday();
   paintTT();      // v26 — 🕒 시간표 탭이 보이면 함께 갱신
+  try { prnPaintRows(); } catch (ePR) {}   // v91 — 줄을 새로 그린 뒤에도 보관 배지(색·글자)를 지금 상태로 맞춥니다
 }
 
 /** 입력 칸 자동 높이 (한 줄로 시작해 내용이 늘면 늘어남) */
@@ -686,6 +699,357 @@ function lastCellHtml(name){
   }
   return '<div class="lc none">이전 기록 없음</div>' +
     '<button class="copy" data-act="copy" disabled>↩ 지난 진도 그대로</button>';
+}
+
+/* ═════════════════ v91 · 🖨️ 출력됨 · ↪️ 이어서 보관 배지 (학생별 · 다음 수업에도 자동 표시 · 1안 + 2안 + 3안) ═════════════════
+ * 개념노트를 미리 출력해 두었는데 결석·과제 미비로 진도를 못 나간 경우(🖨️ 출력됨), 또는 진도를 절반만 나간 날(↪️ 이어서)
+ * 다음 수업 줄에 그 내용이 자동으로 따라오게 보관합니다. 서버 시트 `출력보관` 은 (선생님, 학생, 종류) 마다 1건.
+ *  · 평소: v89g 흐린 톤과 어울리는 조용한 작은 버튼 두 개 — `🖨️ 출력` · `↪️ 이어서` (학생 줄 .who .row2)
+ *  · 보관 중: 청록 배지 `🖨️ 출력됨 · 내용` · 앰버 칩 `↪️ 이어서 · 내용` (같은 학생이 둘 다 가질 수 있음 · 결석 빨강과 구분)
+ *  · 누르면 작은 팝오버(#prnPop):
+ *      🖨️ 출력됨 — 저장(보관) · 수정 · ✅ 사용 완료(해제)
+ *      ↪️ 이어서 — 저장/수정 저장 · ↪️ 오늘 진도에 넣기(오늘 진도 칸에 쏙) · ✅ 완료(해제)
+ *  · 1안: 시간대 필터 줄에 `🖨️ 미출력 N` 칩 — 오늘 수업 목록 중 결석 저장됨 제외 · 출력됨 배지 없는 학생 수 · 누르면 그것만 걸러 보기
+ *  · 2안: 🖨️ 출력됨 배지가 있는 학생이 실제 진도(비결석)를 저장하면 「사용 완료로 해제할까요?」 확인 — 예→해제·진도 저장, 아니오→유지
+ *         결석으로 저장할 때는 절대 묻지 않고, ↪️ 이어서는 자동으로 묻지 않습니다(수동 완료(해제)만).
+ *  · 3안: 개념노트 진도표 `🖨️ 세트` 합본 PDF 성공 시 70-note.js 가 prnAutoRecord 로 printed 만 자동 기록(cont 는 건드리지 않음).
+ */
+var PRN = {
+  items: {},     // 선생님 → [{student, kind:'printed'|'cont', label, printedDate, updatedAt}]
+  loaded: {},    // 선생님 → true (목록 받음)
+  busy: {},      // 선생님 → true (목록 요청 진행 중)
+  doneSeq: 0,    // 저장·해제 응답이 올 때마다 올라감 — 늦게 온 목록 응답이 새 저장을 덮지 않게
+  pop: { open: false, name: '', kind: 'printed', editing: false, busy: false }
+};
+var PRN_KIND = {
+  printed: { key: 'printed', label: '출력됨', icon: '🖨️', btn: '🖨️ 출력', popTitle: '🖨️ 출력됨 보관', release: '✅ 사용 완료(해제)' },
+  cont: { key: 'cont', label: '이어서', icon: '↪️', btn: '↪️ 이어서', popTitle: '↪️ 이어서 보관', release: '✅ 완료(해제)' }
+};
+/** kind 정리 — 'cont' 만 cont, 나머지는 'printed' 기본 */
+function prnKindOf(k){ return k === 'cont' ? 'cont' : 'printed'; }
+/** 그 학생의 보관 항목(기본 kind printed) — 없으면 null */
+function prnOf(name, teacher, kind){
+  teacher = teacher || S.t;
+  kind = prnKindOf(kind);
+  var list = (PRN.items || {})[teacher] || [];
+  for (var i = 0; i < list.length; i++) if (list[i].student === name && prnKindOf(list[i].kind) === kind) return list[i];
+  return null;
+}
+/** 서버가 돌려준 목록으로 그 선생님 몫을 교체하고 줄 표시 · 미출력 칩 숫자를 다시 칠합니다 */
+function prnSetItems(teacher, items){
+  if (!PRN.items) PRN.items = {};
+  PRN.items[teacher] = (items || []).map(function(x){ return { student: String(x.student == null ? '' : x.student), kind: prnKindOf(x.kind),
+    label: String(x.label == null ? '' : x.label), printedDate: String(x.printedDate == null ? '' : x.printedDate),
+    updatedAt: String(x.updatedAt == null ? '' : x.updatedAt) }; });
+  PRN.loaded[teacher] = true;
+  prnPaintRows();
+  try { if (S.t === teacher) paintSlotF(); } catch(eP) {}
+}
+/** 🖨️ 출력보관 목록 지연 조회 — force 면 다시 읽습니다(⟳ 동기화). 읽기 전용이라 시트를 바꾸지 않습니다 */
+function prnLoad(force){
+  var t = S.t;
+  if (!t) return;
+  if (PRN.busy[t]) return;
+  if (!force && PRN.loaded[t]) return;
+  PRN.busy[t] = true;
+  var snap = PRN.doneSeq || 0;
+  call('apiPrintedList', [t], function(res){
+    PRN.busy[t] = false;
+    if (!res || !res.ok) return;
+    if ((PRN.doneSeq || 0) !== snap) return;   // 그사이 저장·해제 응답이 더 새롭습니다
+    prnSetItems(t, res.items || []);
+  }, function(){ PRN.busy[t] = false; });
+}
+/** 버튼 하나 HTML — 보관 중이면 색 배지(출력됨=청록 · 이어서=앰버), 아니면 조용한 작은 버튼 */
+function prnBtnHtml(name, kind){
+  kind = prnKindOf(kind);
+  var K = PRN_KIND[kind], base = 'prnbtn' + (kind === 'cont' ? ' cont' : '');
+  var it = prnOf(name, null, kind);
+  if (it){
+    var lb = it.label || '';
+    var tip = K.icon + ' ' + K.label + ' — ' + (lb || '내용 없음') + (it.printedDate ? ' · 기록일 ' + it.printedDate : '') +
+      (kind === 'cont' ? ' · 누르면 수정 · 오늘 진도에 넣기 · 완료(해제)' : ' · 누르면 수정 · 사용 완료(해제)');
+    return '<button type="button" class="' + base + ' on" data-prn="1" data-kind="' + kind + '" data-name="' + esc(name) + '" title="' + esc(tip) + '">' +
+      '<span class="ptag">' + K.icon + ' ' + K.label + '</span>' + (lb ? ' · ' + esc(lb) : '') + '</button>';
+  }
+  var quietTip = (kind === 'cont') ? '진도가 절반만 나간 날 — 다음 수업 줄에 「↪️ 이어서 · 내용」 칩으로 따라오게 보관합니다'
+                                   : '미리 출력해 둔 수업준비를 보관합니다 — 다음 수업 줄에도 「🖨️ 출력됨」으로 표시됩니다';
+  return '<button type="button" class="' + base + '" data-prn="1" data-kind="' + kind + '" data-name="' + esc(name) + '" title="' + esc(quietTip) + '">' + K.btn + '</button>';
+}
+/** 학생 줄 보관 버튼 HTML — 조용한 `🖨️ 출력` · `↪️ 이어서` 두 개 (보관 중이면 각각 색 배지) */
+function prnBadgeHtml(name){
+  return prnBtnHtml(name, 'printed') + prnBtnHtml(name, 'cont');
+}
+/** 보관 버튼 하나를 지금 상태로 맞춥니다(줄 전체를 다시 그리지 않고 글자·색만 바꿈) */
+function prnPaintBtn(b, name, kind){
+  if (!b) return;
+  kind = prnKindOf(kind);
+  var K = PRN_KIND[kind], base = 'prnbtn' + (kind === 'cont' ? ' cont' : '');
+  var it = prnOf(name, null, kind);
+  if (it){
+    var lb = it.label || '';
+    b.className = base + ' on';
+    b.innerHTML = '<span class="ptag">' + K.icon + ' ' + K.label + '</span>' + (lb ? ' · ' + esc(lb) : '');
+    b.title = K.icon + ' ' + K.label + ' — ' + (lb || '내용 없음') + (it.printedDate ? ' · 기록일 ' + it.printedDate : '') +
+      (kind === 'cont' ? ' · 누르면 수정 · 오늘 진도에 넣기 · 완료(해제)' : ' · 누르면 수정 · 사용 완료(해제)');
+  } else {
+    b.className = base;
+    b.innerHTML = K.btn;
+    b.title = (kind === 'cont') ? '진도가 절반만 나간 날 — 다음 수업 줄에 「↪️ 이어서 · 내용」 칩으로 따라오게 보관합니다'
+                                : '미리 출력해 둔 수업준비를 보관합니다 — 다음 수업 줄에도 「🖨️ 출력됨」으로 표시됩니다';
+  }
+}
+/** 한 줄의 보관 버튼(출력됨 · 이어서)을 지금 상태로 맞춥니다 */
+function prnPaintRow(tr){
+  if (!tr || !tr.dataset || !tr.querySelector) return;
+  var name = tr.dataset.name;
+  prnPaintBtn(tr.querySelector('.prnbtn[data-kind="printed"]'), name, 'printed');
+  prnPaintBtn(tr.querySelector('.prnbtn[data-kind="cont"]'), name, 'cont');
+}
+/** 입력 표의 모든 학생 줄 보관 표시를 다시 칠합니다 */
+function prnPaintRows(){
+  $$('#tbody tr').forEach(function(tr){ if (tr.classList.contains('grprow')) return; prnPaintRow(tr); });
+}
+/** 팝오버 입력칸 기본값 — 오늘 진도 칸 내용(있으면) → [이어서는 직전 수업 진도] → 다음 개념노트 단원 → 최근 뽑은 단원 */
+function prnDefaultLabel(name, kind){
+  kind = prnKindOf(kind);
+  var tr = rowByName(name);
+  if (tr && tr.querySelector){
+    var ta = tr.querySelector('td.today textarea');
+    var v = ta ? String(ta.value || '').trim() : '';
+    if (v) return v.replace(/\s*\n+\s*/g, ' / ').slice(0, 80);
+  }
+  if (kind === 'cont'){
+    try {
+      var recs = recentBefore(name, S.date, 1);
+      if (recs.length && recs[0].content) return String(recs[0].content).replace(/\s*\n+\s*/g, ' / ').slice(0, 80);
+    } catch(eR0){}
+  }
+  try {
+    var nx = (typeof notePrepNextUnit === 'function') ? notePrepNextUnit(name) : null;
+    if (nx && nx.title) return String(nx.title);
+  } catch(e){}
+  try {
+    var rc = (typeof notePrepRecentLoad === 'function') ? notePrepRecentLoad() : [];
+    if (rc && rc.length && rc[0].title) return String(rc[0].title);
+  } catch(e2){}
+  return '';
+}
+/** 팝오버 버튼·안내 글을 지금 상태에 맞춥니다 */
+function prnPaintPop(){
+  var pop = PRN.pop || {};
+  var el = $('#prnPop');
+  if (!el) return;
+  if (!pop.open){ el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  var kind = prnKindOf(pop.kind), K = PRN_KIND[kind];
+  var it = prnOf(pop.name, null, kind);
+  var editing = (kind === 'cont') || !it || !!pop.editing;   // 이어서는 바로 편집 · 출력됨은 보관 중이면 「수정」을 눌러야 열림
+  var inp = $('#prnLabel');
+  if (inp) inp.disabled = !editing || !!pop.busy;
+  var title = $('#prnTitle'); if (title) title.textContent = K.popTitle;
+  var save = $('#prnSave'), rel = $('#prnRelease'), edit = $('#prnEdit'), toT = $('#prnToToday');
+  if (save){
+    save.classList.toggle('hidden', !editing);
+    save.disabled = !!pop.busy;
+    save.textContent = pop.busy ? '저장 중…' : (it ? '수정 저장' : (kind === 'cont' ? '저장' : '저장(보관)'));
+  }
+  if (rel){
+    rel.classList.toggle('hidden', !it);
+    rel.disabled = !!pop.busy;
+    rel.textContent = K.release;
+    rel.classList.toggle('cont', kind === 'cont');
+  }
+  if (edit) edit.classList.toggle('hidden', !it || !!pop.editing || kind === 'cont');
+  if (toT) toT.classList.toggle('hidden', !(kind === 'cont' && it));
+  var st = $('#prnState');
+  if (st) st.textContent = it ? (K.icon + ' ' + K.label + ' · ' + (it.label || '')) : '아직 보관하지 않았습니다';
+  var hint = $('#prnHint');
+  if (hint) hint.textContent = (kind === 'cont')
+    ? (it ? ('기록일 ' + (it.printedDate || '-') + ' · 다음 수업 줄에도 이 칩이 따라옵니다. 「↪️ 오늘 진도에 넣기」로 오늘 진도 칸에 바로 넣거나 「✅ 완료(해제)」로 지웁니다.')
+          : '진도가 절반만 나간 날 적어 두면, 다음 수업 줄에도 「↪️ 이어서 · 내용」 칩으로 따라옵니다.')
+    : (it ? ('기록일 ' + (it.printedDate || '-') + ' · 사용을 마쳤으면 「✅ 사용 완료(해제)」로 바로 지웁니다.')
+          : '단원이나 메모를 적고 저장(보관)하면 이 학생 줄에 「🖨️ 출력됨」 배지가 다음 수업에도 표시됩니다.');
+}
+/** 학생 줄의 보관 버튼(🖨️ 출력/출력됨 · ↪️ 이어서) 클릭 → 작은 팝오버를 엽니다 */
+function prnOpenPop(name, kind){
+  if (!name) return;
+  kind = prnKindOf(kind);
+  var it = prnOf(name, null, kind);
+  var pop = PRN.pop || (PRN.pop = {});
+  pop.open = true; pop.name = name; pop.kind = kind; pop.busy = false; pop.editing = !it;   // 출력됨 보관 중이면 처음엔 읽기 상태 — 「수정」
+  var el = $('#prnPop');
+  if (!el) return;
+  var who = $('#prnWho'); if (who) who.textContent = name;
+  var inp = $('#prnLabel');
+  if (inp) inp.value = it ? (it.label || '') : prnDefaultLabel(name, kind);
+  prnPaintPop();
+  if ((!it || kind === 'cont') && inp && inp.focus){ try { inp.focus(); if (inp.select) inp.select(); } catch(e0){} }
+  /* 개념노트 목차·진도(nlazy)가 아직 안 왔으면 조용히 받아서, 입력칸이 빈 값일 때만 기본값으로 채워 줍니다 */
+  if (!it && inp && !String(inp.value || '').trim() && typeof nlazyEnsure === 'function'){
+    try {
+      nlazyEnsure(function(ok){
+        if (!ok) return;
+        var pop2 = PRN.pop || {};
+        if (!pop2.open || pop2.name !== name || pop2.kind !== kind) return;
+        var in2 = $('#prnLabel');
+        if (in2 && !String(in2.value || '').trim()){
+          var dv = prnDefaultLabel(name, kind);
+          if (dv) in2.value = dv;
+        }
+      });
+    } catch(eL) {}
+  }
+}
+/** 팝오버 닫기 */
+function prnClosePop(){
+  PRN.pop = { open: false, name: '', kind: 'printed', editing: false, busy: false };
+  var el = $('#prnPop'); if (el) el.classList.add('hidden');
+}
+/** 「수정」 — 보관 중인 내용을 입력칸에서 고칠 수 있게 엽니다 */
+function prnPopEdit(){
+  var pop = PRN.pop || {};
+  if (!pop.open || !prnOf(pop.name, null, pop.kind)) return;
+  pop.editing = true;
+  prnPaintPop();
+  var inp = $('#prnLabel');
+  if (inp && inp.focus){ try { inp.focus(); if (inp.select) inp.select(); } catch(e1){} }
+}
+/** 저장(보관) · 수정 저장 — apiPrintedSave(active:true · 종류별) → 돌아온 목록으로 화면 즉시 반영 */
+function prnPopSave(){
+  var pop = PRN.pop || {};
+  if (!pop.open || pop.busy) return;
+  var name = pop.name, kind = prnKindOf(pop.kind), K = PRN_KIND[kind];
+  var inp = $('#prnLabel');
+  var label = inp ? String(inp.value || '').trim() : '';
+  if (!label){
+    toast((kind === 'cont' ? '이어 할 내용을' : '보관할 단원이나 메모를') + ' 입력해 주세요.', true);
+    if (inp && inp.focus){ try { inp.focus(); } catch(e0){} }
+    return;
+  }
+  var t = S.t;
+  pop.busy = true; prnPaintPop();
+  call('apiPrintedSave', [t, { student: name, kind: kind, label: label, active: true, printedDate: todayYmd() }], function(res){
+    pop.busy = false;
+    if (!res || !res.ok){ toast((res && res.message) || '보관 표시를 저장하지 못했습니다.', true); prnPaintPop(); return; }
+    PRN.doneSeq = (PRN.doneSeq || 0) + 1;
+    prnSetItems(res.teacher || t, res.items || []);
+    pop.open = false; prnPaintPop();
+    toast(K.icon + ' ' + K.label + ' · ' + label + ' — ' + name + ' 줄에 표시했습니다.');
+  }, function(err){
+    pop.busy = false; prnPaintPop();
+    toast('보관 표시 저장 실패: ' + ((err && err.message) || '네트워크 오류'), true);
+  });
+}
+/** ✅ 사용 완료(해제) · ✅ 완료(해제) — 원탭으로 그 종류의 보관만 지웁니다(다른 종류는 그대로) */
+function prnPopRelease(){
+  var pop = PRN.pop || {};
+  if (!pop.open || pop.busy) return;
+  var name = pop.name, kind = prnKindOf(pop.kind), K = PRN_KIND[kind];
+  var t = S.t;
+  pop.busy = true; prnPaintPop();
+  call('apiPrintedSave', [t, { student: name, kind: kind, active: false }], function(res){
+    pop.busy = false;
+    if (!res || !res.ok){ toast((res && res.message) || '보관 표시를 해제하지 못했습니다.', true); prnPaintPop(); return; }
+    PRN.doneSeq = (PRN.doneSeq || 0) + 1;
+    prnSetItems(res.teacher || t, res.items || []);
+    pop.open = false; prnPaintPop();
+    toast(name + ' 님의 ' + K.icon + ' ' + K.label + ' 표시를 해제했습니다.');
+  }, function(err){
+    pop.busy = false; prnPaintPop();
+    toast('해제 실패: ' + ((err && err.message) || '네트워크 오류'), true);
+  });
+}
+/** ↪️ 오늘 진도에 넣기 — 이어서 내용을 지금(오늘) 진도 입력칸에 쏙 넣고 초안으로 저장해 둡니다 */
+function prnPopToToday(){
+  var pop = PRN.pop || {};
+  if (!pop.open || !pop.name) return;
+  var kind = prnKindOf(pop.kind);
+  var inp = $('#prnLabel');
+  var label = inp ? String(inp.value || '').trim() : '';
+  if (!label){ var it = prnOf(pop.name, null, 'cont'); label = it ? (it.label || '') : ''; }
+  if (!label){ toast('오늘 진도에 넣을 내용이 없습니다.', true); return; }
+  var name = pop.name;
+  var tr = rowByName(name);
+  var dk = k2(S.date, name);
+  if (tr && tr.querySelector){
+    var ta = tr.querySelector('td.today textarea');
+    if (ta){
+      if (typeof todayCommit === 'function') todayCommit(tr, ta, label, label.length);
+      else ta.value = label;
+      if (ta.focus){ try { ta.focus(); } catch(e0){} }
+    } else S.drafts[dk] = { content: label, note: '', test: '', memo: '' };
+  } else {
+    S.drafts[dk] = { content: label, note: '', test: '', memo: '' };
+  }
+  prnClosePop();
+  toast('↪️ 오늘 진도 칸에 넣었습니다 — ' + label);
+}
+/** 3안 — 개념노트 진도표 `🖨️ 세트` 합본 PDF 성공 시 printed 만 자동 보관(cont 는 절대 건드리지 않음).
+ *  실패·오류 때는 호출하지 않습니다(70-note.js notePrepHandle 합본 성공 콜백). cb(ok) */
+function prnAutoRecord(student, label, cb){
+  var name = String(student == null ? '' : student).trim();
+  var lb = String(label == null ? '' : label).trim();
+  var t = S.t;
+  if (!name || !lb || !t){ if (cb) cb(false); return; }
+  call('apiPrintedSave', [t, { student: name, kind: 'printed', label: lb, active: true, printedDate: todayYmd() }], function(res){
+    if (!res || !res.ok){ if (cb) cb(false); return; }
+    PRN.doneSeq = (PRN.doneSeq || 0) + 1;
+    prnSetItems(res.teacher || t, res.items || []);
+    toast('🖨️ 출력됨 표시됨 — ' + name + ' 줄 · ' + lb);
+    if (cb) cb(true);
+  }, function(){ if (cb) cb(false); });
+}
+/** 진도 저장과 함께 조용히 해제(2안 확인에서 「예」를 고른 경우) */
+function prnReleaseQuiet(name, kind){
+  var t = S.t, k = prnKindOf(kind), K = PRN_KIND[k];
+  if (!name || !t) return;
+  call('apiPrintedSave', [t, { student: name, kind: k, active: false }], function(res){
+    if (!res || !res.ok) return;
+    PRN.doneSeq = (PRN.doneSeq || 0) + 1;
+    prnSetItems(res.teacher || t, res.items || []);
+    toast(name + ' 님의 ' + K.icon + ' ' + K.label + ' 표시를 해제했습니다.');
+  }, function(){});
+}
+/** 2안 — 진도 저장 전 확인: 🖨️ 출력됨 보관 중 + 실제 진도(비결석) 저장이면 해제할지 묻습니다.
+ *   · 결석으로 저장 → 묻지 않음(그대로 유지) · 진도 칸이 비었으면 묻지 않음 · ↪️ 이어서(cont)는 묻지 않음(수동 해제만)
+ *   · 예 → 해제(apiPrintedSave active:false · kind printed) + 진도 저장 · 아니오 → 진도만 저장하고 배지 유지 */
+function prnAfterSaveCheck(tr, proceed){
+  var name = tr && tr.dataset ? tr.dataset.name : '';
+  if (!name || !S.t){ proceed(); return; }
+  var it = prnOf(name, null, 'printed');
+  if (!it){ proceed(); return; }
+  var ta = tr.querySelector ? tr.querySelector('td.today textarea') : null;
+  var ni = tr.querySelector ? tr.querySelector('td.note textarea') : null;
+  var content = ta ? String(ta.value || '').trim() : '';
+  var note = ni ? String(ni.value || '').trim() : '';
+  var absBtn = tr.querySelector ? tr.querySelector('.abs') : null;
+  var absent = !!(absBtn && absBtn.classList.contains('on')) || /결석/.test(note) || /결석/.test(content);
+  if (absent || !content){ proceed(); return; }   // 결석 저장 · 빈 진도는 절대 묻지 않음
+  var msg = '보관 중인 출력물(🖨️ ' + (it.label || '내용 없음') + ')을 사용 완료로 해제할까요?\n\n' +
+            '[확인] → 진도를 저장하고 「🖨️ 출력됨」 배지를 해제합니다.\n[취소] → 진도만 저장하고 「🖨️ 출력됨」 배지는 그대로 둡니다.';
+  var yes = false;
+  try { yes = (typeof window !== 'undefined' && typeof window.confirm === 'function') ? !!window.confirm(msg) : false; } catch(e){ yes = false; }
+  if (yes) prnReleaseQuiet(name, 'printed');
+  proceed();
+}
+/** 오늘 출력이 필요한 학생인가 — 🖨️ 출력됨 배지 없음 + 결석으로 저장된 줄 아님(1안 🖨️ 미출력 N) */
+function prnNeedPrint(name, kind){
+  if (prnOf(name, null, 'printed')) return false;
+  var rec = recOn(name, S.date, kind || '');
+  var draft = draftOf(S.date, name);
+  if (absentStateOf(rec, draft).saved) return false;
+  return true;
+}
+/** 🖨️ 미출력 N — 오늘 수업 목록(현재 선생님·요일) 중 출력됨 배지가 없고 결석 저장되지 않은 학생 수 */
+function prnNeedCount(){
+  var entries = viewEntries(S.day, S.date) || [];
+  var n = 0;
+  for (var i = 0; i < entries.length; i++){
+    var e = entries[i];
+    if (prnNeedPrint(e.n, e.s === '특강' ? '특강' : '')) n++;
+  }
+  return n;
 }
 
 function rowFor(name, idx, total, isSpRow, entry){
@@ -739,6 +1103,7 @@ function rowFor(name, idx, total, isSpRow, entry){
         '<span class="badge-saved' + (absState.saved ? ' abs-saved' : '') + (rec ? '' : ' hidden') + '" title="' +
           (absState.saved ? '결석으로 저장된 줄입니다' : '오늘 진도가 저장되어 있습니다') + '">' +
           (absState.saved ? '✕ 결석 저장됨' : '저장됨') + '</span>' +
+        prnBadgeHtml(name) +   /* v91 — 🖨️ 출력됨 보관 배지(보관 중이면 청록 배지 · 아니면 조용한 출력 버튼) */
         (isSp ? '<span class="tag-sp">[특강]</span>' : '') +
         (isExtra ? '<span class="tag-extra">' + (isSp ? '오늘만' : '보강') + '</span><button class="rmx" data-act="rmextra" title="오늘 목록에서 빼기">✕</button>' : '') +
         stuQaHtml(name, { icon: true, cls: 'rowqa' }) +   /* v88 — 🔍 진도 조회 · 📁 자료함 · 🔗 학부모 링크 복사 */
@@ -800,6 +1165,7 @@ function patchRow(tr){
     btn.classList.toggle('pending', pending);
     btn.textContent = pending ? '저장 중…' : (rec ? '수정 저장' : '저장');
   }
+  prnPaintRow(tr);   // v91 — 🖨️ 출력됨 보관 배지도 지금 상태로
 }
 function refreshLastCells(){
   $$('#tbody tr').forEach(function(tr){
@@ -908,6 +1274,7 @@ function saveRows(rows, label){
   updateLookupCounts();
   paintTT();      // v26 — 저장된 기록이 보강 줄로 올라올 수 있음
   paintGangboMiss();   // v51 — 결석으로 저장하면 「보강 미정」 줄에도 바로 반영
+  try { paintSlotF(); } catch (ePS1) {}   // v91 · 1안 — 저장(결석 저장됨 등) 뒤 🖨️ 미출력 N 숫자도 바로 맞춥니다
   if (S.current) renderStudent(S.current, true);
   updateHeader();
   toast(label + ' ' + recs.length + '명 저장됨' + (recs.length > 1 ? ' — 저장 중…' : ''));
@@ -958,6 +1325,12 @@ function saveFailed(job, msg){
 
 /* ───── 줄 동작: 지난 진도 복사 / 결석 / 저장 / 보강 줄 빼기 ───── */
 function onRowAction(e){
+  var prb = e.target.closest('[data-prn]');   // v91 — 🖨️ 출력됨 / ↪️ 이어서 보관 배지 → 작은 팝오버(저장 · 수정 · 오늘 진도에 넣기 · 해제)
+  if (prb){
+    if (e.stopPropagation) e.stopPropagation();
+    prnOpenPop(prb.dataset.name, prb.dataset.kind);
+    return;
+  }
   var sqb = e.target.closest('[data-sq]');   // v88 — 🔍 진도 조회 · 📁 자료함 · 🔗 학부모 링크 복사 (줄 안 원클릭 버튼)
   if (sqb){
     if (e.stopPropagation) e.stopPropagation();
@@ -1000,7 +1373,8 @@ function onRowAction(e){
       test: testOf(tr), memo: tr.querySelector('td.memo textarea').value };
     patchRow(tr);      // v60 — 결석 버튼·이름 취소선·줄 표시를 한 곳에서 맞춥니다 (해제 뒤 「수정 저장」으로 되돌릴 수 있음)
   } else if (act === 'save'){
-    saveRows([tr], '이 학생');
+    /* v91 · 2안 — 🖨️ 출력됨 보관 중 + 실제 진도(비결석) 저장이면 해제할지 확인하고, 예면 진도 저장과 함께 해제 */
+    prnAfterSaveCheck(tr, function(){ saveRows([tr], '이 학생'); });
   } else if (act === 'slot'){
     toggleRowSlot(tr);
   } else if (act === 'spinfo'){        // v55 — 특강 배지는 안내만 (특강 요일은 명단 관리에서)

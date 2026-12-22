@@ -235,6 +235,7 @@ function setTeacher(t){
   if (!$('#view-exam').classList.contains('hidden')) renderExams();
   if (GB.open) renderGbModal();   // v71 — 보강 관리 모달이 열려 있으면 새 선생님 기준으로
   try { prospectWarm(); } catch (ePW) {}   // v88 — 🎯 오늘 상담 배지용 예비생 목록(한 번만 조용히)
+  try { prnLoad(false); } catch (ePRN) {}   // v91 — 🖨️ 출력보관 목록(선생님마다 한 번 조용히)
   toast(S.t + ' 화면으로 바꿨습니다.');
 }
 
@@ -389,7 +390,7 @@ function partLabels(day){ return [partLabel(day, 1), partLabel(day, 2)]; }
 function slotForDay(s, day){ var p = slotPart(s); return p ? partLabel(day, p) : ''; }
 /** 시간대 필터 값을 그 요일에 맞는 이름표로 (같은 부(部)는 그대로 유지) */
 function slotFForDay(f, day){
-  if (!f || f === 'all' || f === '미지정' || f === '특강') return f || 'all';
+  if (!f || f === 'all' || f === '미지정' || f === '특강' || f === '미출력') return f || 'all';   // v91 — '미출력' 필터는 요일과 무관하게 그대로
   var p = slotPart(f);
   return p ? partLabel(day, p) : '미지정';
 }
@@ -571,6 +572,7 @@ function dayEntries(day, date){
 /** 지금 고른 시간대 필터에 이 학생이 맞는가 */
 function slotFilterOk(s){
   if (S.slotF === 'all') return true;
+  if (S.slotF === '미출력') return true;          // v91 · 1안 — 미출력 필터는 시간대와 상관없이 전체에서 거릅니다(renderRows 가 따로 거름)
   if (s === '특강') return S.slotF === '특강';      // v55 — 특강 줄은 「❄️ 특강」에서만
   if (S.slotF === '특강') return false;
   return slotRank(s) === slotRank(S.slotF === '미지정' ? '' : S.slotF);

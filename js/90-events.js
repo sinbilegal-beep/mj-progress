@@ -550,7 +550,9 @@ function wire(){
     if (g){ gsCycle('input'); paintSlotF(); renderRows(); return; }
     var b = e.target.closest('[data-filter]');
     if (!b) return;
-    S.slotF = b.dataset.filter;
+    /* v91 · 1안 — 🖨️ 미출력 칩은 누를 때마다 토글(다시 누르거나 전체를 누르면 복귀) */
+    if (b.dataset.filter === '미출력' && S.slotF === '미출력') S.slotF = 'all';
+    else S.slotF = b.dataset.filter;
     renderRows();
   });
   $('#msgSlotF').addEventListener('click', function(e){
@@ -705,6 +707,15 @@ function wire(){
     if (tc) openProspectTab();
   });
   if ($('#noteQuick')) $('#noteQuick').addEventListener('click', noteQuickClick);
+
+  /* v91 — 🖨️ 출력됨 보관 팝오버 (#prnPop) — 저장(보관) · 수정 · ✅ 사용 완료(해제) */
+  if ($('#prnClose')) $('#prnClose').addEventListener('click', prnClosePop);
+  if ($('#prnPop')) $('#prnPop').addEventListener('click', function(e){ if (e.target === this) prnClosePop(); });
+  if ($('#prnSave')) $('#prnSave').addEventListener('click', prnPopSave);
+  if ($('#prnRelease')) $('#prnRelease').addEventListener('click', prnPopRelease);
+  if ($('#prnEdit')) $('#prnEdit').addEventListener('click', prnPopEdit);
+  if ($('#prnToToday')) $('#prnToToday').addEventListener('click', prnPopToToday);   // v91 · ↪️ 이어서 — 오늘 진도 칸에 넣기
+  if ($('#prnLabel')) $('#prnLabel').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); prnPopSave(); } });
 
   // 명단 관리
   $('#btnRoster').addEventListener('click', openRoster);

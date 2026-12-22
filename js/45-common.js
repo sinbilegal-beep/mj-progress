@@ -597,6 +597,7 @@ function loadBoot(){
     updateHeader();
     readyPing();
     try { prospectWarm(); } catch (ePW) {}   // v88 — 🎯 오늘 상담 배지용 예비생 목록(첫 화면 뒤 조용히)
+    try { prnLoad(false); } catch (ePRN) {}   // v91 — 🖨️ 출력보관 목록(학생 줄 배지용 · 읽기 전용 · 첫 화면 뒤 조용히)
   }, function(err){
     if (!painted){
       showEmpty('불러오기 실패: ' + esc(err && err.message ? err.message : err));
@@ -607,7 +608,7 @@ function loadBoot(){
 
 /** PWA(GitHub Pages) 부모 창에 '화면 준비됨'을 알려 스플래시를 부드럽게 걷게 합니다. */
 function readyPing(){
-  try { if (window.parent && window.parent !== window) window.parent.postMessage({ mj: 'ready', v: 90 }, '*'); } catch(e){}
+  try { if (window.parent && window.parent !== window) window.parent.postMessage({ mj: 'ready', v: 91 }, '*'); } catch(e){}
 }
 
 /** 시트에서 다시 불러오기 — 입력 중인 칸(초안)과 보고 있던 화면은 유지합니다. */
@@ -681,6 +682,7 @@ function sync(silent){
     if (M.inited && !$('#view-msg').classList.contains('hidden') && !$('#msgList').contains(document.activeElement)) renderMsg();
     updateHeader();
     try { loadProspects(true); } catch (ePS) {}   // v88 — ⟳ 동기화 때 예비생·상담 목록도 최신으로(오늘 상담 배지)
+    try { prnLoad(true); } catch (ePRN2) {}   // v91 — ⟳ 동기화 때 🖨️ 출력보관 목록도 최신으로
     if (!silent) toast(who + ' 선생님 데이터만 다시 불러왔습니다. (' + hm(new Date()) + ')');
     histRefreshQuiet(who);      // v33 — 그 선생님 누적기록 전체도 새로 받아 둡니다
   }, function(err){
