@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v95)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v96)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -26,30 +26,31 @@
  * v94 — ⚡ 첫 로딩 1왕복 + 🎯 예비생 기기 캐시 + 배지 칩 규칙 통일(과목 약칭 + 단원명)(서버 배포 138 · apiVerifyPinAndBoot · apiBootstrap 에 prospects·printed 포함): PIN 입력 → apiVerifyPinAndBoot 1회로 토큰+부팅(예비생·출력보관 포함)을 받아 바로 그림(구서버 unknown_fn 이면 apiVerifyPin→apiBootstrap 폴백) · 워밍 새로고침·동기화도 apiBootstrap 응답에 prospects·printed 가 있으면 추가 apiProspectList·apiPrintedList 호출 없음 · 예비생 목록도 mj_pros_v1 기기 캐시로 0ms 선표시(잠금 시 삭제) · PC(hover:hover) 배지는 data-tip 말풍선과 겹치는 기본 title 툴팁 제거(aria-label 유지) · 보관 배지 칩 통일(1안): 항상 `아이콘 + 과목 약칭 + 단원명` — `[개념노트] 공통수학2 집합의 뜻` → `🖨️ 공수2 집합` · `[개념노트] 대수(심화) 지수` → `🖨️ 대심 지수` · `[개념노트] 확률과통계 중복순열` → `🖨️ 확통 중복순열` · `0301.부정적분` → `🖨️ 부정적분` · `↪️ 공수2 집합 p.12~` · 과목·코드 없는 자유 글자는 v93 그대로 `🖨️ 일차부등식…` · v93 기능 100% 보존 · 앱 표기 v94 · 에셋 ?v=94 · SW 캐시 mj-shell-v28.
  * v94b — 🖨️ 세트(`prnAutoRecord`) 자동 보관 라벨에 과목명 포함(화면 전용 · 서버 138 그대로): 🖨️ 세트 합본 PDF 성공 시 `과목명 + ' ' + 단원코드.단원명` 으로 저장(예: `대수 0101.지수` → 칩 `🖨️ 대수 지수` · `미적분1 0301.부정적분` → `🖨️ 미적1 부정적분`) · 이미 과목명(약칭 포함)이 앞에 있으면 중복으로 붙이지 않음(prnAutoLabel) · v94 기능 100% 보존 · 앱 표기 v94b · 에셋 ?v=94b · SW 캐시 mj-shell-v29.
  * v95 — 📝 할일 담당 범위 전환(🏫 학원공통 ↔ 👤 선생님) + 서버 배포 139(apiTodoSave op:'update' 의 scope): 할일 목록·보드 카드의 구분 배지를 눌러 담당 범위를 바꿉니다(현재 🏫 공통이면 👤 {선생님}, 아니면 🏫 공통으로 — 낙관적 반영 0ms · apiTodoSave({teacher, op:'update', id, scope}) · 실패 시 원복 + 안내 · 성공 토스트 '학원공통으로 옮겼습니다.' / '{선생님} 할일로 옮겼습니다.') · 보드 카드에도 목록과 같은 구분 배지 모양 · v94b 기능 100% 보존 · 앱 표기 v95 · 에셋 ?v=95 · SW 캐시 mj-shell-v30.
+ * v96 — 🧘 오늘의 수업 입력 PC hover 차분하게 정리(화면 전용 · 서버 배포 139 그대로 · 시트 변경 0): PC(마우스) 학생 줄에 마우스를 올려도 줄 배경·왼쪽 파란 띠·배지 색·아이콘·⋮ 색이 바뀌지 않고(줄무늬·입력 중 focus-within 강조는 유지) · 숨은 `🖨️ 출력` · `↪️ 이어서` 버튼은 hover/focus-within 으로 나타나지 않고 ⋮ 메뉴에서만 조작(v92 PC 자동 노출 제거 · 줄 높이 1px 변동 0) · 보관 배지(`.prnbtn.on`)의 다크 말풍선(data-tip ::after)은 그대로 · v95 기능 100% 보존 · 앱 표기 v96 · 에셋 ?v=96 · SW 캐시 mj-shell-v31.
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v30';
+const CACHE_NAME = 'mj-shell-v31';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=95',
-  './js/00-api.js?v=95',
-  './js/10-core.js?v=95',
-  './js/20-cache.js?v=95',
-  './js/30-queue.js?v=95',
-  './js/40-exams.js?v=95',
-  './js/45-common.js?v=95',
-  './js/50-input.js?v=95',
-  './js/55-roster.js?v=95',
-  './js/60-lookup.js?v=95',
-  './js/65-files.js?v=95',
-  './js/70-note.js?v=95',
-  './js/80-todo.js?v=95',
-  './js/90-events.js?v=95',
-  './js/99-boot.js?v=95',
+  './css/app.css?v=96',
+  './js/00-api.js?v=96',
+  './js/10-core.js?v=96',
+  './js/20-cache.js?v=96',
+  './js/30-queue.js?v=96',
+  './js/40-exams.js?v=96',
+  './js/45-common.js?v=96',
+  './js/50-input.js?v=96',
+  './js/55-roster.js?v=96',
+  './js/60-lookup.js?v=96',
+  './js/65-files.js?v=96',
+  './js/70-note.js?v=96',
+  './js/80-todo.js?v=96',
+  './js/90-events.js?v=96',
+  './js/99-boot.js?v=96',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',
