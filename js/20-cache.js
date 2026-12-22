@@ -227,6 +227,7 @@ function setTeacher(t){
   paintTeacherSel();
   S.current = null;
   resetDetail();
+  try { prnRestore(); } catch (ePRc) {}   // v92 — 저장해 둔 🖨️ 출력보관 목록으로 먼저 칠하고(서버 목록은 아래 prnLoad 가 뒤에서 맞춤)
   renderRows();
   buildLookup();
   fillDatalist();

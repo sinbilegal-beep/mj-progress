@@ -717,6 +717,21 @@ function wire(){
   if ($('#prnToToday')) $('#prnToToday').addEventListener('click', prnPopToToday);   // v91 · ↪️ 이어서 — 오늘 진도 칸에 넣기
   if ($('#prnLabel')) $('#prnLabel').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); prnPopSave(); } });
 
+  /* v92 — ⋮ 학생 줄 메뉴 (#rowMenu) — 평소 숨긴 🖨️ 출력됨 · ↪️ 이어서 보관을 여기서 엽니다 */
+  if ($('#rowMenu')) $('#rowMenu').addEventListener('click', function(e){
+    var b = e.target.closest('[data-rmk]');
+    if (b) rowMenuPick(b.dataset.rmk);
+  });
+  /* 바깥을 누르거나 화면을 줄이거나 스크롤하면 닫힘 — ⋮ 버튼 자체는 onRowAction 이 여닫이(토글) */
+  document.addEventListener('click', function(e){
+    if (!RM.open) return;
+    var tg = e.target;
+    if (tg && tg.closest && (tg.closest('#rowMenu') || tg.closest('[data-act="rowmenu"]'))) return;
+    rowMenuClose();
+  });
+  window.addEventListener('resize', function(){ if (RM.open) rowMenuClose(); });
+  window.addEventListener('scroll', function(){ if (RM.open) rowMenuClose(); }, true);
+
   // 명단 관리
   $('#btnRoster').addEventListener('click', openRoster);
   $('#rosterClose').addEventListener('click', closeRoster);
@@ -818,6 +833,8 @@ function wire(){
   if ($('#gsRoster')) $('#gsRoster').addEventListener('click', function(){ gsCycle('roster'); renderRoster(); });
 
   document.addEventListener('keydown', function(e){
+    // v92 — ⋮ 학생 줄 메뉴는 Esc 로 닫힙니다
+    if (e.key === 'Escape' && typeof RM !== 'undefined' && RM.open){ e.preventDefault(); rowMenuClose(); return; }
     // v41 — 📊 개념노트 진도표 모달도 Esc 로 닫힙니다
     if (e.key === 'Escape' && NOTE.open){ e.preventDefault(); noteClose(); return; }
     // v40 — 보강 학생 선택 팝업은 Esc 로도 닫힙니다 (PC 키보드)

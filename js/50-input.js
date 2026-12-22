@@ -586,6 +586,7 @@ function paintTodayBtns(){
 
 function renderRows(){
   var tb = $('#tbody');
+  try { rowMenuClose(); } catch (eRM) {}   // v92 — 줄을 다시 그리면 열려 있던 ⋮ 메뉴는 닫습니다(붙어 있던 줄이 사라짐)
   paintExJump();
   try { paintTodayConsult(); } catch (eTC) {}   // v88 — 🎯 오늘 날짜 예비생 상담 배지
   paintTodayBtns();
@@ -620,7 +621,7 @@ function renderRows(){
     } else if (S.slotF === '미출력'){   // v91 · 1안 — 오늘 출력할 학생이 없을 때
       showEmptyBox('<div class="emptybox"><div class="big">오늘 🖨️ 출력할 학생이 없습니다.</div>' +
         '<div class="sub">' + esc(S.day || '') + '요일 학생 모두 <b>🖨️ 출력됨</b> 배지가 있거나 <b>결석 저장됨</b>입니다.<br>' +
-        '새로 출력할 학생이 생기면 학생 줄의 <b>🖨️ 출력</b>이나 개념노트 진도표의 <b>🖨️ 세트</b>로 보관해 주세요.</div>' +
+        '새로 출력할 학생이 생기면 학생 줄의 <b>⋮ 메뉴 → 🖨️ 출력됨 표시</b>나 개념노트 진도표의 <b>🖨️ 세트</b>로 보관해 주세요.</div>' +
         '<button class="btn primary" data-act="allslot">전체로 보기</button></div>');
     } else {
       showEmptyBox('<div class="emptybox"><div class="big">' + esc(S.slotF) + ' 시간대 학생이 없습니다.</div>' +
@@ -742,8 +743,48 @@ function prnSetItems(teacher, items){
     label: String(x.label == null ? '' : x.label), printedDate: String(x.printedDate == null ? '' : x.printedDate),
     updatedAt: String(x.updatedAt == null ? '' : x.updatedAt) }; });
   PRN.loaded[teacher] = true;
+  try { prnCacheSet(); } catch (ePC) {}   // v92 — 기기 캐시에도 곧바로 저장(다음에 열 때 0ms 로 먼저 표시)
   prnPaintRows();
+  try { if (RM && RM.open) rowMenuRefresh(); } catch(eRM2) {}   // v92 — ⋮ 메뉴가 열려 있으면 ✓·내용도 맞춤
   try { if (S.t === teacher) paintSlotF(); } catch(eP) {}
+}
+/* ═════════════════ v92 · 🖨️ 출력보관 목록 기기 캐시 (Stale-While-Revalidate · 화면 전용) ═════════════════
+ * 앱을 다시 열면 지난번 보관 목록으로 배지를 0ms 에 먼저 칠하고, 서버 목록(apiPrintedList)은 뒤에서 조용히 맞춥니다.
+ *  · 저장본은 서버 목록·저장/해제 응답(prnSetItems) 때마다 갱신 · 🔒 잠금(tokClear) 때 지웁니다(보안).
+ *  · 캐시로 칠해도 PRN.loaded[t] 는 세우지 않습니다 — 뒤에서 서버 목록을 반드시 다시 받습니다(응답이 오면 그 목록으로 교체). */
+var PRNKEY = 'mj_prn_v1';
+function prnCacheGet(){
+  try {
+    var raw = localStorage.getItem(PRNKEY);
+    if (!raw) return null;
+    var o = JSON.parse(raw);
+    if (!o || o.v !== 92 || !o.items) return null;
+    if (o.t && (Date.now() - o.t) > 7 * 24 * 3600 * 1000) return null;   // 7일 지난 저장본은 버림
+    return o.items;
+  } catch(e){ return null; }
+}
+function prnCacheSet(){
+  try {
+    var str = JSON.stringify({ v: 92, t: Date.now(), items: PRN.items || {} });
+    if (str.length > 300000) return;
+    localStorage.setItem(PRNKEY, str);
+  } catch(e){}
+}
+function prnCacheClear(){ try { localStorage.removeItem(PRNKEY); } catch(e){} }
+/** 기기에 저장해 둔 보관 목록을 메모리로 먼저 올려 칠합니다(0ms) — 이미 서버에서 받은 선생님은 건드리지 않습니다 */
+function prnRestore(){
+  var items = prnCacheGet();
+  if (!items) return false;
+  var any = false;
+  Object.keys(items).forEach(function(t){
+    if (PRN.loaded[t]) return;
+    PRN.items[t] = (items[t] || []).map(function(x){ return { student: String(x.student == null ? '' : x.student), kind: prnKindOf(x.kind),
+      label: String(x.label == null ? '' : x.label), printedDate: String(x.printedDate == null ? '' : x.printedDate),
+      updatedAt: String(x.updatedAt == null ? '' : x.updatedAt) }; });
+    any = true;
+  });
+  if (any){ try { prnPaintRows(); } catch(eR0) {} }
+  return any;
 }
 /** 🖨️ 출력보관 목록 지연 조회 — force 면 다시 읽습니다(⟳ 동기화). 읽기 전용이라 시트를 바꾸지 않습니다 */
 function prnLoad(force){
@@ -874,6 +915,7 @@ function prnPaintPop(){
 /** 학생 줄의 보관 버튼(🖨️ 출력/출력됨 · ↪️ 이어서) 클릭 → 작은 팝오버를 엽니다 */
 function prnOpenPop(name, kind){
   if (!name) return;
+  try { rowMenuClose(); } catch (eRM1) {}   // v92 — ⋮ 메뉴를 통해 열 때도 메뉴는 닫힘
   kind = prnKindOf(kind);
   var it = prnOf(name, null, kind);
   var pop = PRN.pop || (PRN.pop = {});
@@ -1052,6 +1094,87 @@ function prnNeedCount(){
   return n;
 }
 
+/* ═════════════════ v92 · ⋮ 학생 줄 메뉴 (평소 숨긴 🖨️ 출력 · ↪️ 이어서 보관 열기 · 화면 전용) ═════════════════
+ * v91 의 조용한 `🖨️ 출력` · `↪️ 이어서` 버튼은 평소에는 숨기고(공간 차지 0) 보관 중 배지(.on)만 항상 보이게 했습니다.
+ *  · PC(마우스 있는 기기 · ≥769px): 학생 줄에 마우스를 올리거나 입력 중(:focus-within)일 때만 조용히 나타남(CSS)
+ *  · 모바일(≤768px · hover 없음): 줄 오른쪽 ⋮ 버튼 → 이 메뉴에서 `🖨️ 출력됨 표시` · `↪️ 이어서 표시`
+ *    (이미 보관 중이면 `🖨️ 출력됨 관리` · `↪️ 이어서 관리` + ✓ + 내용)
+ *  · 메뉴는 문서에 하나(#rowMenu)만 두고, 누른 줄의 ⋮ 버튼 옆에 붙여 엽니다. 항목을 누르면 기존 팝오버(#prnPop)가 열립니다.
+ */
+var RM = { open: false, name: '' };
+/** ⋮ 메뉴 안 글 — 학생 이름 + 두 항목(🖨️ 출력됨 · ↪️ 이어서) — 보관 중이면 ✓ 와 내용 */
+function rowMenuHtml(name){
+  var h = '<div class="rmhead">' + esc(name) + ' <span>보관 표시 열기 · 관리</span></div>';
+  ['printed', 'cont'].forEach(function(kind){
+    var K = PRN_KIND[kind], it = prnOf(name, null, kind);
+    var ttl = K.icon + ' ' + K.label + (it ? ' 관리' : ' 표시');
+    var sub = it ? (it.label || '내용 없음')
+      : (kind === 'cont' ? '아직 보관 안 함 · 진도가 절반만 나간 날' : '아직 보관 안 함 · 미리 출력해 둔 단원');
+    h += '<button type="button" class="rmitem' + (kind === 'cont' ? ' cont' : '') + (it ? ' on' : '') + '" role="menuitem" data-rmk="' + kind + '">' +
+      '<span class="rmic">' + K.icon + '</span>' +
+      '<span class="rmtxt"><span class="rmttl">' + ttl + '</span><span class="rmsub">' + esc(sub) + '</span></span>' +
+      (it ? '<span class="rmck">✓</span>' : '') + '</button>';
+  });
+  h += '<div class="rmhint">보관 중인 표시는 줄에 배지로 항상 보입니다. 여기서 열어 내용을 고치거나 해제할 수 있습니다.</div>';
+  return h;
+}
+/** ⋮ 메뉴를 누른 줄 옆에 붙여 엽니다 — btn 은 누른 .rmbtn (없으면 자리만 잡지 않고 가운데) */
+function rowMenuOpen(name, btn){
+  name = String(name == null ? '' : name);
+  if (!name) return;
+  var el = $('#rowMenu');
+  if (!el) return;
+  RM.open = true; RM.name = name;
+  el.innerHTML = rowMenuHtml(name);
+  el.classList.remove('hidden');
+  $$('#tbody tr .rmbtn.on').forEach(function(b){ b.classList.remove('on'); });
+  if (btn && btn.classList) btn.classList.add('on');
+  try {
+    var rc = (btn && btn.getBoundingClientRect) ? btn.getBoundingClientRect() : null;
+    if (rc && typeof window !== 'undefined'){
+      var vw = window.innerWidth || 390, vh = window.innerHeight || 800;
+      var mw = el.offsetWidth || 268, mh = el.offsetHeight || 168;
+      var left = rc.right - mw;                                   // 오른쪽 끝을 ⋮ 버튼 오른쪽에 맞춤
+      if (left + mw > vw - 8) left = vw - 8 - mw;
+      if (left < 8) left = 8;
+      var top = rc.bottom + 6;
+      if (top + mh > vh - 8) top = rc.top - mh - 6;               // 아래가 좁으면 위로 펼침
+      if (top < 8) top = 8;
+      el.style.left = Math.round(left) + 'px'; el.style.top = Math.round(top) + 'px';
+    }
+  } catch (eP) {}
+}
+/** ⋮ 버튼 누름 — 같은 학생이면 닫고, 다른 학생이면 그 줄 옆에 새로 엽니다 */
+function rowMenuToggle(name, btn){
+  if (RM.open && RM.name === name){ rowMenuClose(); return; }
+  rowMenuOpen(name, btn);
+}
+/** ⋮ 메뉴 닫기 — ⋮ 버튼의 눌림 표시(.on)도 지웁니다 */
+function rowMenuClose(){
+  RM.open = false; RM.name = '';
+  var el = $('#rowMenu');
+  if (el){ el.classList.add('hidden'); el.innerHTML = ''; }
+  $$('#tbody tr .rmbtn.on').forEach(function(b){ b.classList.remove('on'); });
+}
+/** 메뉴가 열려 있는 동안 보관 목록이 바뀌면(동기화 등) 글만 다시 칠합니다 */
+function rowMenuRefresh(){
+  if (!RM.open) return;
+  var el = $('#rowMenu');
+  if (!el) return;
+  el.innerHTML = rowMenuHtml(RM.name);
+}
+/** 메뉴 항목 선택 — `🖨️ 출력됨` · `↪️ 이어서` → 메뉴를 닫고 기존 팝오버(#prnPop)를 엽니다 */
+function rowMenuPick(kind){
+  var name = RM.name;
+  kind = prnKindOf(kind);
+  rowMenuClose();
+  if (name) prnOpenPop(name, kind);
+}
+/** 줄 오른쪽 ⋮ 메뉴 버튼 HTML — 평소 옅게, PC 는 줄 hover/입력 중에 또렷하게(CSS) */
+function rowMenuBtnHtml(name){
+  return '<button type="button" class="rmbtn" data-act="rowmenu" data-name="' + esc(name) + '" aria-haspopup="menu" aria-label="' + esc(name) + ' 보관 메뉴" title="더보기 — 🖨️ 출력됨 · ↪️ 이어서 보관 열기">⋮</button>';
+}
+
 function rowFor(name, idx, total, isSpRow, entry){
   var isSp = !!isSpRow;                                    // v55 — ❄️ 특강 줄
   var rec = recOn(name, S.date, isSp ? '특강' : '');
@@ -1107,6 +1230,7 @@ function rowFor(name, idx, total, isSpRow, entry){
         (isSp ? '<span class="tag-sp">[특강]</span>' : '') +
         (isExtra ? '<span class="tag-extra">' + (isSp ? '오늘만' : '보강') + '</span><button class="rmx" data-act="rmextra" title="오늘 목록에서 빼기">✕</button>' : '') +
         stuQaHtml(name, { icon: true, cls: 'rowqa' }) +   /* v88 — 🔍 진도 조회 · 📁 자료함 · 🔗 학부모 링크 복사 */
+        rowMenuBtnHtml(name) +   /* v92 — ⋮ 줄 메뉴 (평소 숨긴 🖨️ 출력 · ↪️ 이어서 보관을 여기서 엽니다) */
       '</div>' +
     '</td>' +
     '<td class="last">' + lastCellHtml(name) + '</td>' +
@@ -1328,6 +1452,7 @@ function onRowAction(e){
   var prb = e.target.closest('[data-prn]');   // v91 — 🖨️ 출력됨 / ↪️ 이어서 보관 배지 → 작은 팝오버(저장 · 수정 · 오늘 진도에 넣기 · 해제)
   if (prb){
     if (e.stopPropagation) e.stopPropagation();
+    try { rowMenuClose(); } catch (eRM0) {}   // v92 — ⋮ 메뉴가 열려 있었으면 닫고 팝오버만
     prnOpenPop(prb.dataset.name, prb.dataset.kind);
     return;
   }
@@ -1344,6 +1469,10 @@ function onRowAction(e){
   if (!tr) return;
   var act = btn.dataset.act;
 
+  if (act === 'rowmenu'){              // v92 — ⋮ 줄 메뉴 (🖨️ 출력됨 · ↪️ 이어서 보관 열기/관리)
+    rowMenuToggle(tr.dataset.name, btn);
+    return;
+  }
   if (act === 'note'){                 // v43 — 개념노트: 이 학생의 진도표 모달 (오늘 진도 칸에도 함께 적힘)
     noteOpen(tr.dataset.name, null, 'input');
     return;

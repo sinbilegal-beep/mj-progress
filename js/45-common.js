@@ -568,6 +568,7 @@ function loadBoot(){
       applyBoot(cached);
       histRestore();              // v33 — 저장해 둔 전체 기록도 바로 메모리로(조회 0ms)
       nlazyRestore();             // v73 — 저장해 둔 개념노트 지연 묶음(진도율·학부모 링크)도 바로 메모리로
+      try { prnRestore(); } catch(ePRc) {}   // v92 — 저장해 둔 🖨️ 출력보관 목록도 먼저 메모리로(첫 화면부터 배지 표시 · 서버 목록은 뒤에서)
       paintBoot(cached);          // 기다리지 않고 바로 화면
       painted = true;
       var si = $('#syncInfo');
@@ -608,7 +609,7 @@ function loadBoot(){
 
 /** PWA(GitHub Pages) 부모 창에 '화면 준비됨'을 알려 스플래시를 부드럽게 걷게 합니다. */
 function readyPing(){
-  try { if (window.parent && window.parent !== window) window.parent.postMessage({ mj: 'ready', v: 91 }, '*'); } catch(e){}
+  try { if (window.parent && window.parent !== window) window.parent.postMessage({ mj: 'ready', v: 92 }, '*'); } catch(e){}
 }
 
 /** 시트에서 다시 불러오기 — 입력 중인 칸(초안)과 보고 있던 화면은 유지합니다. */

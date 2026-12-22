@@ -2455,3 +2455,65 @@ table.grid tbody tr.absent-saved .who .row2 .prnbtn.cont.on{background:#fff2dc;b
 .mfchips .mfchip.pn:hover{background:#e8f7f3}
 .mfchips .mfchip.on.pn{background:#0f766e;color:#fff}
 .mfchips .mfchip.on.pn .n{opacity:.9}
+
+/* ═══════════════ v92 — 🖨️ 출력됨 · ↪️ 이어서 평소 숨김 + ⋮ 학생 줄 메뉴 (화면 전용 · 서버 변경 없음) ═══════════════
+   · 보관 중 배지(.on — 청록 `🖨️ 출력됨 · 단원` · 앰버 `↪️ 이어서 · 내용`)는 어느 날짜 화면에서나 항상 선명하게 그대로
+   · 아직 보관하지 않은 조용한 `🖨️ 출력` · `↪️ 이어서` 버튼은 평소 숨김(공간 차지 0 → 배지 없는 학생 줄은 이름·결석·아이콘만)
+     - PC(마우스 있는 기기 · ≥769px): 학생 줄에 마우스를 올리거나 입력 중(:focus-within)일 때만 조용히 나타남
+     - 모바일(≤768px · hover 없음): 줄 오른쪽 ⋮ 메뉴에서 `🖨️ 출력됨 표시` · `↪️ 이어서 표시`
+   · ⋮ 버튼(.rmbtn) → 작은 메뉴(#rowMenu): 🖨️ 출력됨 표시/관리 · ↪️ 이어서 표시/관리 (보관 중이면 ✓ + 내용)
+   · 메뉴 항목을 누르면 기존 팝오버(#prnPop — 저장 · 수정 · ↪️ 오늘 진도에 넣기 · 해제)가 열립니다 */
+.who .row2 .prnbtn:not(.on){display:none}
+@media (min-width:769px) and (hover:hover){
+  table.grid tbody tr:hover .who .row2 .prnbtn:not(.on),
+  table.grid tbody tr:focus-within .who .row2 .prnbtn:not(.on){display:inline-flex}
+}
+
+/* ⋮ 학생 줄 메뉴 버튼 — 평소 옅게(PC 는 줄 hover/입력 중에 또렷하게) · 모바일은 항상 또렷한 작은 버튼 */
+.who .row2 .rmbtn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;margin-left:auto;
+  width:22px;height:20px;padding:0;border:1px solid transparent;border-radius:7px;background:transparent;
+  color:#94a3b8;font-family:inherit;font-size:15px;font-weight:800;line-height:1;cursor:pointer;
+  transition:opacity .12s ease,background .12s ease,border-color .12s ease,color .12s ease}
+.who .row2 .rmbtn:hover,
+.who .row2 .rmbtn:focus-visible{color:#1d4fd7;background:#eef5ff;border-color:#bcd2f3}
+.who .row2 .rmbtn.on{color:#1d4fd7;background:#eef5ff;border-color:#bcd2f3;opacity:1}
+@media (hover:hover){
+  table.grid tbody tr:not(.grprow) .who .row2 .rmbtn{opacity:.45}
+  table.grid tbody tr:not(.grprow):hover .who .row2 .rmbtn,
+  table.grid tbody tr:not(.grprow):focus-within .who .row2 .rmbtn,
+  table.grid tbody tr:not(.grprow) .who .row2 .rmbtn:hover,
+  table.grid tbody tr:not(.grprow) .who .row2 .rmbtn.on{opacity:1}
+}
+@media (max-width:768px){
+  .who .row2 .rmbtn{width:28px;height:26px;font-size:17px;color:#6b7f99;border-color:#dbe4f0;background:#f8fafc}
+  .who .row2 .rmbtn.on{color:#1d4fd7;background:#eef5ff;border-color:#bcd2f3}
+}
+
+/* ⋮ 줄 메뉴 팝업 (#rowMenu) — 한 개만 두고 JS 가 누른 ⋮ 버튼 오른쪽 아래(좁으면 위)에 붙입니다 */
+#rowMenu.rmenu{position:fixed;z-index:55;width:min(272px,calc(100vw - 16px));background:#fff;
+  border:1px solid #cbd5e1;border-radius:13px;box-shadow:0 12px 30px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.08);
+  padding:6px;display:flex;flex-direction:column;gap:3px}
+#rowMenu.rmenu.hidden{display:none}
+#rowMenu .rmhead{display:flex;align-items:center;gap:6px;padding:5px 8px 3px;font-size:12px;font-weight:800;color:#0f172a}
+#rowMenu .rmhead span{font-size:10.5px;font-weight:700;color:var(--muted)}
+#rowMenu .rmitem{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 9px;
+  border:1px solid transparent;border-radius:9px;background:transparent;text-align:left;font-family:inherit;cursor:pointer}
+#rowMenu .rmitem:hover,#rowMenu .rmitem:focus-visible{background:#f3f7fc;border-color:#dbe4f0}
+#rowMenu .rmitem .rmic{flex:0 0 auto;font-size:15px;line-height:1}
+#rowMenu .rmitem .rmtxt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+#rowMenu .rmitem .rmttl{font-size:13px;font-weight:800;color:#0f172a;line-height:1.25}
+#rowMenu .rmitem .rmsub{font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.35;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rowMenu .rmitem .rmck{flex:0 0 auto;font-size:12px;font-weight:900;color:#0b6b57;background:#e0f6f0;
+  border:1px solid #8fd9c5;border-radius:8px;padding:1px 5px}
+#rowMenu .rmitem.on{background:#f2fbf8}
+#rowMenu .rmitem.on:hover,#rowMenu .rmitem.on:focus-visible{background:#e8f7f3}
+#rowMenu .rmitem.cont .rmttl{color:#8a4b0f}
+#rowMenu .rmitem.cont .rmck{color:#8a4b0f;background:#fff2dc;border-color:#f0c27a}
+#rowMenu .rmitem.cont.on{background:#fff7ea}
+#rowMenu .rmitem.cont.on:hover,#rowMenu .rmitem.cont.on:focus-visible{background:#ffefd6}
+#rowMenu .rmhint{padding:3px 8px 4px;font-size:10.5px;line-height:1.4;color:var(--muted)}
+@media (max-width:768px){
+  #rowMenu .rmitem{min-height:48px}
+  #rowMenu .rmitem .rmttl{font-size:13.5px}
+}
