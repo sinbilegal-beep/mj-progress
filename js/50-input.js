@@ -801,6 +801,75 @@ function prnLoad(force){
     prnSetItems(t, res.items || []);
   }, function(){ PRN.busy[t] = false; });
 }
+/* ═════════════════ v93 · 짧은 코드형 칩 압축 (화면 전용 — 저장된 원본 label·팝오버·오늘 진도에 넣기는 그대로 전체 글자) ═════════════════ */
+/** 글자 표시 폭 — 한글·한자·이모지=2, 영숫자·기호=1 */
+function prnTextW(ch){ return ch.charCodeAt(0) >= 0x1100 ? 2 : 1; }
+/** 4자리 단원 코드(0101~9999) 찾기 — `0201.원과 직선` · `대수 0103.로그` · `중3-2 0101.삼각비` (페이지 `p.1200`·연도 `2026년` 은 코드로 안 봅니다) */
+function prnCodeOf(raw){
+  var re = /(^|[^0-9])([0-9]{4})(?=$|[^0-9])/g, mm;
+  while ((mm = re.exec(raw))){
+    var code = mm[2], idx = mm.index + mm[1].length, before = raw.slice(0, idx), after = raw.slice(idx + 4);
+    if (code >= '0101' && !/[pP]\.?\s*$/.test(before) && !/[.,]/.test(mm[1]) && !/^(년|월|일)/.test(after))
+      return { code: code, end: idx + 4 };
+    if (re.lastIndex === mm.index) re.lastIndex++;
+  }
+  return null;
+}
+/** `↪️ 이어서` 코드 뒤에 붙일 짧은 꼬리 — 쪽수(`p.12~` · `p.12~15`) 우선, 없으면 예제(`예제3` · `유제2` · `심화1`) */
+function prnContTail(rest){
+  rest = String(rest || '');
+  var pg = rest.match(/[pP]\.?\s*[0-9]+(?:\s*[~\-–]\s*[0-9]*)?/);
+  var ex = rest.match(/(?:예제|유제|문제|심화|기본|연습)\s*[0-9]+(?:\s*[-~]\s*[0-9]+)?/);
+  var tail = '';
+  if (pg) tail = pg[0].replace(/^[pP]\.?\s*/, 'p.');
+  else if (ex) tail = ex[0].replace(/\s+/g, '');
+  return tail.replace(/\s*([~\-–])\s*/g, '$1');
+}
+/** 코드가 없는 자유 글자 — 앞쪽 핵심만 남기고 잘라 `…` (한글 9자 정도 폭 · 단어 끝에서 자르기 우선) */
+function prnTrimFree(raw){
+  var LIM = 18, acc = 0, i, cut = 0;
+  for (i = 0; i < raw.length; i++){
+    var w = prnTextW(raw.charAt(i));
+    if (acc + w > LIM) break;
+    acc += w; cut = i + 1;
+  }
+  if (cut >= raw.length) return raw;
+  var budget = LIM - 2, acc2 = 0, end = 0, sp = -1;
+  for (i = 0; i < raw.length; i++){
+    var w2 = prnTextW(raw.charAt(i));
+    if (acc2 + w2 > budget) break;
+    acc2 += w2; end = i + 1;
+    if (raw.charAt(i) === ' ') sp = i;
+  }
+  var head = (sp >= 3) ? raw.slice(0, sp) : raw.slice(0, end);
+  head = head.replace(/[\s.,:;·~\-]+$/, '');
+  if (!head) head = raw.slice(0, end);
+  return head + '…';
+}
+/** v93 — 보관 배지에 보여 줄 짧은 코드형 칩 글자 (아이콘 포함 · 저장되는 원본은 그대로)
+ *   · 4자리 단원 코드가 있으면 — 출력됨 `🖨️ 0201` · 이어서 `↪️ 0201 p.12~` / `↪️ 0201 예제3`
+ *   · 자유 글자면 — 앞쪽 핵심만 `🖨️ 일차부등식…` (전체 내용은 말풍선 data-tip · 팝오버에서) */
+function prnShortLabel(label, kind){
+  kind = prnKindOf(kind);
+  var K = PRN_KIND[kind];
+  var raw = String(label == null ? '' : label).replace(/\s+/g, ' ').trim();
+  if (!raw) return K.icon + ' ' + K.label;
+  var cd = prnCodeOf(raw);
+  if (cd){
+    if (kind === 'cont'){
+      var tail = prnContTail(raw.slice(cd.end));
+      return K.icon + ' ' + cd.code + (tail ? ' ' + tail : '');
+    }
+    return K.icon + ' ' + cd.code;
+  }
+  return K.icon + ' ' + prnTrimFree(raw);
+}
+/** 배지에 마우스를 올리면 즉시 뜨는 말풍선 글자 — `🖨️ 출력됨 · 0201.원과 직선` (전체 원본 그대로) */
+function prnFullTip(label, kind){
+  kind = prnKindOf(kind);
+  var K = PRN_KIND[kind];
+  return K.icon + ' ' + K.label + ' · ' + (String(label == null ? '' : label).trim() || '내용 없음');
+}
 /** 버튼 하나 HTML — 보관 중이면 색 배지(출력됨=청록 · 이어서=앰버), 아니면 조용한 작은 버튼 */
 function prnBtnHtml(name, kind){
   kind = prnKindOf(kind);
@@ -808,18 +877,21 @@ function prnBtnHtml(name, kind){
   var it = prnOf(name, null, kind);
   if (it){
     var lb = it.label || '';
-    var tip = K.icon + ' ' + K.label + ' — ' + (lb || '내용 없음') + (it.printedDate ? ' · 기록일 ' + it.printedDate : '') +
+    var core = prnFullTip(lb, kind);
+    var tip = core + (it.printedDate ? ' · 기록일 ' + it.printedDate : '') +
       (kind === 'cont' ? ' · 누르면 수정 · 오늘 진도에 넣기 · 완료(해제)' : ' · 누르면 수정 · 사용 완료(해제)');
-    return '<button type="button" class="' + base + ' on" data-prn="1" data-kind="' + kind + '" data-name="' + esc(name) + '" title="' + esc(tip) + '">' +
-      '<span class="ptag">' + K.icon + ' ' + K.label + '</span>' + (lb ? ' · ' + esc(lb) : '') + '</button>';
+    return '<button type="button" class="' + base + ' on" data-prn="1" data-kind="' + kind + '" data-name="' + esc(name) + '" data-tip="' + esc(core) + '" title="' + esc(tip) + '">' +
+      '<span class="ptag">' + esc(prnShortLabel(lb, kind)) + '</span></button>';
   }
   var quietTip = (kind === 'cont') ? '진도가 절반만 나간 날 — 다음 수업 줄에 「↪️ 이어서 · 내용」 칩으로 따라오게 보관합니다'
                                    : '미리 출력해 둔 수업준비를 보관합니다 — 다음 수업 줄에도 「🖨️ 출력됨」으로 표시됩니다';
   return '<button type="button" class="' + base + '" data-prn="1" data-kind="' + kind + '" data-name="' + esc(name) + '" title="' + esc(quietTip) + '">' + K.btn + '</button>';
 }
-/** 학생 줄 보관 버튼 HTML — 조용한 `🖨️ 출력` · `↪️ 이어서` 두 개 (보관 중이면 각각 색 배지) */
+/** 학생 줄 보관 버튼 HTML — 조용한 `🖨️ 출력` · `↪️ 이어서` 두 개 (보관 중이면 각각 색 배지)
+ *  v93 — 두 칩을 한 묶음(.prngrp)으로 — 같은 학생이 둘 다 보관 중이면 좁은 화면에서도 한 줄에 나란히(줄바꿈은 묶음째로) */
 function prnBadgeHtml(name){
-  return prnBtnHtml(name, 'printed') + prnBtnHtml(name, 'cont');
+  var any = !!(prnOf(name, null, 'printed') || prnOf(name, null, 'cont'));
+  return '<span class="prngrp' + (any ? ' on' : '') + '">' + prnBtnHtml(name, 'printed') + prnBtnHtml(name, 'cont') + '</span>';
 }
 /** 보관 버튼 하나를 지금 상태로 맞춥니다(줄 전체를 다시 그리지 않고 글자·색만 바꿈) */
 function prnPaintBtn(b, name, kind){
@@ -829,15 +901,18 @@ function prnPaintBtn(b, name, kind){
   var it = prnOf(name, null, kind);
   if (it){
     var lb = it.label || '';
+    var core = prnFullTip(lb, kind);
     b.className = base + ' on';
-    b.innerHTML = '<span class="ptag">' + K.icon + ' ' + K.label + '</span>' + (lb ? ' · ' + esc(lb) : '');
-    b.title = K.icon + ' ' + K.label + ' — ' + (lb || '내용 없음') + (it.printedDate ? ' · 기록일 ' + it.printedDate : '') +
+    b.innerHTML = '<span class="ptag">' + esc(prnShortLabel(lb, kind)) + '</span>';
+    b.title = core + (it.printedDate ? ' · 기록일 ' + it.printedDate : '') +
       (kind === 'cont' ? ' · 누르면 수정 · 오늘 진도에 넣기 · 완료(해제)' : ' · 누르면 수정 · 사용 완료(해제)');
+    b.setAttribute('data-tip', core);   // v93 — PC 에서 마우스를 올리면 즉시 뜨는 전체 내용 말풍선
   } else {
     b.className = base;
     b.innerHTML = K.btn;
     b.title = (kind === 'cont') ? '진도가 절반만 나간 날 — 다음 수업 줄에 「↪️ 이어서 · 내용」 칩으로 따라오게 보관합니다'
                                 : '미리 출력해 둔 수업준비를 보관합니다 — 다음 수업 줄에도 「🖨️ 출력됨」으로 표시됩니다';
+    b.setAttribute('data-tip', '');
   }
 }
 /** 한 줄의 보관 버튼(출력됨 · 이어서)을 지금 상태로 맞춥니다 */
@@ -846,6 +921,8 @@ function prnPaintRow(tr){
   var name = tr.dataset.name;
   prnPaintBtn(tr.querySelector('.prnbtn[data-kind="printed"]'), name, 'printed');
   prnPaintBtn(tr.querySelector('.prnbtn[data-kind="cont"]'), name, 'cont');
+  var g = tr.querySelector ? tr.querySelector('.prngrp') : null;
+  if (g) g.classList.toggle('on', !!(tr.querySelector('.prnbtn.on')));   // v93 — 보관 중인 칩이 있을 때만 묶음 표시
 }
 /** 입력 표의 모든 학생 줄 보관 표시를 다시 칠합니다 */
 function prnPaintRows(){
