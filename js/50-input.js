@@ -827,6 +827,9 @@ function prnContTail(rest){
 }
 /** 코드가 없는 자유 글자 — 앞쪽 핵심만 남기고 잘라 `…` (한글 9자 정도 폭 · 단어 끝에서 자르기 우선) */
 function prnTrimFree(raw){
+  // `[개념노트] 확률과통계 …` · `[문제풀이] …` 같은 머리표는 빼고 핵심 글자부터 (머리표만 남는 글은 그대로)
+  var tg = raw.match(/^[\[［(（][^\]］)）]{1,12}[\]］)）]\s*/);
+  if (tg && raw.slice(tg[0].length).trim()) raw = raw.slice(tg[0].length).trim();
   var LIM = 18, acc = 0, i, cut = 0;
   for (i = 0; i < raw.length; i++){
     var w = prnTextW(raw.charAt(i));
