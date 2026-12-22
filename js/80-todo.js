@@ -49,6 +49,21 @@ function todoCopy(x){
 function todoIsCommon(x){ return x.scope === '공통'; }
 function todoScopeNow(){ return TNS === '공통' ? '공통' : S.t; }
 
+/** v95 — 구분 배지(🏫 공통 / 👤 선생님)를 눌러 담당 범위를 바꿉니다.
+ *  · 지금 '공통'이면 👤 {지금 선생님}으로, 아니면 🏫 공통으로 — 한 번 누르면 바로 전환됩니다. */
+function todoNextScope(x){
+  return todoIsCommon(x) ? (S.t || '') : '공통';
+}
+function todoScopeChip(x){
+  var c = todoIsCommon(x);
+  var who = c ? '' : String(x.scope || S.t || '');
+  var label = c ? '🏫 공통' : '👤 ' + esc(who);
+  var tip = c ? ('눌러서 ' + esc(S.t || '내') + ' 할일로 옮기기') : '눌러서 학원공통으로 옮기기';
+  return '<button type="button" class="tsc tscbtn ' + (c ? 'c' : 'p') + '" data-act="scopetog"'
+    + ' title="' + tip + '" aria-label="' + (c ? '학원공통' : esc(who) + ' 할일') + ' — ' + tip + '">'
+    + label + '<i class="tscsw" aria-hidden="true">⇄</i></button>';
+}
+
 /** 부팅·동기화 응답의 할일·메모를 지금 선생님 화면에 넣습니다. */
 function todoSetFrom(res){
   if (!res) return;
@@ -160,7 +175,7 @@ function todoItemHtml(x){
     + '<button type="button" class="tchk' + (isDone ? ' on' : '') + '" data-act="chk" role="checkbox" aria-checked="' + (isDone ? 'true' : 'false') + '"'
     + ' title="' + (isDone ? '완료 취소' : '완료로 표시') + '">' + (isDone ? '✓' : '') + '</button>'
     + '<div class="tmain"><div class="tline">'
-    + '<span class="tsc ' + (todoIsCommon(x) ? 'c' : 'p') + '">' + (todoIsCommon(x) ? '🏫 공통' : '👤 ' + esc(x.scope)) + '</span>'
+    + todoScopeChip(x)
     + (st === 'doing' ? '<span class="tstat">⏳ 진행 중</span>' : '')
     + (x.star ? '<span class="tstar1" title="중요">⭐</span>' : '')
     + '<span class="tttl" data-act="edit" title="누르면 고칩니다">' + esc(x.title) + '</span>'
@@ -204,7 +219,7 @@ function todoCardHtml(x){
   var memoOn = String(x.memo || '') !== '';
   return '<div class="tcard' + (st === 'done' ? ' done' : '') + (x.star ? ' star' : '') + (todoOverdue(x) ? ' overdue' : '') + '" data-id="' + esc(x.id) + '" data-st="' + st + '" draggable="true">'
     + '<div class="tcTop">'
-    + '<span class="tsc ' + (todoIsCommon(x) ? 'c' : 'p') + '">' + (todoIsCommon(x) ? '🏫 공통' : '👤 ' + esc(x.scope)) + '</span>'
+    + todoScopeChip(x)
     + (st === 'doing' ? '<span class="tstat">⏳ 진행 중</span>' : '')
     + (x.star ? '<span class="tstar1" title="중요">⭐</span>' : '')
     + (dd ? '<span class="tdue ' + dd.cls + '" title="마감일 ' + esc(x.due) + '">' + dd.text + '</span>' : '')
@@ -348,7 +363,7 @@ function paintTodoList(){
         + '</div>';
     } else {
       html = '<div class="todoempty">아직 할일이 없습니다.<br>위 칸에 할일을 적고 <b>Enter</b> 를 누르면 바로 추가됩니다.<br>'
-        + '<b>🏫 공통</b>에 넣으면 선생님 모두가 함께 보고, <b>👤 내 할일</b>은 나만 봅니다.</div>';
+        + '<b>🏫 공통</b>에 넣으면 선생님 모두가 함께 보고, <b>👤 내 할일</b>은 나만 봅니다.<br>할일의 구분 배지(🏫 / 👤)를 누르면 서로 옮길 수 있습니다.</div>';
     }
   }
   box.innerHTML = html;
@@ -480,6 +495,32 @@ function todoSetStatus(id, st){
     S.todos = prev;
     paintTodoList();
     todoFail(res, '상태를 저장하지 못했습니다.');
+  });
+}
+/** v95 — 할일 담당 범위 전환(🏫 학원공통 ↔ 👤 지금 선생님).
+ *  화면에는 0ms 먼저 반영하고, 서버에는 apiTodoSave({op:'update', id, scope}) 로 저장합니다.
+ *  실패하면 원래 구분으로 되돌리고 안내합니다. */
+function todoSetScope(id, scope){
+  var it = todoFind(id);
+  if (!it) return;
+  var cur = todoIsCommon(it) ? '공통' : String(it.scope || S.t || '');
+  var want = (scope === undefined) ? todoNextScope(it) : (scope === '공통' ? '공통' : String(scope || '').trim());
+  if (!want) return;
+  if (want === cur){ paintTodoList(); return; }
+  var prev = S.todos;
+  S.todos = (S.todos || []).map(function(x){
+    if (x.id !== id) return x;
+    var y = todoCopy(x);
+    y.scope = want;
+    return y;
+  });
+  paintTodoList();
+  todoSend('apiTodoSave', { teacher: S.t, op: 'update', id: id, scope: want }, function(){
+    toast(want === '공통' ? '학원공통으로 옮겼습니다.' : (want + ' 할일로 옮겼습니다.'));
+  }, function(res){
+    S.todos = prev;
+    paintTodoList();
+    todoFail(res, '할일 구분을 바꾸지 못했습니다.');
   });
 }
 function todoSetStar(id, on){
@@ -662,6 +703,7 @@ function onTodoClick(e){
   if (act === 'chk') todoToggle(id);
   else if (act === 'mv') todoSetStatus(id, btn.getAttribute('data-to'));   // v59 — 카드 이동 버튼
   else if (act === 'star') todoSetStar(id, !(todoFind(id) || {}).star);
+  else if (act === 'scopetog') todoSetScope(id);   // v95 — 🏫 공통 ↔ 👤 선생님 전환
   else if (act === 'edit') todoEditTitle(id, btn);
   else if (act === 'memo'){ if (btn.tagName !== 'TEXTAREA') todoMemoOpen(id, 1); }
   else if (act === 'del') todoDeleteAsk(btn, id);

@@ -1626,10 +1626,19 @@
   .titem .tchk.on{background:var(--green);border-color:var(--green)}
   .titem .tmain{min-width:0}
   .titem .tline{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
-  .titem .tsc{font-size:10.5px;font-weight:800;border-radius:20px;padding:2px 8px;white-space:nowrap;
+  /* v95 · 할일 구분 전환 토글 — 구분 배지(🏫 공통 / 👤 선생님)를 누르면 담당 범위가 바뀝니다 */
+  .titem .tsc,.tcard .tsc{font-size:10.5px;font-weight:800;border-radius:20px;padding:2px 8px;white-space:nowrap;
     border:1px solid transparent;letter-spacing:-.2px}
-  .titem .tsc.c{background:#eef4ff;border-color:#d7e4fb;color:#1d4fd7}
-  .titem .tsc.p{background:#f3f7f4;border-color:#dbe8de;color:#2f6b45}
+  .titem .tsc.c,.tcard .tsc.c{background:#eef4ff;border-color:#d7e4fb;color:#1d4fd7}
+  .titem .tsc.p,.tcard .tsc.p{background:#f3f7f4;border-color:#dbe8de;color:#2f6b45}
+  button.tscbtn{display:inline-flex;align-items:center;gap:3px;font-family:inherit;line-height:1.35;cursor:pointer;
+    transition:border-color .12s,background .12s,box-shadow .12s}
+  button.tscbtn .tscsw{font-style:normal;font-size:10px;font-weight:900;opacity:.5;letter-spacing:0}
+  button.tscbtn:hover{border-color:#9ec2f0;box-shadow:0 1px 3px rgba(37,99,235,.12)}
+  .titem .tsc.c:hover,.tcard .tsc.c:hover{background:#e3edff}
+  .titem .tsc.p:hover,.tcard .tsc.p:hover{background:#e9f2ec;border-color:#b7d3bf}
+  button.tscbtn:hover .tscsw{opacity:1}
+  button.tscbtn:focus-visible{outline:2px solid #9ec3fb;outline-offset:1px}
   .titem .tstar1{font-size:12px;line-height:1}
   .titem .tttl{font-size:14px;font-weight:700;color:#1f2d45;letter-spacing:-.2px;line-height:1.45;
     word-break:break-word;cursor:text}
