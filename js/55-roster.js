@@ -1713,3 +1713,213 @@ function onProspectClick(e){
     prospectDelete(id);
   }
 }
+
+/* ─────────────────── ❄️ 특강 신청 불러오기 (v90) ───────────────────
+ * 🎯 예비생·상담 탭 상단의 `❄️ 특강 신청 불러오기` 버튼 → 겨울방학 특강 신청 현황 시트(`시트1`)에서
+ * 새 신청을 읽어(#spModal) 보여 주고, 고른 학생을 `예비생`·`📝 할일`에 한 번에 넣습니다.
+ *  · apiSpecialApplicants — 지금 선생님 반 학생DB(inRoster)·예비생(inProspect)에 이미 있는 신청은
+ *    `이미 재원생` / `이미 예비생` 배지로 알리고 체크할 수 없습니다.
+ *  · apiImportSpecialProspects — 성공 응답의 prospects·todos 로 화면을 즉시 맞춥니다
+ *    (prSetBase → prApplyState — 저장·재원생 등록과 같은 경로로 카드 목록·탭 배지·할일 배지·할일 뷰까지).
+ *  · 목록은 버튼을 누를 때마다 새로 읽습니다(시트를 앱 밖에서 바꿔도 최신).
+ */
+var SP = { open: false, busy: false, loaded: false, err: '', items: null, testSkipped: 0, sheetFound: null, sel: {}, importing: false, message: '' };
+
+function spItemKey(it){ return String((it && (it.key || ('r' + it.row))) || ''); }
+function spAlready(it){ return !!(it && (it.inRoster || it.inProspect)); }
+function spSelectedItems(){
+  var out = [];
+  (SP.items || []).forEach(function(it){ if (!spAlready(it) && SP.sel[spItemKey(it)]) out.push(it); });
+  return out;
+}
+function spSelectableCount(){
+  var n = 0;
+  (SP.items || []).forEach(function(it){ if (!spAlready(it)) n++; });
+  return n;
+}
+function spBadgesHtml(it){
+  var h = '';
+  if (it.inRoster) h += '<span class="spbadge roster">✅ 이미 재원생</span>';
+  if (it.inProspect) h += '<span class="spbadge pros">🎯 이미 예비생</span>';
+  return h;
+}
+/** 특강 신청 카드 한 장 HTML — 체크박스 + 학생명 · 학교/학년 · 신청일시 · 이미 등록됨 배지 + 신청 강좌·시간·연락처·수강료·문의 */
+function spCardHtml(it){
+  var k = spItemKey(it);
+  var dis = spAlready(it);
+  var on = !dis && !!SP.sel[k];
+  var meta = [];
+  if (it.school) meta.push(it.school);
+  if (it.gradeRaw || it.grade) meta.push(it.gradeRaw || it.grade);
+  var h = '<label class="spcard' + (dis ? ' already' : '') + (on ? ' on' : '') + '" data-sk="' + esc(k) + '">';
+  h += '<input type="checkbox" class="spck" data-sck="' + esc(k) + '"' + (on ? ' checked' : '') + (dis ? ' disabled' : '') + ' aria-label="' + esc(String(it.name || '') + ' 선택') + '">';
+  h += '<span class="spmain">';
+  h += '<span class="sptop2"><b class="spname">' + esc(it.name) + '</b>';
+  if (meta.length) h += '<span class="spmeta">' + esc(meta.join(' · ')) + '</span>';
+  if (it.appliedAt) h += '<span class="spwhen">📅 ' + esc(it.appliedAt) + '</span>';
+  h += spBadgesHtml(it) + '</span>';
+  if (it.courses) h += '<span class="spline"><i>❄️ 신청 강좌</i><span>' + esc(it.courses) + '</span></span>';
+  if (it.timeSlot) h += '<span class="spline"><i>🕒 희망시간</i><span>' + esc(it.timeSlot) + '</span></span>';
+  if (it.phone) h += '<span class="spline"><i>📞 연락처</i><span>' + esc(it.phone) + '</span></span>';
+  if (it.fee) h += '<span class="spline"><i>💳 수강료</i><span>' + esc(it.fee) + '</span></span>';
+  if (it.note) h += '<span class="spline"><i>💬 문의</i><span class="spnotetext">' + esc(it.note) + '</span></span>';
+  h += '</span></label>';
+  return h;
+}
+/** 모달 목록 영역 HTML — 오류 / 불러오는 중 / 빈 목록 / 카드 목록 */
+function spListHtml(){
+  if (SP.err) return '<div class="phempty bad">특강 신청을 불러오지 못했습니다: ' + esc(SP.err) + '<div><button type="button" class="prbtn" id="spmRetry">↻ 다시 불러오기</button></div></div>';
+  if (!SP.loaded) return '<div class="phempty">특강 신청 목록을 불러오는 중…</div>';
+  var items = SP.items || [];
+  if (!items.length){
+    var empty = '';
+    if (SP.sheetFound === false) empty = esc(SP.message || '특강 신청 현황 시트를 찾지 못했습니다.');
+    else empty = '새로 들어온 특강 신청이 없습니다.';
+    return '<div class="phempty">' + empty + '</div>';
+  }
+  return items.map(spCardHtml).join('');
+}
+/** ❄️ 특강 신청 불러오기 모달 다시 그리기 — 목록 · 선택 수 · 안내 · 버튼 상태 */
+function renderSpecialModal(){
+  if (!SP.open) return;
+  var items = SP.items || [];
+  var selN = spSelectedItems().length;
+  var selAll = spSelectableCount();
+  var cnt = $('#spmCount');
+  if (cnt) cnt.innerHTML = SP.loaded ? ('<b>' + items.length + '</b>건' + (selN ? ' · <b>' + selN + '</b>명 선택' : '')) : '';
+  var lst = $('#spmList');
+  if (lst) lst.innerHTML = spListHtml();
+  var note = $('#spmNote');
+  if (note){
+    var bits = [];
+    if (SP.loaded){
+      var already = items.filter(spAlready).length;
+      if (already) bits.push('이미 등록된 신청 ' + already + '건은 선택할 수 없습니다.');
+      if (SP.testSkipped) bits.push('테스트로 보이는 신청 ' + SP.testSkipped + '건은 숨겼습니다.');
+    }
+    note.textContent = bits.join(' ');
+  }
+  var allBtn = $('#spmAll');
+  if (allBtn){
+    allBtn.disabled = !SP.loaded || !selAll;
+    allBtn.textContent = (selAll && selN >= selAll) ? '전체 해제' : '전체 선택';
+  }
+  var imp = $('#spmImport');
+  if (imp){
+    imp.disabled = !selN || SP.importing;
+    imp.textContent = SP.importing ? '불러오는 중…' : '선택한 학생 예비생으로 불러오기';
+  }
+}
+function spModalOpen(){
+  if (!S.t){ toast('선생님을 먼저 골라 주세요.', true); return; }
+  SP.open = true; SP.sel = {}; SP.err = ''; SP.items = null; SP.loaded = false;
+  SP.message = ''; SP.testSkipped = 0; SP.sheetFound = null; SP.importing = false; SP.busy = false;
+  var m = $('#spModal'); if (m) m.classList.remove('hidden');
+  renderSpecialModal();
+  loadSpecialApplicants();
+}
+function spModalClose(){
+  SP.open = false; SP.importing = false;
+  var m = $('#spModal'); if (m) m.classList.add('hidden');
+}
+/** 특강 신청 목록 조회(apiSpecialApplicants) — 버튼을 누를 때마다 새로 읽습니다 */
+function loadSpecialApplicants(){
+  if (SP.busy) return;
+  SP.busy = true; SP.err = ''; SP.loaded = false; SP.items = null;
+  renderSpecialModal();
+  var t = S.t;
+  call('apiSpecialApplicants', [t], function(res){
+    SP.busy = false;
+    if (!res || !res.ok){
+      SP.err = (res && res.message) || '특강 신청 목록을 불러오지 못했습니다.';
+      SP.loaded = false; SP.items = null;
+      renderSpecialModal();
+      return;
+    }
+    SP.loaded = true;
+    SP.items = (res.items || []).slice();
+    SP.testSkipped = Number(res.testSkipped || 0) || 0;
+    SP.sheetFound = (res.sheetFound !== false);
+    SP.message = res.message || '';
+    var keep = {};
+    (SP.items || []).forEach(function(it){ var k = spItemKey(it); if (SP.sel[k] && !spAlready(it)) keep[k] = true; });
+    SP.sel = keep;
+    renderSpecialModal();
+  }, function(err){
+    SP.busy = false;
+    SP.err = (err && err.message) ? err.message : String(err || '특강 신청 목록을 불러오지 못했습니다.');
+    SP.loaded = false; SP.items = null;
+    renderSpecialModal();
+  });
+}
+/** 체크 한 명 켜기/끄기 — 이미 재원생·예비생인 신청은 켜지 않습니다 */
+function spToggle(key, on){
+  if (key == null) return;
+  var k = String(key);
+  var hit = null;
+  (SP.items || []).forEach(function(it){ if (spItemKey(it) === k) hit = it; });
+  if (!hit || spAlready(hit)){ SP.sel[k] = false; renderSpecialModal(); return; }
+  SP.sel[k] = !!on;
+  renderSpecialModal();
+}
+/** 전체 선택 ↔ 전체 해제 (선택할 수 있는 신청만) */
+function spSelectAll(){
+  if (!SP.loaded) return;
+  var selN = spSelectedItems().length, selAll = spSelectableCount();
+  if (selAll && selN >= selAll){
+    SP.sel = {};
+  } else {
+    SP.sel = {};
+    (SP.items || []).forEach(function(it){ if (!spAlready(it)) SP.sel[spItemKey(it)] = true; });
+  }
+  renderSpecialModal();
+}
+/** 선택한 학생 예비생·상담으로 불러오기 — apiImportSpecialProspects → 응답의 prospects·todos 로 즉시 반영 */
+function spImportSelected(){
+  if (SP.importing) return;
+  var picked = spSelectedItems();
+  if (!picked.length){ toast('불러올 학생을 먼저 체크해 주세요.', true); return; }
+  var t = S.t;
+  SP.importing = true;
+  renderSpecialModal();
+  call('apiImportSpecialProspects', [t, { items: picked }], function(res){
+    SP.importing = false;
+    if (!res || !res.ok){
+      renderSpecialModal();
+      toast('특강 신청 불러오기 실패: ' + ((res && res.message) || '알 수 없는 오류'), true);
+      return;
+    }
+    var im = Number(res.imported || 0);
+    var sk = (res.skipped || []).length;
+    if (Array.isArray(res.prospects)){
+      prEnsureBase(t);
+      prSetBase(t, res.prospects, Array.isArray(res.todos) ? res.todos : null);
+      prApplyState(t);
+    }
+    paintProspectBadge();
+    if (PR.tab === 'pros') renderProspectPane();
+    spModalClose();
+    var msg = '❄️ 특강 신청 ' + im + '명을 예비생·상담으로 불러왔습니다.';
+    if (im) msg += ' 📝 할일 목록에도 넣었습니다.';
+    if (sk) msg += ' 이미 등록됐거나 테스트인 ' + sk + '명은 건너뛰었습니다.';
+    toast(msg);
+  }, function(err){
+    SP.importing = false;
+    renderSpecialModal();
+    toast('특강 신청 불러오기 실패: ' + (err && err.message ? err.message : err), true);
+  });
+}
+/** 목록 체크박스 change — data-sck 의 신청을 켜고 끕니다 */
+function onSpListChange(e){
+  var el = e && e.target;
+  if (!el || typeof el.getAttribute !== 'function') return;
+  var k = el.getAttribute('data-sck');
+  if (k == null) return;
+  spToggle(k, !!el.checked);
+}
+/** 목록 클릭 — 오류 칸의 「↻ 다시 불러오기」 */
+function onSpListClick(e){
+  var tgt = e && e.target;
+  if (!tgt || !tgt.closest) return;
+  if (tgt.closest('#spmRetry')) loadSpecialApplicants();
+}

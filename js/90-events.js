@@ -729,6 +729,15 @@ function wire(){
   if ($('#prName')) $('#prName').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); prospectFormSubmit(); } });
   if ($('#prFilter')) $('#prFilter').addEventListener('click', onProspectFilterClick);
   if ($('#prList')) $('#prList').addEventListener('click', onProspectClick);
+  // v90 — ❄️ 특강 신청 불러오기 (예비생·상담 탭 상단 버튼 → #spModal)
+  if ($('#btnSpImport')) $('#btnSpImport').addEventListener('click', spModalOpen);
+  if ($('#spmClose')) $('#spmClose').addEventListener('click', spModalClose);
+  if ($('#spModal')) $('#spModal').addEventListener('click', function(e){ if (e.target === this) spModalClose(); });
+  if ($('#spmAll')) $('#spmAll').addEventListener('click', spSelectAll);
+  if ($('#spmReload')) $('#spmReload').addEventListener('click', loadSpecialApplicants);
+  if ($('#spmImport')) $('#spmImport').addEventListener('click', spImportSelected);
+  if ($('#spmList')) $('#spmList').addEventListener('change', onSpListChange);
+  if ($('#spmList')) $('#spmList').addEventListener('click', onSpListClick);
 
   // 동기화
   $('#btnSync').addEventListener('click', function(){ sync(false); });
