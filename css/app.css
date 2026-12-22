@@ -2591,3 +2591,94 @@ table.grid.memo-off col.c-test{width:19.6%}
   #view-input .bar .mfchips .mfchip{flex:0 1 auto}
   #view-input .bar .mfchips .mfchip.memo{flex:0 0 auto;padding:0 12px}
 }
+
+/* ═══════════════ v99 — PC 가독성 대개편 1~4안 (화면 전용 · 서버/시트 변경 없음 · PC ≥769px 위주) ═══════════════
+   1안 · 글씨 크기·명암비 확대 + 빈칸 placeholder 흐리게(#cbd5e1) — 쓴 칸과 빈 칸이 한눈에 구분
+   2안 · 반복 태그 버튼([개념노트][문제풀이][시험대비]) 평소 차분한 중성 톤 · 줄 입력 중(:focus-within)/hover/active 때만 파랑
+        + 중복 정리: 요약 띠 안 `📋 보강 관리` 제거(툴바 #btnGbManage 한 곳만) · PC 학생 칸 위쪽 드래그 핸들 `⋮⋮` 숨김(⋮ 줄 메뉴 한 개만)
+   3안 · PC 표 셀 위아래 여백 · 지난 수업 줄간격 1.5 · 입력칸 연한 테두리(#e2e8f0/#f8fafc) · hover #cbd5e1 · focus 1.5px #2563eb + 흰 배경
+   4안 · 단축키 안내 줄 → 작은 `⌨ 단축키` 칩 + 다크 말풍선 · 오늘 상담 + 요약 띠 → 한 줄 통합 요약 바(#topBars) 로 표를 위로
+   v96 원칙: 줄 hover 로는 배경·테두리·숨은 버튼·높이 변화 0 (입력칸 자체에 마우스를 올릴 때만 그 입력칸 테두리 색이 살짝 진해짐) */
+
+/* v99 — ⌨ 단축키 안내 칩 (4안): 긴 kbdhint 줄을 대신하는 작은 칩 — hover/focus/click(.open) 때 다크 말풍선(data-tip) */
+.kbdchip{position:relative;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;
+  border:1px solid #d6e0ee;background:#f7faff;color:#41536b;font-family:inherit;font-size:11.5px;font-weight:800;
+  letter-spacing:-.1px;white-space:nowrap;line-height:1;cursor:pointer}
+.kbdchip:hover,.kbdchip:focus-visible,.kbdchip.open{background:#eaf2ff;border-color:#9fc2fb;color:#1d4fd7}
+.kbdchip:focus-visible{outline:2px solid #9ec3fb;outline-offset:1px}
+.kbdchip::after{content:attr(data-tip);position:absolute;right:0;top:calc(100% + 8px);z-index:70;pointer-events:none;
+  width:max-content;max-width:min(430px,70vw);white-space:normal;word-break:keep-all;text-align:left;
+  background:#0f172a;color:#fff;font-family:inherit;font-size:11.5px;font-weight:700;letter-spacing:-.1px;line-height:1.55;
+  padding:8px 11px;border-radius:9px;box-shadow:0 8px 22px rgba(15,23,42,.3);
+  opacity:0;visibility:hidden;transition:opacity .12s ease}
+.kbdchip::before{content:'';position:absolute;right:16px;top:calc(100% + 2px);z-index:71;pointer-events:none;
+  width:0;height:0;border:6px solid transparent;border-bottom:0;border-top-color:#0f172a;
+  opacity:0;visibility:hidden;transition:opacity .12s ease}
+.kbdchip:hover::after,.kbdchip:focus-visible::after,.kbdchip.open::after,
+.kbdchip:hover::before,.kbdchip:focus-visible::before,.kbdchip.open::before{opacity:1;visibility:visible}
+
+/* v99 — 중복 `📋 보강 관리` 정리: 요약 띠(.topsum) 안 몫은 HTML 에서 지웠고, 혹시 남아도 숨김(툴바 #btnGbManage 한 곳만) */
+.topsum .tsmng{display:none}
+
+@media (min-width:769px){
+  /* 4안 · 툴바 줄 간격·아래 여백 약간 조임 (2줄 높이 유지 · 표를 위로) */
+  #view-input .bar{gap:8px 9px;margin-bottom:8px}
+
+  /* 4안 · 오늘 상담 + 요약 띠 → 한 줄 통합 요약 바(#topBars) */
+  #topBars{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:4px 8px;min-width:0;
+    background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 3px rgba(23,50,77,.04)}
+  #topBars.hidden{display:none}
+  #topBars .todayconsult{margin:0;padding:0;border:0;background:transparent;gap:5px;flex:0 1 auto;min-width:0;flex-wrap:wrap}
+  #topBars .todayconsult button{height:26px;padding:0 9px;font-size:11.5px}
+  #topBars .topsum{flex:1 1 auto;margin:0;padding:0;border:0;background:transparent;box-shadow:none;gap:5px;min-width:0}
+  #topBars .todayconsult:not(.hidden) + .topsum:not(.hidden){padding-left:9px;border-left:1px solid #e3e8f1}
+  #topBars .topsum .tstog{height:26px}
+
+  /* 1안 · 글씨 크기·명암비 확대 */
+  table.grid tbody tr:not(.grprow) .who .nm{font-size:16px;font-weight:800;color:#0f172a;letter-spacing:-.3px}
+  .last .lc{font-size:13.5px;line-height:1.5;color:#1e293b}
+  .last .ld{font-size:11px;color:#64748b}
+  .last .lm,.last .lt{font-size:11px}
+  .last .none{font-size:12.5px;color:#94a3b8}
+  table.grid tbody td.today textarea,table.grid tbody td.note textarea,
+  table.grid tbody td.test .ttp input,table.grid tbody td.memo textarea{font-size:13.5px;font-weight:500;color:#0f172a;line-height:1.5}
+  table.grid tbody td.memo textarea{color:#6b4a26}
+  table.grid tbody td.test .ttp input.tp-s{font-weight:800;color:#1b4ba8}
+  /* 1안 · 빈칸 placeholder 는 확실히 연하게 — 실제 입력된 값(#0f172a)과 0.5초에 구분 */
+  #inputGrid textarea::placeholder,#inputGrid input::placeholder{color:#cbd5e1;opacity:1;font-weight:500}
+  #inputGrid td.memo textarea::placeholder{color:#cdb794}
+
+  /* 2안 · 반복 태그 버튼 차분하게 — 평소 중성 톤, 줄 입력 중(:focus-within) · hover · active 때만 파랑 */
+  td.today .qb,td.today .qb.note{background:#fff;border-color:#e2e8f0;color:#64748b;font-weight:700}
+  td.today .qb:hover,td.today .qb.note:hover,td.today .qb:active,td.today .qb.note:active{background:#eef5ff;border-color:#b7cdf5;color:#1d4fd7}
+  table.grid tbody tr:focus-within td.today .qb,
+  table.grid tbody tr:focus-within td.today .qb.note{background:#eaf3ff;border-color:#8fb6f4;color:#1d4fd7;font-weight:800}
+  /* 2안 · ⋮ 중복 정리 — PC 학생 칸 위쪽 드래그 핸들(⋮⋮)은 숨겨 ⋮ 는 아래 줄 메뉴 한 개만 (순서는 번호 클릭으로 그대로 가능) */
+  table.grid tbody tr:not(.grprow) .who .whohead .dh{display:none}
+
+  /* 3안 · 줄 여백 넉넉하게 + 입력칸 테두리 연하게 (포커스할 때만 파랗게) */
+  table.grid tbody tr:not(.grprow) > td{padding-top:10px;padding-bottom:10px}
+  table.grid tbody tr:not(.grprow) > td.today,table.grid tbody tr:not(.grprow) > td.note,
+  table.grid tbody tr:not(.grprow) > td.test,table.grid tbody tr:not(.grprow) > td.memo{padding-top:11px;padding-bottom:11px}
+  table.grid tbody td.today textarea,table.grid tbody td.note textarea,table.grid tbody td.test .ttp input,
+  table.grid tbody td.memo textarea{border:1.5px solid #e2e8f0;background:#f8fafc}
+  table.grid tbody td.memo textarea{border-color:#f0dcbf;background:#fffcf6}
+  table.grid tbody td.today textarea{min-height:44px}
+  table.grid tbody td.today textarea:hover,table.grid tbody td.note textarea:hover,
+  table.grid tbody td.test .ttp input:hover,table.grid tbody td.memo textarea:hover{border-color:#cbd5e1}
+  table.grid tbody td.today textarea:focus,table.grid tbody td.note textarea:focus,
+  table.grid tbody td.test .ttp input:focus{outline:none;border-color:#2563eb;background:#fff;
+    box-shadow:0 0 0 .5px #2563eb,0 0 0 3px rgba(37,99,235,.13)}   /* 1.5px 테두리 — DPR1 에서도 1px+0.5px 고리가 붙어 또렷하게 */
+  table.grid tbody td.memo textarea:focus{outline:none;border-color:#dfb98a;background:#fff;box-shadow:0 0 0 3px rgba(223,185,138,.22)}
+  /* 2안 · 펼친 상세 띠(#gbMiss) 안의 `📋 보강 관리` 도 PC 에선 중복이라 숨김 — 툴바 #btnGbManage 한 곳만 */
+  #topStrips .gbmiss .gbmng{display:none}
+  /* 3안 · 수정 저장 버튼 — 기본엔 차분하고 클릭하기 편하게 */
+  td.act .btnrow{min-height:36px;padding:7px 10px;font-size:12.5px;font-weight:800;border-color:#dbe4f0;background:#fff}
+  td.act .btnrow:hover{border-color:#9fc2fb;color:#1d4fd7;background:#f7faff}
+  td.act .btnrow.on{border-color:#9fd4b2;background:#eefaf2;color:#0b7a3e}
+}
+@media (max-width:768px){
+  /* v99 — 모바일은 기존 카드 그대로: 단축키 칩은 숨기고(예전 kbdhint 와 같음) 통합 바 상자는 그냥 블록으로 흘려보냄 */
+  #view-input .bar .kbdchip{display:none}
+  #topBars{display:block}
+}

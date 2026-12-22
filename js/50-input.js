@@ -403,6 +403,27 @@ function topSumCounts(){
   ddItemsFor(S.date || ymd(new Date())).forEach(function(t){ if (!seen[t.school]){ seen[t.school] = 1; dd++; } });
   return { ex: ex, gb: gb, dd: dd };
 }
+/* v99 — 상단 통합 요약 바(#topBars): 오늘 상담(#todayConsultBar)과 요약 띠(#topSum)를 한 줄에 묶은 상자.
+ *  둘 다 숨김이면 상자도 숨겨 빈 줄이 남지 않게 합니다(PC 에서는 한 줄 · 모바일은 기존 두 줄 그대로).
+ *  paintTopSum · paintTodayConsult 가 끝날 때마다 이 함수를 불러 맞춥니다. */
+function syncTopBars(){
+  var box = $('#topBars');
+  if (!box || !box.classList) return;
+  var tc = $('#todayConsultBar'), ts = $('#topSum');
+  var any = !!((tc && !tc.classList.contains('hidden')) || (ts && !ts.classList.contains('hidden')));
+  box.classList.toggle('hidden', !any);
+}
+/* v99 — ⌨ 단축키 안내 칩(#kbdChip)의 다크 말풍선 고정 토글 · 닫기
+ *  평소에는 CSS :hover / :focus-visible 로만 보이고, 누르면 .open 으로 고정(다시 누르면 닫힘 · 바깥 클릭 · Esc 닫힘) */
+function kbdTipToggle(force){
+  var c = $('#kbdChip');
+  if (!c || !c.classList) return false;
+  var on = (force === undefined) ? !c.classList.contains('open') : !!force;
+  c.classList.toggle('open', on);
+  if (c.setAttribute) c.setAttribute('aria-expanded', on ? 'true' : 'false');
+  return on;
+}
+function kbdTipClose(){ return kbdTipToggle(false); }
 function paintTopSum(){
   var bar = $('#topSum'), strips = $('#topStrips');
   if (!bar || !strips) return;
@@ -410,7 +431,7 @@ function paintTopSum(){
   var any = !!(c.ex || c.gb || c.dd);
   bar.classList.toggle('hidden', !any);
   strips.classList.toggle('hidden', !any);
-  if (!any){ TOPOPEN = false; strips.classList.add('closed'); return; }
+  if (!any){ TOPOPEN = false; strips.classList.add('closed'); syncTopBars(); return; }
   var ex = $('#tsEx'), gb = $('#tsGb'), dd = $('#tsDd'), tog = $('#tsTog');
   if (ex){
     ex.classList.toggle('hidden', !c.ex);
@@ -434,6 +455,7 @@ function paintTopSum(){
     tog.setAttribute('aria-expanded', TOPOPEN ? 'true' : 'false');
     tog.title = TOPOPEN ? '상단 띠(보강 · 미정결석 · D-day)를 접습니다' : '상단 띠(보강 · 미정결석 · D-day)를 펼칩니다';
   }
+  syncTopBars();   // v99 — 상담 배지·요약 띠 중 하나라도 보이면 통합 바를 보여 주고, 둘 다 숨김이면 통합 바도 숨김
 }
 /** 펼치기 ↔ 접기 (open 을 주면 그 상태로) */
 function toggleTopStrips(open){

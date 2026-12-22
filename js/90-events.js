@@ -333,6 +333,24 @@ function wire(){
     }
   });
 
+  // v99 — ⌨ 단축키 안내 칩: 누르면 다크 말풍선 고정(다시 누르면 닫힘) · 바깥을 누르거나 Esc 면 닫힘
+  if ($('#kbdChip')) $('#kbdChip').addEventListener('click', function(e){
+    if (e && e.stopPropagation) e.stopPropagation();
+    kbdTipToggle();
+  });
+  document.addEventListener('click', function(e){
+    var kc = $('#kbdChip');
+    if (!kc || !kc.classList || !kc.classList.contains('open')) return;
+    var tg = e && e.target;
+    if (!(tg && tg.closest && tg.closest('#kbdChip'))) kbdTipClose();
+  });
+  document.addEventListener('keydown', function(e){
+    if (e && e.key === 'Escape'){
+      var kc2 = $('#kbdChip');
+      if (kc2 && kc2.classList && kc2.classList.contains('open')) kbdTipClose();
+    }
+  });
+
   // v71 — 📋 보강 관리 모달 (보강 미정 | 잡혀 있는 보강 · 예약 · 취소)
   if ($('#btnGbManage')) $('#btnGbManage').addEventListener('click', openGbModal);
   if ($('#gbClose')) $('#gbClose').addEventListener('click', closeGbModal);

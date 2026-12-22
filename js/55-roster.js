@@ -1553,7 +1553,7 @@ function paintTodayConsult(){
   var bar = $('#todayConsultBar');
   if (!bar) return;
   var list = todayConsultList(S.date);
-  if (!list.length){ bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+  if (!list.length){ bar.classList.add('hidden'); bar.innerHTML = ''; try { syncTopBars(); } catch (eTB0) {} return; }   // v99 — 통합 바도 함께 맞춤
   var html = '<span class="lab">🎯 오늘 상담</span>';
   list.forEach(function(it){
     html += '<button type="button" data-tcopen="1" data-tcid="' + esc(it.id) + '" title="' +
@@ -1562,6 +1562,7 @@ function paintTodayConsult(){
   });
   bar.innerHTML = html;
   bar.classList.remove('hidden');
+  try { syncTopBars(); } catch (eTB1) {}   // v99 — 통합 바(#topBars) 표시 맞춤
 }
 /** 🎯 오늘 상담 배지 → 👥 명단 관리의 🎯 예비생·상담 탭 바로 열기 */
 function openProspectTab(){

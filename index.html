@@ -34,7 +34,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=98">
+<link rel="stylesheet" href="css/app.css?v=99">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <!-- v82 — 🖨️ 수업준비 3종 세트 합본 PDF: pdf-lib 으로 PDF 를 한 파일로 합칩니다(로드 실패·오프라인이면 Drive 링크 안내) -->
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
@@ -65,7 +65,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v98</div>
+      <div class="s">v99</div>
     </div>
   </div>
   <div class="tbar">
@@ -108,23 +108,30 @@
       <button class="btn extra mini" id="btnExtra">+ 오늘만 학생 추가(보강)</button>
       <button class="btn ghost mini" id="btnGbManage" title="이번 달 결석 중 보강이 아직 없는 학생과 잡혀 있는 보강 일정을 한눈에 보고 예약·취소합니다">📋 보강 관리</button>
       <div class="spacer"></div>
-      <span class="kbdhint"><kbd>Tab</kbd> 옆 칸 · <kbd>Enter</kbd> 다음 학생 · <kbd>Alt</kbd>+<kbd>Enter</kbd> 칸 안 줄바꿈 · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 이 학생 저장</span>
+      <!-- v99 — 4안 · 긴 단축키 안내 줄은 작은 `? 단축키` 칩으로 접고, 마우스 오버/클릭 때 다크 말풍선(data-tip)으로 보여 줍니다 -->
+      <button type="button" class="kbdchip" id="kbdChip" aria-expanded="false" aria-label="키보드 단축키 안내"
+        data-tip="Tab 옆 칸 · Enter 다음 학생 · Alt+Enter 칸 안 줄바꿈 · Ctrl+Enter 이 학생 저장"
+        title="Tab 옆 칸 · Enter 다음 학생 · Alt+Enter 칸 안 줄바꿈 · Ctrl+Enter 이 학생 저장">? 단축키</button>
       <button class="btn ghost" id="btnSel">선택 저장 <b id="selN">0</b></button>
       <button class="btn primary" id="btnAll">전체 일괄 저장</button>
     </div>
 
-    <!-- v88 — 🎯 오늘 날짜 예비생 상담 배지 (누르면 🎯 예비생·상담 탭이 열립니다) -->
-    <div class="todayconsult hidden" id="todayConsultBar"></div>
+    <!-- v99 — 4안 · 오늘 상담 배지와 요약 띠를 한 줄 통합 요약 바(#topBars)로 묶었습니다(PC ≥769px 에서 가로 1줄 · 모바일은 기존 두 줄 그대로).
+         둘 다 숨김이면 syncTopBars() 가 #topBars 도 숨겨 빈 줄이 남지 않습니다. -->
+    <div class="topbars" id="topBars">
+      <!-- v88 — 🎯 오늘 날짜 예비생 상담 배지 (누르면 🎯 예비생·상담 탭이 열립니다) -->
+      <div class="todayconsult hidden" id="todayConsultBar"></div>
 
-    <!-- v89g — 1안 · 상단 3줄 띠(보강 예정 · 이번 달 결석(보강 미정) · 학사일정 D-day)를 한 줄 요약 바로 접기.
-         기본은 접힘 — 펼치기(또는 칩)를 누르면 아래 #topStrips 의 기존 3줄 띠가 부드럽게 펼쳐집니다. -->
-    <div class="topsum hidden" id="topSum">
-      <button type="button" class="tschip ex hidden" id="tsEx" data-tstop="ex"></button>
-      <button type="button" class="tschip gb hidden" id="tsGb" data-tstop="gb"></button>
-      <button type="button" class="tschip dd hidden" id="tsDd" data-tstop="dd"></button>
-      <button type="button" class="tsmng" data-gbopen="1" title="보강 미정 학생과 잡혀 있는 보강 일정을 한눈에 보고 예약·취소합니다" aria-label="보강 관리">📋 <span class="tsm-txt">보강 관리</span></button>
-      <span class="tssp"></span>
-      <button type="button" class="tstog" id="tsTog" aria-expanded="false" aria-controls="topStrips" aria-label="상단 요약 펼치기">펼치기 <span class="ar">▾</span></button>
+      <!-- v89g — 1안 · 상단 3줄 띠(보강 예정 · 이번 달 결석(보강 미정) · 학사일정 D-day)를 한 줄 요약 바로 접기.
+           기본은 접힘 — 펼치기(또는 칩)를 누르면 아래 #topStrips 의 기존 3줄 띠가 부드럽게 펼쳐집니다.
+           v99 — 중복이던 이 안의 `📋 보강 관리` 버튼은 지우고 툴바(#btnGbManage) 한 곳만 남겼습니다. -->
+      <div class="topsum hidden" id="topSum">
+        <button type="button" class="tschip ex hidden" id="tsEx" data-tstop="ex"></button>
+        <button type="button" class="tschip gb hidden" id="tsGb" data-tstop="gb"></button>
+        <button type="button" class="tschip dd hidden" id="tsDd" data-tstop="dd"></button>
+        <span class="tssp"></span>
+        <button type="button" class="tstog" id="tsTog" aria-expanded="false" aria-controls="topStrips" aria-label="상단 요약 펼치기">펼치기 <span class="ar">▾</span></button>
+      </div>
     </div>
     <div class="topstrips closed hidden" id="topStrips"><div class="tsin">
       <div class="exjump hidden" id="exJump"></div>
@@ -679,19 +686,19 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=98"></script>
-<script src="js/10-core.js?v=98"></script>
-<script src="js/20-cache.js?v=98"></script>
-<script src="js/30-queue.js?v=98"></script>
-<script src="js/40-exams.js?v=98"></script>
-<script src="js/45-common.js?v=98"></script>
-<script src="js/50-input.js?v=98"></script>
-<script src="js/55-roster.js?v=98"></script>
-<script src="js/60-lookup.js?v=98"></script>
-<script src="js/65-files.js?v=98"></script>
-<script src="js/70-note.js?v=98"></script>
-<script src="js/80-todo.js?v=98"></script>
-<script src="js/90-events.js?v=98"></script>
-<script src="js/99-boot.js?v=98"></script>
+<script src="js/00-api.js?v=99"></script>
+<script src="js/10-core.js?v=99"></script>
+<script src="js/20-cache.js?v=99"></script>
+<script src="js/30-queue.js?v=99"></script>
+<script src="js/40-exams.js?v=99"></script>
+<script src="js/45-common.js?v=99"></script>
+<script src="js/50-input.js?v=99"></script>
+<script src="js/55-roster.js?v=99"></script>
+<script src="js/60-lookup.js?v=99"></script>
+<script src="js/65-files.js?v=99"></script>
+<script src="js/70-note.js?v=99"></script>
+<script src="js/80-todo.js?v=99"></script>
+<script src="js/90-events.js?v=99"></script>
+<script src="js/99-boot.js?v=99"></script>
 </body>
 </html>
