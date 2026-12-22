@@ -810,7 +810,7 @@ function prnCodeOf(raw){
   while ((mm = re.exec(raw))){
     var code = mm[2], idx = mm.index + mm[1].length, before = raw.slice(0, idx), after = raw.slice(idx + 4);
     if (code >= '0101' && !/[pP]\.?\s*$/.test(before) && !/[.,]/.test(mm[1]) && !/^(년|월|일)/.test(after))
-      return { code: code, end: idx + 4 };
+      return { code: code, idx: idx, end: idx + 4 };
     if (re.lastIndex === mm.index) re.lastIndex++;
   }
   return null;
@@ -849,23 +849,118 @@ function prnTrimFree(raw){
   if (!head) head = raw.slice(0, end);
   return head + '…';
 }
-/** v93 — 보관 배지에 보여 줄 짧은 코드형 칩 글자 (아이콘 포함 · 저장되는 원본은 그대로)
- *   · 4자리 단원 코드가 있으면 — 출력됨 `🖨️ 0201` · 이어서 `↪️ 0201 p.12~` / `↪️ 0201 예제3`
- *   · 자유 글자면 — 앞쪽 핵심만 `🖨️ 일차부등식…` (전체 내용은 말풍선 data-tip · 팝오버에서) */
+/** v94 — 맨 앞 머리표(`[개념노트]` · `[문제풀이]` · `[시험대비]` …) 떼기 (여러 개 · 뒤가 비면 그대로) */
+function prnStripTag(raw){
+  var s = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+  for (var i = 0; i < 3; i++){
+    var tg = s.match(/^[\[［(（][^\]］)）]{1,14}[\]］)）]\s*/);
+    if (!tg || !s.slice(tg[0].length).trim()) break;
+    s = s.slice(tg[0].length).trim();
+  }
+  return s;
+}
+/** v94 — 과목 약칭표 (긴 이름이 먼저 · 공백·괄호 변형 허용)
+ *   대수(심화)→대심 · 공통수학1·2→공수1·2 · 미적분1·2→미적1·2 · 확률과통계→확통 · 대수·기하 · 중1·중2-1·중2-2·중3-1·중3-2 */
+var PRN_SUBJ = [
+  [/대수\s*\(\s*심화\s*\)/, '대심'], [/대수\s*심화/, '대심'],
+  [/공통\s*수학\s*1/, '공수1'], [/공통\s*수학\s*2/, '공수2'],
+  [/미적분\s*1/, '미적1'], [/미적분\s*2/, '미적2'],
+  [/확률과\s*통계/, '확통'], [/확통/, '확통'],
+  [/대수/, '대수'], [/기하/, '기하'],
+  [/중\s*3\s*[-–]\s*2/, '중3-2'], [/중\s*3\s*[-–]\s*1/, '중3-1'],
+  [/중\s*2\s*[-–]\s*2/, '중2-2'], [/중\s*2\s*[-–]\s*1/, '중2-1'],
+  [/중\s*1/, '중1'], [/중\s*3/, '중3'], [/중\s*2/, '중2']
+];
+/** 글 안 어디든 과목 이름을 찾아 약칭으로 — {abbr, start, end} 또는 null (앞 규칙부터 = 긴 이름 우선) */
+function prnSubjFind(txt){
+  for (var i = 0; i < PRN_SUBJ.length; i++){
+    var m = PRN_SUBJ[i][0].exec(txt);
+    if (m) return { abbr: PRN_SUBJ[i][1], start: m.index, end: m.index + m[0].length };
+  }
+  return null;
+}
+/** 쪽수(`p.12~`)·예제(`예제3` · `유제2` · `심화3`) 꼬리를 글에서 모두 걷어 냅니다 — 단원명만 남기려고 */
+function prnTailClean(txt){
+  return String(txt || '')
+    .replace(/[pP]\.?\s*[0-9]+(?:\s*[~\-–]\s*[0-9]*)?/g, ' ')
+    .replace(/(?:예제|유제|문제|심화|기본|연습)\s*[0-9]+(?:\s*[-~]\s*[0-9]+)?/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+/** v94 — 단원명 다듬기 (한글 5자 · 폭 10 안에서)
+ *   `집합의 뜻` → `집합` · `원의 방정식` → `원의 방정식` · `로그의 뜻과 성질` → `로그` · 긴 제목은 단어 경계/글자 예산에서 잘라 `…` */
+function prnUnitShort(text){
+  function nw(t){ var w = 0; for (var i = 0; i < t.length; i++) if (t.charAt(i) !== ' ') w += prnTextW(t.charAt(i)); return w; }
+  function clean(t){
+    var prev = null;
+    while (t && t !== prev){
+      prev = t;
+      t = t.replace(/\s+/g, ' ').trim();
+      t = t.replace(/(?:^|\s)의?\s*뜻$/, '').trim();                                 // `집합의 뜻` → `집합의`
+      t = t.replace(/[\s,.:;·~\-]+$/, '').trim();
+      t = t.replace(/([가-힣])(?:의|과|와|및|은|는|이|가|을|를|에|로|으로)$/, '$1');      // 끊겨 남은 조사 꼬리
+    }
+    return t;
+  }
+  var t = clean(String(text == null ? '' : text));
+  if (!t) return '';
+  if (nw(t) <= 10) return t;
+  var words = t.split(' '), acc = '', accW = 0, cut = false, i, ww;
+  for (i = 0; i < words.length; i++){
+    ww = nw(words[i]);
+    if (acc && accW + ww > 10){ cut = true; break; }
+    if (!acc && ww > 10){ acc = ''; break; }
+    acc = acc ? (acc + ' ' + words[i]) : words[i];
+    accW += ww;
+  }
+  if (acc){
+    var c2 = clean(acc);
+    if (c2) return c2 === acc ? (c2 + (cut ? '…' : '')) : c2;
+  }
+  var out = '', w2 = 0;
+  for (i = 0; i < t.length; i++){
+    var cw = prnTextW(t.charAt(i));
+    if (w2 + cw > 10) break;
+    out += t.charAt(i); w2 += cw;
+  }
+  out = clean(out) || out;
+  return out + '…';
+}
+/** v94 — 보관 배지에 보여 줄 짧은 칩 글자 (아이콘 포함 · 저장되는 원본은 그대로)
+ *   규칙 — 항상 `아이콘 + 과목 약칭 + 단원명` (1안):
+ *     `[개념노트] 공통수학2 집합의 뜻` → `🖨️ 공수2 집합` · `[개념노트] 대수(심화) 지수` → `🖨️ 대심 지수`
+ *     `[개념노트] 확률과통계 중복순열` → `🖨️ 확통 중복순열` · `0301.부정적분` (과목 없음) → `🖨️ 부정적분`
+ *   이어서(`cont`)는 뒤에 쪽수/예제 꼬리 — `↪️ 공수2 집합 p.12~` · `↪️ 원과 직선 예제3`
+ *   과목·코드 둘 다 없는 자유 글자는 v93 그대로 앞쪽 핵심만 `🖨️ 일차부등식…`
+ *   (전체 내용은 말풍선 data-tip · 팝오버 · 오늘 진도에 넣기에서 원본 그대로) */
 function prnShortLabel(label, kind){
   kind = prnKindOf(kind);
   var K = PRN_KIND[kind];
   var raw = String(label == null ? '' : label).replace(/\s+/g, ' ').trim();
   if (!raw) return K.icon + ' ' + K.label;
-  var cd = prnCodeOf(raw);
-  if (cd){
-    if (kind === 'cont'){
-      var tail = prnContTail(raw.slice(cd.end));
-      return K.icon + ' ' + cd.code + (tail ? ' ' + tail : '');
-    }
-    return K.icon + ' ' + cd.code;
+  var body = prnStripTag(raw);
+  var tail = (kind === 'cont') ? prnContTail(body) : '';
+  var work = prnTailClean(body);
+  var sj = prnSubjFind(work);
+  var cd0 = prnCodeOf(work);
+  if (!sj && !cd0) return K.icon + ' ' + prnTrimFree(raw);       // 과목·코드 없음 — v93 자유 글자 규칙 그대로
+  var subj = '';
+  if (sj){
+    subj = sj.abbr;
+    work = (work.slice(0, sj.start) + ' ' + work.slice(sj.end)).replace(/\s+/g, ' ').trim();
   }
-  return K.icon + ' ' + prnTrimFree(raw);
+  var cd = sj ? prnCodeOf(work) : cd0;                        // 과목을 뗀 뒤 자리로 다시 찾음
+  var unitTxt = work;
+  if (cd){
+    var after = work.slice(cd.end).replace(/^[\s.:：·\-–—]+/, '').trim();
+    var before = work.slice(0, cd.idx).replace(/[\s.:：·\-–—]+$/, '').trim();
+    unitTxt = after || before;
+    if (!unitTxt && !subj) return K.icon + ' ' + cd.code;       // 이름 없이 코드만 있는 라벨 — 코드 그대로
+  }
+  var unit = unitTxt ? prnUnitShort(unitTxt) : '';
+  var txt = (subj && unit) ? (subj + ' ' + unit) : (unit || subj);
+  if (!txt) return K.icon + ' ' + prnTrimFree(raw);
+  if (tail) txt += ' ' + tail;
+  return K.icon + ' ' + txt;
 }
 /** 배지에 마우스를 올리면 즉시 뜨는 말풍선 글자 — `🖨️ 출력됨 · 0201.원과 직선` (전체 원본 그대로) */
 function prnFullTip(label, kind){
