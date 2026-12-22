@@ -1220,6 +1220,28 @@ function prnPopToToday(){
   prnClosePop();
   toast('↪️ 오늘 진도 칸에 넣었습니다 — ' + label);
 }
+/** v94b — 🖨️ 세트 자동 보관 라벨 — `과목명 + ' ' + 단원코드.단원명` (예: `대수` + `0101.지수` → `대수 0101.지수` → 칩 `🖨️ 대수 지수`).
+ *  · 이미 과목명(또는 약칭)이 앞에 붙어 있으면 중복으로 붙이지 않습니다(`대수 0101.지수` · `대심 0101.지수` 그대로).
+ *  · 과목이 비어 있으면 단원 문자열 그대로(구버전 동작 그대로). */
+function prnAutoLabel(subject, unitTitle){
+  var s = String(subject == null ? '' : subject).replace(/\s+/g, ' ').trim();
+  var u = String(unitTitle == null ? '' : unitTitle).replace(/\s+/g, ' ').trim();
+  if (!s) return u;
+  if (!u) return s;
+  var dup = false;
+  try {
+    var u2 = prnStripTag(u);
+    var sj = prnSubjFind(u2);                           // `대수 0101.지수` · `대수(심화) 0101.지수` · `대심 0101.지수` · `미적1 0301.부정적분`
+    if (sj && sj.start === 0) dup = true;
+    if (!dup){
+      var uc = u2.replace(/\s+/g, ''), sc = s.replace(/\s+/g, '');
+      var sAb = prnSubjFind(s);                        // 과목의 약칭(`대수(심화)` → `대심` · `미적분1` → `미적1` · `공통수학2` → `공수2` · `확률과통계` → `확통`)
+      var abc = sAb ? String(sAb.abbr).replace(/\s+/g, '') : '';
+      if (uc.indexOf(sc) === 0 || (abc && uc.indexOf(abc) === 0)) dup = true;   // 공백만 다른 과목명·약칭이 이미 앞에
+    }
+  } catch (e){}
+  return dup ? u : (s + ' ' + u);
+}
 /** 3안 — 개념노트 진도표 `🖨️ 세트` 합본 PDF 성공 시 printed 만 자동 보관(cont 는 절대 건드리지 않음).
  *  실패·오류 때는 호출하지 않습니다(70-note.js notePrepHandle 합본 성공 콜백). cb(ok) */
 function prnAutoRecord(student, label, cb){

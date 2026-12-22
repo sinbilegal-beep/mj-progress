@@ -1496,7 +1496,9 @@ function notePrepHandle(res, seq){
        오류·파일 없음·합치기 실패 때는 여기까지 오지 않으므로 기록하지 않습니다. */
     try {
       if (typeof prnAutoRecord === 'function' && NOTE.name && NOTE_PREP.unitTitle){
-        var prnName = NOTE.name, prnLabel = NOTE_PREP.unitTitle;
+        /* v94b — 과목명이 있으면 `과목명 + ' ' + 단원코드.단원명` 으로 저장(예: `대수 0101.지수`) — 이미 앞에 과목명이 있으면 중복으로 붙이지 않습니다 */
+        var prnName = NOTE.name;
+        var prnLabel = (typeof prnAutoLabel === 'function') ? prnAutoLabel(NOTE_PREP.subject, NOTE_PREP.unitTitle) : NOTE_PREP.unitTitle;
         prnAutoRecord(prnName, prnLabel, function(ok){
           if (NOTE_PREP.seq !== seq) return;     // 그동안 다른 세트를 눌렀으면 결과 바는 그대로 둡니다(보관 저장은 이미 반영)
           if (ok){ NOTE_PREP.outMsg = '🖨️ 출력됨 표시됨'; notePrepPaint(); }
