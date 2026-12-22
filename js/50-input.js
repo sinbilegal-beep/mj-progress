@@ -47,10 +47,71 @@ function paintSlotF(){
       esc('오늘 출력할 학생만 보기 — 🖨️ 출력됨 배지가 없고 결석 저장되지 않은 학생 ' + needN + '명') + '">🖨️ 미출력<span class="n">' + needN + '</span></button>';
   }
   html += gsChipHtml('input', 'mfchip');   // v71 — 입력 줄 학년순 정렬 칩
+  html += memoChipHtml();                  // v98 — 🔒 교사 메모 열 펼치기/접기 토글 칩 (오늘 메모 있는 학생 수 N 포함)
   wrap.innerHTML = html;
   var all = $('#btnAll');
   if (all) all.textContent = (S.slotF === 'all' ? '전체 일괄 저장' : S.slotF + ' 일괄 저장');
 }
+/* ═════════════════ v98 · 🔒 교사 메모 열 평소 접기 (화면 전용 · 서버/시트 변경 없음) ═════════════════
+ *   · PC(≥769px): 기본 접힘 — 오늘의 수업 입력 표에서 🔒 교사 메모 열(th + td + col)을 display:none 으로 숨기고,
+ *     비어 있던 13%(약 182px)를 핵심 4열(지난 수업 · 오늘 진도 · 과제 · 일일테스트)이 나눠 가집니다(CSS `table.grid.memo-off`).
+ *   · 상태는 localStorage['mj_memo_open'] === '1' 이면 펼침 — 기본은 접힘('0'/없음). 툴바 필터 줄의 `🔒 교사 메모 N` 칩으로 즉시 전환.
+ *   · 숨김은 CSS 뿐이라 textarea 값은 DOM 에 그대로 남습니다 — 접힌 채 선택 저장 · 전체 일괄 저장 · 수정 저장 · Ctrl+Enter 를 해도
+ *     기존 교사 메모 값은 절대 지워지거나 빈 문자열로 덮어써지지 않습니다.
+ *   · N = 오늘 목록 학생 중 저장된 교사 메모가 있는 학생 수(접혀 있어도 메모 있는 학생을 놓치지 않게 칩에 표시).
+ *   · 모바일(≤768px): 접힘 상태에선 빈 교사 메모 칸만 숨기고, 값이 있는 메모(tr.has-memo)는 카드에 그대로 보입니다. */
+var MEMO_KEY = 'mj_memo_open';
+var MEMO_OPEN = false;
+function memoOpenLoad(){
+  try { MEMO_OPEN = localStorage.getItem(MEMO_KEY) === '1'; } catch(e){ MEMO_OPEN = false; }
+  return MEMO_OPEN;
+}
+function memoOpenSave(on){
+  MEMO_OPEN = !!on;
+  try { localStorage.setItem(MEMO_KEY, MEMO_OPEN ? '1' : '0'); } catch(e){}
+  return MEMO_OPEN;
+}
+/** 🔒 교사 메모 칩의 숫자 — 오늘 목록 학생 중 저장된 교사 메모가 있는 학생 수 */
+function memoCount(){
+  var entries = viewEntries(S.day, S.date) || [];
+  var seen = {}, n = 0;
+  for (var i = 0; i < entries.length; i++){
+    var e = entries[i];
+    var kind = (e.s === '특강') ? '특강' : '';
+    var rec = recOn(e.n, S.date, kind);
+    if (!rec || !String(rec.memo || '').trim()) continue;
+    if (seen[e.n]) continue;
+    seen[e.n] = 1; n++;
+  }
+  return n;
+}
+/** 툴바 필터 줄의 🔒 교사 메모 토글 칩 — 펼치면 on · 메모 있는 학생이 있으면 숫자 N 을 함께 표시 */
+function memoChipHtml(){
+  var n = memoCount();
+  var ttl = (MEMO_OPEN ? '🔒 교사 메모 열 접기' : '🔒 교사 메모 열 펼치기') +
+    ' — 학부모 비공개 · 오늘 저장된 메모 ' + n + '명';
+  return '<button type="button" class="mfchip memo' + (MEMO_OPEN ? ' on' : '') + '" data-memotog="1" aria-pressed="' +
+    (MEMO_OPEN ? 'true' : 'false') + '" title="' + esc(ttl) + '">' +
+    '<span class="ml-f">🔒 교사 메모</span><span class="ml-s">🔒 메모</span>' +
+    (n > 0 ? '<span class="n">' + n + '</span>' : '') + '</button>';
+}
+/** 표에 지금 상태를 반영 — 접힘이면 table.grid.memo-off (열 숨김 + 핵심 4열 확장) · 펼치면 제거 */
+function memoApply(){
+  var tbl = $('#inputGrid');
+  if (tbl && tbl.classList) tbl.classList.toggle('memo-off', !MEMO_OPEN);
+  var b = $('#slotF [data-memotog]');
+  if (b && b.setAttribute) b.setAttribute('aria-pressed', MEMO_OPEN ? 'true' : 'false');
+  if (MEMO_OPEN) $$('#tbody tr:not(.grprow)').forEach(autoSizeRow);   // 숨겨 둔 교사 메모 칸 높이를 펼칠 때 다시 잽니다
+}
+/** 🔒 교사 메모 칩 누름 — 펼침/접힘을 뒤집고 기기에 기억(localStorage['mj_memo_open']) + 칩 글자·상태 갱신 */
+function memoToggle(){
+  memoOpenSave(!MEMO_OPEN);
+  memoApply();
+  paintSlotF();
+  return MEMO_OPEN;
+}
+memoOpenLoad();   // 앱을 열 때 기억해 둔 상태(기본 접힘)로 시작
+
 function paintDaySeg(){
   $$('#daySeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.day === S.day); });
 }
@@ -1416,6 +1477,7 @@ function rowFor(name, idx, total, isSpRow, entry){
   if (absState.live) tr.classList.add('absent');                  // v60 — 이름 취소선·흐린 톤
   if (absState.saved) tr.classList.add('absent-saved');            // v60 — 연한 빨강 줄 + 붉은 강조선
   if (S.sel[k2(S.date, name)]) tr.classList.add('checked');
+  if (String(memo || '').trim()) tr.classList.add('has-memo');   // v98 — 값이 있는 교사 메모(모바일 접힘에선 이것만 표시 · 펼침 높이 재기)
   tr.innerHTML =
     '<td class="c-chk">' +
       '<input type="checkbox" class="rowchk"' + (S.sel[k2(S.date, name)] ? ' checked' : '') + '>' +
@@ -1504,6 +1566,8 @@ function patchRow(tr){
     btn.classList.toggle('pending', pending);
     btn.textContent = pending ? '저장 중…' : (rec ? '수정 저장' : '저장');
   }
+  var mta = tr.querySelector('td.memo textarea');
+  tr.classList.toggle('has-memo', !!(mta && String(mta.value || '').trim()));   // v98 — 메모 값 유무
   prnPaintRow(tr);   // v91 — 🖨️ 출력됨 보관 배지도 지금 상태로
 }
 function refreshLastCells(){

@@ -2553,3 +2553,41 @@ table.grid tbody tr.absent-saved .who .row2 .prnbtn.cont.on{background:#fff2dc;b
   .ttstu{flex-wrap:wrap;row-gap:0}
   .exSum .cSch .sWho{flex-wrap:wrap;white-space:normal;row-gap:0}
 }
+
+/* ═══════════════ v98 — 🔒 교사 메모 열 평소 접기 (화면 전용 · 서버/시트 변경 없음) ═══════════════
+   · 오늘의 수업 입력 표에서 `🔒 교사 메모` 열을 기본으로 접어 두고, 툴바 필터 줄의 `🔒 교사 메모` 칩으로 펼치고 접습니다.
+   · PC(≥769px) 접힘(table.grid.memo-off): col.c-memo · th.th-memo · td.memo 를 display:none 으로 숨깁니다.
+     값은 DOM 에 그대로 남습니다(textarea.value 유지) — 접힌 채 저장해도 기존 교사 메모를 절대 덮어쓰지 않습니다.
+   · 비어 있던 13%(약 182px)를 핵심 4열 — 지난 수업 17→20.6% · 오늘 진도 17→20.6% · 과제 10→12.2% · 일일테스트 16→19.6% — 이 나눠 가집니다.
+     네 비율의 합은 73% 그대로라 고정 폭 열(체크 · 학생 · 수정 저장)의 폭 분배는 v97b 와 똑같습니다.
+   · 접힘 상태에선 체크·학생·수정 저장 세 열도 v97b 에서 실제로 차지하던 비율(40:150:82 에 여유 27% 를 나눈 3.97% · 14.89% · 8.14%)로 적습니다 —
+     합이 정확히 100% 라 남는 폭 없이 v97b 와 같은 폭(1400 기준 55.5 · 208.16 · 113.8px)이 됩니다. (col 하나를 display:none 하면
+     크롬이 남는 폭을 자동 분배하지 않아 오른쪽에 빈 띠가 생기던 것을 막습니다)
+   · 펼침(.memo-off 없음)은 v97b 와 100% 같은 8열 표(교사 메모 13%).
+   · 모바일(≤768px) 접힘: 빈 교사 메모 칸은 숨기고, 값이 있는 메모(tr.has-memo)는 카드에 그대로 보입니다. */
+table.grid.memo-off col.c-memo{display:none}
+table.grid.memo-off thead th.th-memo,
+table.grid.memo-off tbody td.memo{display:none}
+table.grid.memo-off col.c-chk{width:3.97%}
+table.grid.memo-off col.c-who{width:14.89%}
+table.grid.memo-off col.c-act{width:8.14%}
+table.grid.memo-off col.c-last{width:20.6%}
+table.grid.memo-off col.c-today{width:20.6%}
+table.grid.memo-off col.c-note{width:12.2%}
+table.grid.memo-off col.c-test{width:19.6%}
+/* v98 — 툴바 필터 줄의 🔒 교사 메모 토글 칩 (펼침이면 교사 메모 칸과 같은 따뜻한 주황빛 · 좁은 화면은 짧은 라벨) */
+.mfchip.memo .ml-s{display:none}
+.mfchip.memo.on{background:#a2603c;color:#fff}
+.mfchip.memo.on .n{opacity:.85}
+@media (max-width:768px){
+  table.grid.memo-off tbody tr{grid-template-areas:"chk who act" "last last last" "today today today" "note note note" "test test test"}
+  table.grid.memo-off tbody tr.has-memo{grid-template-areas:"chk who act" "last last last" "today today today" "note note note" "test test test" "memo memo memo"}
+  table.grid.memo-off tbody tr:not(.has-memo) td.memo{display:none}
+  table.grid.memo-off tbody tr.has-memo td.memo{display:block}
+  .mfchip.memo .ml-f{display:none}
+  .mfchip.memo .ml-s{display:inline}
+  /* 모바일 툴바 필터 줄: 칩이 한 줄에 다 안 들어가면(🔒 메모 칩 포함 7개) 다음 줄로 자연스럽게 내려가게 합니다 */
+  #view-input .bar .mfchips{flex-wrap:wrap;min-width:0;max-width:100%}
+  #view-input .bar .mfchips .mfchip{flex:0 1 auto}
+  #view-input .bar .mfchips .mfchip.memo{flex:0 0 auto;padding:0 12px}
+}

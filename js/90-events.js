@@ -546,6 +546,8 @@ function wire(){
 
   // 🕔 시간대 필터 (입력 탭·문자 탭) — 서버 호출 없이 바로 거릅니다
   $('#slotF').addEventListener('click', function(e){
+    var mt = e.target.closest('[data-memotog]');   // v98 — 🔒 교사 메모 열 펼치기/접기 토글 칩
+    if (mt){ memoToggle(); return; }
     var g = e.target.closest('[data-gs]');   // v71 — 학년순 칩
     if (g){ gsCycle('input'); paintSlotF(); renderRows(); return; }
     var b = e.target.closest('[data-filter]');
@@ -603,8 +605,10 @@ function wire(){
     if (e.target.tagName === 'TEXTAREA') autoSizeTa(e.target);
     var ta = tr.querySelector('td.today textarea');
     var ni = tr.querySelector('td.note textarea');
+    var memoEl = tr.querySelector('td.memo textarea');
+    tr.classList.toggle('has-memo', !!(memoEl && String(memoEl.value || '').trim()));   // v98 — 접힌 모바일에선 값 있는 메모만 표시
     S.drafts[k2(S.date, tr.dataset.name)] = { content: ta.value, note: ni.value,
-      test: testOf(tr), memo: tr.querySelector('td.memo textarea').value };
+      test: testOf(tr), memo: memoEl ? memoEl.value : '' };
   });
 
   $('#tbody').addEventListener('click', onRowAction);
@@ -817,7 +821,7 @@ function wire(){
         else if (inScore) focusCell(tr, 'test');
         else if (inTest) focusCell(tr, 'note');
         else if (inNote) focusCell(tr, 'today');
-        else focusCell(rows2[j - 1], 'memo');
+        else focusCell(rows2[j - 1], MEMO_OPEN ? 'memo' : 'tscore');   // v98 — 교사 메모 열이 접혀 있으면 이전 줄의 점수 칸으로
       } else {
         if (inToday) focusCell(tr, 'note');
         else if (inNote) focusCell(tr, 'test');

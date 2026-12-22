@@ -560,6 +560,7 @@ function startApp(preboot){
   $('#dateInput').value = S.date;
   paintDaySeg();
   paintSlotF();
+  memoApply();         // v98 — 🔒 교사 메모 열 기억된 상태(기본 접힘)를 표(table.grid.memo-off)에 반영
   setHdrH();
   window.addEventListener('resize', setHdrH);
   window.addEventListener('orientationchange', setHdrH);

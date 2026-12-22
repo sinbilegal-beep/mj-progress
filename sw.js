@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v97b)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v98)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -29,30 +29,31 @@
  * v96 — 🧘 오늘의 수업 입력 PC hover 차분하게 정리(화면 전용 · 서버 배포 139 그대로 · 시트 변경 0): PC(마우스) 학생 줄에 마우스를 올려도 줄 배경·왼쪽 파란 띠·배지 색·아이콘·⋮ 색이 바뀌지 않고(줄무늬·입력 중 focus-within 강조는 유지) · 숨은 `🖨️ 출력` · `↪️ 이어서` 버튼은 hover/focus-within 으로 나타나지 않고 ⋮ 메뉴에서만 조작(v92 PC 자동 노출 제거 · 줄 높이 1px 변동 0) · 보관 배지(`.prnbtn.on`)의 다크 말풍선(data-tip ::after)은 그대로 · v95 기능 100% 보존 · 앱 표기 v96 · 에셋 ?v=96 · SW 캐시 mj-shell-v31.
  * v97 — 📐 PC 넓은 화면(≥1441px) 최대 폭 1440px 가운데 정렬(화면 전용 · 서버 배포 139 그대로 · 시트 변경 0): 본문 main 과 상단 헤더 안쪽 내용을 1440px 상자에 가운데 정렬(배경과 네이비 헤더 바는 화면 끝까지 100% 유지 · 헤더 좌우 여백 = (화면폭-1440)/2+20px 로 본문 정렬선과 일치) · 헤더 2줄 배치는 이제 769px 이상 전체에 적용(1440px 상자 안에서는 한 줄에 다 담기지 않으므로) · 1440px 이하 노트북·태블릿·모바일은 변화 0 · v96 hover 정리 · v95 할일 구분 전환 · v94b 칩 · v94 1왕복 100% 보존 · 앱 표기 v97 · 에셋 ?v=97 · SW 캐시 mj-shell-v32.
  * v97b — 🩹 v97 라이브 검증에서 나온 1440px 칸 잘림 2건 수정(화면 전용 · ≥1441px 전용 · 서버 139 그대로): ① 시간표 `.ttstu{flex-wrap:wrap}` — 좁아진 요일 칸에서 `보강 12.28` 배지가 잘리지 않고 다음 줄로 내려갑니다(v97 에서 표 35px 넘침 → 0) ② 학사일정 `.exSum .cSch .sWho{flex-wrap:wrap;white-space:normal}` — `잠실여고 재원생 없음` 같은 학교 칸 글자가 다음 줄로 내려갑니다(v97 에서 20px 넘침 → 0) · 1440px 이하 노트북·태블릿·모바일은 변화 0 · v97 가운데 정렬·v96 hover 정리·v95 할일 구분 전환 100% 보존 · 앱 표기 v97b · 에셋 ?v=97b · SW 캐시 mj-shell-v33.
+ * v98 — 🔒 오늘의 수업 입력 `교사 메모` 열 평소 접기(화면 전용 · 서버 139 그대로 · 시트 변경 0): 🔒 교사 메모 열(th·td·col)을 기본으로 접고(localStorage['mj_memo_open'] 로 펼침 기억 · 기본 접힘) 툴바 필터 줄 `🔒 교사 메모 N` 칩으로 즉시 펼침/접힘 · 접힌 채 열이 차지하던 13%(약 182px)를 핵심 4열(지난 수업·오늘 진도·과제·일일테스트)이 나눠 가짐 · 숨김은 CSS display:none 뿐이라 textarea 값은 DOM 에 그대로 남아 접힌 채 저장해도 기존 교사 메모 100% 보존 · 모바일은 빈 메모 칸만 숨기고 값 있는 메모는 표시 · v97b 가운데 정렬·v96 hover·v95 할일 구분 전환 100% 보존 · 앱 표기 v98 · 에셋 ?v=98 · SW 캐시 mj-shell-v34.
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v33';
+const CACHE_NAME = 'mj-shell-v34';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=97b',
-  './js/00-api.js?v=97b',
-  './js/10-core.js?v=97b',
-  './js/20-cache.js?v=97b',
-  './js/30-queue.js?v=97b',
-  './js/40-exams.js?v=97b',
-  './js/45-common.js?v=97b',
-  './js/50-input.js?v=97b',
-  './js/55-roster.js?v=97b',
-  './js/60-lookup.js?v=97b',
-  './js/65-files.js?v=97b',
-  './js/70-note.js?v=97b',
-  './js/80-todo.js?v=97b',
-  './js/90-events.js?v=97b',
-  './js/99-boot.js?v=97b',
+  './css/app.css?v=98',
+  './js/00-api.js?v=98',
+  './js/10-core.js?v=98',
+  './js/20-cache.js?v=98',
+  './js/30-queue.js?v=98',
+  './js/40-exams.js?v=98',
+  './js/45-common.js?v=98',
+  './js/50-input.js?v=98',
+  './js/55-roster.js?v=98',
+  './js/60-lookup.js?v=98',
+  './js/65-files.js?v=98',
+  './js/70-note.js?v=98',
+  './js/80-todo.js?v=98',
+  './js/90-events.js?v=98',
+  './js/99-boot.js?v=98',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',
