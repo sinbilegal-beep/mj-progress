@@ -1066,13 +1066,14 @@
     background:#fff;color:#3b4d66;font-family:inherit;max-width:100px;white-space:nowrap}
 
   /* ══════════════════════════════════════════════════════════════
-     v50 · 태블릿·노트북 폭(769px ~ 1800px) 상단 헤더 2줄 배치
+     v50 · 태블릿·노트북 폭(769px 이상) 상단 헤더 2줄 배치
      · 1줄 : 로고(엠앤제이 수업진도 관리) + 선생님 영역 + 오른쪽 도구(명단 관리·동기화·시각·시트 열기·잠금)
-     · 2줄 : 메인 탭 5개가 가로 전체를 여유 있게 (탭은 flex:1 로 폭을 나눠 쓰고 글자는 꺾이지 않습니다)
+     · 2줄 : 메인 탭 6개가 가로 전체를 여유 있게 (탭은 flex:1 로 폭을 나눠 쓰고 글자는 꺾이지 않습니다)
      iPad 12.9 가로(1366)에서 버튼이 짜부라져 잘리던 문제를 이 블록에서 없앱니다.
-     1줄에 다 담으려면 약 1790px 이 필요합니다(1920 PC 는 지금처럼 1줄). 그 아래에서는 두 줄이 더 깔끔합니다.
+     v97 — 헤더 안쪽 내용은 최대 1440px 상자(안쪽 1400px)라 넓은 PC 에서도 1줄에 다 담기지 않습니다.
+             그래서 2줄 배치를 모든 769px 이상 폭에 그대로 씁니다(예전 1800px 상한 제거).
      ══════════════════════════════════════════════════════════════ */
-  @media (min-width: 769px) and (max-width: 1800px){
+  @media (min-width: 769px){
     header.top{height:auto;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 16px 10px}
     .brand{min-width:0}
     .brand .t{font-size:14.5px}
@@ -2538,3 +2539,14 @@ table.grid tbody tr.absent-saved .who .row2 .prnbtn.cont.on{background:#fff2dc;b
 .who .row2 .prngrp{display:none;align-items:center;gap:4px;flex-wrap:nowrap;max-width:100%;min-width:0}
 .who .row2 .prngrp.on{display:inline-flex}
 /* v96 — 줄 hover / focus-within 으로 보관 묶음을 펼치지 않습니다 (보관 중(.on)인 칩만 항상 표시 · 비활성 버튼은 ⋮ 메뉴에서만) */
+
+/* ═══════════════ v97 — 📐 PC 넓은 화면(≥1441px) 최대 폭 1440px 가운데 정렬 (화면 전용 · 서버 변경 없음) ═══════════════
+   · 배경(--bg)과 상단 네이비 헤더 바 배경은 화면 끝까지 100% 그대로 두고, 안쪽 내용만 1440px 상자에 가운데 정렬합니다.
+   · main        : max-width 1440px + 좌우 auto 여백 → 1920px 화면에서 main 좌우 여백 240px 씩 대칭.
+   · header.top  : 좌우 여백 = (화면폭 - 1440px)/2 + 20px → 안쪽 내용 폭 1400px. main 안쪽(#view-* padding 20px)의
+                   내용 폭 1400px 과 시작·끝 x 좌표가 같아 헤더와 본문의 좌우 정렬선이 딱 맞습니다.
+   · 1441px 미만(노트북 1280 · 태블릿 · 모바일 390)에는 이 미디어 쿼리가 적용되지 않아 변화 0. */
+@media (min-width:1441px){
+  main{max-width:1440px;margin-left:auto;margin-right:auto}
+  header.top{padding-left:max(20px,calc((100% - 1440px)/2 + 20px));padding-right:max(20px,calc((100% - 1440px)/2 + 20px))}
+}
