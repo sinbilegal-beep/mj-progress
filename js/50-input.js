@@ -814,6 +814,18 @@ function applySearch(){
     if (tr.classList.contains('grprow')){ tr.classList.toggle('hidden', !!q); return; }
     tr.classList.toggle('hidden', !mpMatch(tr.dataset.name || '', q));   // v40 — 이름 일부 또는 초성
   });
+  restripeRows();        // v89h — 보이는 학생 줄만 다시 세어 짝수 줄 예다
+}
+/** v89h — 오늘의 수업 입력 PC 학생 줄무늬: 5시·7시·특강 그룹(grprow)마다 1번부터 세어 짝수 줄에 .alt.
+ *  검색으로 숨긴 줄은 건너뛰어, 걸러 낸 뒤에도 줄무늬가 한 줄 걸러 이어지게 합니다. */
+function restripeRows(){
+  var n = 0;
+  $$('#tbody tr').forEach(function(tr){
+    if (tr.classList.contains('grprow')){ n = 0; return; }
+    if (tr.classList.contains('hidden')){ tr.classList.remove('alt'); return; }
+    tr.classList.toggle('alt', (n % 2) === 1);
+    n++;
+  });
 }
 function visibleRows(){
   return $$('#tbody tr').filter(function(tr){
