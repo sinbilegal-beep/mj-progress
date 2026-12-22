@@ -2549,4 +2549,7 @@ table.grid tbody tr.absent-saved .who .row2 .prnbtn.cont.on{background:#fff2dc;b
 @media (min-width:1441px){
   main{max-width:1440px;margin-left:auto;margin-right:auto}
   header.top{padding-left:max(20px,calc((100% - 1440px)/2 + 20px));padding-right:max(20px,calc((100% - 1440px)/2 + 20px))}
+  /* v97b — 1440px 상자(안쪽 1400px)로 좁아진 칸에서 글자·배지가 잘리지 않게 줄바꿈 허용 (1024~1359px 좁은 노트북에서 쓰던 방식과 같음) */
+  .ttstu{flex-wrap:wrap;row-gap:0}
+  .exSum .cSch .sWho{flex-wrap:wrap;white-space:normal;row-gap:0}
 }
