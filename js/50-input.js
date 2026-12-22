@@ -873,6 +873,24 @@ function prnFullTip(label, kind){
   var K = PRN_KIND[kind];
   return K.icon + ' ' + K.label + ' · ' + (String(label == null ? '' : label).trim() || '내용 없음');
 }
+/** v94 — 마우스 호버 기기(PC)인가 — 다크 말풍선(data-tip)이 즉시 뜨는 기기에서는 기본 title 툴팁까지 겹쳐 뜨지 않게 뺍니다 */
+var PRN_HOVER = null;
+function prnHoverDev(){
+  if (PRN_HOVER !== null) return PRN_HOVER;
+  try { PRN_HOVER = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches); } catch(e){ PRN_HOVER = false; }
+  return PRN_HOVER;
+}
+/** v94 — 보관 배지의 툴팁 속성 — PC(hover:hover)는 data-tip 말풍선 + aria-label 만(중복 title 없음) · 모바일(터치)은 title 도 그대로 */
+function prnTipAttrs(tip){
+  var full = String(tip == null ? '' : tip);
+  if (prnHoverDev()) return ' aria-label="' + esc(full) + '"';
+  return ' title="' + esc(full) + '" aria-label="' + esc(full) + '"';
+}
+/** v94 — 보관 배지의 긴 안내 글(기록일 + 누르면 할 일) */
+function prnLongTip(core, printedDate, kind){
+  return core + (printedDate ? ' · 기록일 ' + printedDate : '') +
+    (kind === 'cont' ? ' · 누르면 수정 · 오늘 진도에 넣기 · 완료(해제)' : ' · 누르면 수정 · 사용 완료(해제)');
+}
 /** 버튼 하나 HTML — 보관 중이면 색 배지(출력됨=청록 · 이어서=앰버), 아니면 조용한 작은 버튼 */
 function prnBtnHtml(name, kind){
   kind = prnKindOf(kind);
@@ -881,9 +899,8 @@ function prnBtnHtml(name, kind){
   if (it){
     var lb = it.label || '';
     var core = prnFullTip(lb, kind);
-    var tip = core + (it.printedDate ? ' · 기록일 ' + it.printedDate : '') +
-      (kind === 'cont' ? ' · 누르면 수정 · 오늘 진도에 넣기 · 완료(해제)' : ' · 누르면 수정 · 사용 완료(해제)');
-    return '<button type="button" class="' + base + ' on" data-prn="1" data-kind="' + kind + '" data-name="' + esc(name) + '" data-tip="' + esc(core) + '" title="' + esc(tip) + '">' +
+    var tip = prnLongTip(core, it.printedDate, kind);
+    return '<button type="button" class="' + base + ' on" data-prn="1" data-kind="' + kind + '" data-name="' + esc(name) + '" data-tip="' + esc(core) + '"' + prnTipAttrs(tip) + '>' +
       '<span class="ptag">' + esc(prnShortLabel(lb, kind)) + '</span></button>';
   }
   var quietTip = (kind === 'cont') ? '진도가 절반만 나간 날 — 다음 수업 줄에 「↪️ 이어서 · 내용」 칩으로 따라오게 보관합니다'
@@ -907,9 +924,10 @@ function prnPaintBtn(b, name, kind){
     var core = prnFullTip(lb, kind);
     b.className = base + ' on';
     b.innerHTML = '<span class="ptag">' + esc(prnShortLabel(lb, kind)) + '</span>';
-    b.title = core + (it.printedDate ? ' · 기록일 ' + it.printedDate : '') +
-      (kind === 'cont' ? ' · 누르면 수정 · 오늘 진도에 넣기 · 완료(해제)' : ' · 누르면 수정 · 사용 완료(해제)');
+    var fullTip = prnLongTip(core, it.printedDate, kind);
     b.setAttribute('data-tip', core);   // v93 — PC 에서 마우스를 올리면 즉시 뜨는 전체 내용 말풍선
+    b.setAttribute('aria-label', fullTip);   // v94 — 접근성용 이름은 항상 유지
+    b.title = prnHoverDev() ? '' : fullTip;   // v94 — PC(hover:hover)에서는 다크 말풍선과 겹치는 기본 title 툴팁을 뺍니다
   } else {
     b.className = base;
     b.innerHTML = K.btn;

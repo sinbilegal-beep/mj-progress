@@ -477,11 +477,33 @@ function lockNow(msg){
   lockShow(msg || '');
 }
 function lockTry(){
-  var i = $('#pinInput'), b = $('#pinGo'), card = $('#lkcard');
+  var i = $('#pinInput'), b = $('#pinGo');
   var pin = ((i && i.value) || '').replace(/\s+/g, '');
   if (!pin){ lockMsg('비밀번호를 입력해 주세요.', true); if (i) i.focus(); return; }
   if (b){ b.disabled = true; b.textContent = '확인 중…'; }
   lockMsg('', false);
+  /* v94 — PIN 인증 + 토큰 + 부팅 데이터(예비생 · 출력보관 포함)를 한 번의 왕복으로 받습니다.
+     구서버(unknown_fn)면 예전처럼 apiVerifyPin → apiBootstrap 으로 안전하게 폴백합니다. */
+  call('apiVerifyPinAndBoot', [pin, prefTeacher()], function(res){
+    if (b){ b.disabled = false; b.textContent = '열기'; }
+    if (res && res.ok && res.token){
+      tokSet(res.token);
+      lockMsg('', false);
+      lockHide();
+      startApp((res.bootstrap && res.bootstrap.ok) ? res.bootstrap : null);
+      return;
+    }
+    if (res && res.ok === false && res.error === 'unknown_fn'){ lockTryOld(pin); return; }
+    lockPinFail(res);
+  }, function(){
+    if (b){ b.disabled = false; b.textContent = '열기'; }
+    lockMsg('연결에 실패했습니다. 잠시 뒤 다시 시도해 주세요.', true);
+  });
+}
+/** v94 — 구서버 폴백: 예전 apiVerifyPin 으로 토큰만 받고 startApp() → loadBoot() 가 부팅을 받습니다 */
+function lockTryOld(pin){
+  var b = $('#pinGo');
+  if (b){ b.disabled = true; b.textContent = '확인 중…'; }
   call('apiVerifyPin', [pin], function(res){
     if (b){ b.disabled = false; b.textContent = '열기'; }
     if (res && res.ok && res.token){
@@ -491,13 +513,17 @@ function lockTry(){
       startApp();
       return;
     }
-    lockMsg((res && res.message) ? res.message : '비밀번호가 맞지 않습니다.', true);
-    if (card){ card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
-    if (i){ i.value = ''; i.focus(); }
+    lockPinFail(res);
   }, function(){
     if (b){ b.disabled = false; b.textContent = '열기'; }
     lockMsg('연결에 실패했습니다. 잠시 뒤 다시 시도해 주세요.', true);
   });
+}
+function lockPinFail(res){
+  var i = $('#pinInput'), card = $('#lkcard');
+  lockMsg((res && res.message) ? res.message : '비밀번호가 맞지 않습니다.', true);
+  if (card){ card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+  if (i){ i.value = ''; i.focus(); }
 }
 function wireLock(){
   var i = $('#pinInput'), b = $('#pinGo'), l = $('#btnLock');
@@ -517,8 +543,8 @@ function init(){
 }
 var APPSTARTED = false;
 var BOOTRETRY = 0;      // v32 — 요약(sum) 없는 경량 응답을 한 번 다시 받기 위한 표식
-function startApp(){
-  if (APPSTARTED){ lockHide(); loadBoot(); return; }   // 잠갔다가 다시 연 경우 — 화면만 붙이고 다시 읽습니다
+function startApp(preboot){
+  if (APPSTARTED){ lockHide(); if (preboot && preboot.ok) bootAccept(preboot, false); else loadBoot(); return; }   // v94 — 다시 PIN 후 받은 부팅이 있으면 그대로 씁니다 · 잠갔다가 다시 연 경우
   APPSTARTED = true;
   lockHide();
   gsLoad();            // v71 — 학년순 정렬 설정
@@ -537,7 +563,9 @@ function startApp(){
   setHdrH();
   window.addEventListener('resize', setHdrH);
   window.addEventListener('orientationchange', setHdrH);
-  loadBoot();
+  /* v94 — PIN 입력 1왕복으로 이미 받아 온 부팅 응답이 있으면 바로 그리고, 없으면(구서버 · 폴백) 예전처럼 loadBoot */
+  if (preboot && preboot.ok){ histPreload(); bootAccept(preboot, false); }
+  else loadBoot();
 }
 /** 받은 부팅 데이터로 화면을 한 번에 그립니다(캐시·신규 응답 모두). */
 function paintBoot(res, keep){
@@ -569,6 +597,7 @@ function loadBoot(){
       histRestore();              // v33 — 저장해 둔 전체 기록도 바로 메모리로(조회 0ms)
       nlazyRestore();             // v73 — 저장해 둔 개념노트 지연 묶음(진도율·학부모 링크)도 바로 메모리로
       try { prnRestore(); } catch(ePRc) {}   // v92 — 저장해 둔 🖨️ 출력보관 목록도 먼저 메모리로(첫 화면부터 배지 표시 · 서버 목록은 뒤에서)
+      try { prosRestore(); } catch(ePSc) {}  // v94 — 저장해 둔 🎯 예비생·상담 목록도 먼저(오늘 상담 배지 · 탭 배지 0ms)
       paintBoot(cached);          // 기다리지 않고 바로 화면
       painted = true;
       var si = $('#syncInfo');
@@ -577,6 +606,7 @@ function loadBoot(){
   }
   if (!painted) showEmpty('불러오는 중…');
   histPreload();                  // v38 — apiBootstrap 과 **동시에** 전체 기록도 받기 시작(응답을 기다리지 않음)
+  var prnSnap = PRN.doneSeq || 0, prSnap = PR.doneSeq || 0;   // v94 — 응답 오는 사이 저장이 끝났으면 그 응답을 덮지 않게
   call('apiBootstrap', [prefTeacher()], function(res){
     if (!res || !res.ok){
       if (!painted){
@@ -586,19 +616,7 @@ function loadBoot(){
       updateHeader();
       return;
     }
-    var keep = painted ? { date: S.date } : null;
-    applyBoot(res);
-    histRestore();                // v33 — 서버 응답 전에 저장해 둔 이력부터
-    if (HISTGOT) histIngest(HISTGOT);   // v38 — 부팅보다 먼저 도착해 있던 전체 기록을 다시 합칩니다
-    nlazyRestore();               // v73 — 저장해 둔 개념노트 지연 묶음은 탭을 열 때 서버 호출 없이 바로 씁니다
-    if (nlazyReady()) nlazyCacheSet();   // 옛 부팅 캐시(v72 이하)에서 온 묶음도 기기 캐시에 남겨 다음에 바로 쓰게
-    bootCacheSet(res);
-    if (res.slim && !res.sum && !BOOTRETRY){ BOOTRETRY = 1; loadBoot(); return; }   // 요약이 빠진 응답은 한 번만 다시
-    paintBoot(res, keep);
-    updateHeader();
-    readyPing();
-    try { prospectWarm(); } catch (ePW) {}   // v88 — 🎯 오늘 상담 배지용 예비생 목록(첫 화면 뒤 조용히)
-    try { prnLoad(false); } catch (ePRN) {}   // v91 — 🖨️ 출력보관 목록(학생 줄 배지용 · 읽기 전용 · 첫 화면 뒤 조용히)
+    bootAccept(res, painted, prnSnap, prSnap);
   }, function(err){
     if (!painted){
       showEmpty('불러오기 실패: ' + esc(err && err.message ? err.message : err));
@@ -607,9 +625,53 @@ function loadBoot(){
   });
 }
 
+/** v94 — 부팅 응답(apiBootstrap 또는 apiVerifyPinAndBoot.bootstrap)을 화면에 반영합니다(캐시·직접 응답 모두 이 길로). */
+function bootAccept(res, painted, prnSnap, prSnap){
+  var keep = painted ? { date: S.date } : null;
+  applyBoot(res);
+  histRestore();                // v33 — 서버 응답 전에 저장해 둔 이력부터
+  if (HISTGOT) histIngest(HISTGOT);   // v38 — 부팅보다 먼저 도착해 있던 전체 기록을 다시 합칩니다
+  nlazyRestore();               // v73 — 저장해 둔 개념노트 지연 묶음은 탭을 열 때 서버 호출 없이 바로 씁니다
+  if (nlazyReady()) nlazyCacheSet();   // 옛 부팅 캐시(v72 이하)에서 온 묶음도 기기 캐시에 남겨 다음에 바로 쓰게
+  bootCacheSet(res);
+  if (res.slim && !res.sum && !BOOTRETRY){ BOOTRETRY = 1; loadBoot(); return; }   // 요약이 빠진 응답은 한 번만 다시
+  paintBoot(res, keep);
+  updateHeader();
+  readyPing();
+  bootAcceptExtras(res, prnSnap, prSnap);
+}
+
+/** v94 — 부팅 응답에 함께 온 🎯 예비생 · 🖨️ 출력보관 목록을 반영합니다.
+ *  · 응답에 있으면 그걸로 끝(추가 apiProspectList · apiPrintedList 호출 없음 — 1왕복)
+ *  · 구서버 응답처럼 없으면 예전처럼 조용히 따로 조회(prospectWarm · prnLoad). */
+function bootAcceptExtras(res, prnSnap, prSnap){
+  var t = res.teacher || S.t;
+  var pItems = bootProspectsOf(res);
+  if (pItems){
+    try { if (!prospectBootApply(t, pItems, prSnap)) { try { prospectWarm(); } catch(e1){} } }
+    catch(eP){ try { prospectWarm(); } catch(e2){} }
+  } else {
+    try { prospectWarm(); } catch (ePW) {}   // v88 — 🎯 오늘 상담 배지용 예비생 목록(첫 화면 뒤 조용히 · 구서버 폴백)
+  }
+  var pr = res.printed;
+  if (pr && pr.ok && Array.isArray(pr.items)){
+    try { if ((PRN.doneSeq || 0) === (prnSnap || 0)) prnSetItems(t, pr.items); } catch(eR){ try { prnLoad(false); } catch(e3){} }
+  } else {
+    try { prnLoad(false); } catch (ePRN) {}   // v91 — 🖨️ 출력보관 목록(구서버 폴백 · 읽기 전용)
+  }
+}
+/** v94 — 부팅 응답의 예비생 목록을 꺼냅니다(배열 · {items} · {prospects} 모두 허용 · 없으면 null) */
+function bootProspectsOf(res){
+  var p = res && res.prospects;
+  if (Array.isArray(p)) return p;
+  if (p && Array.isArray(p.items)) return p.items;
+  if (p && Array.isArray(p.prospects)) return p.prospects;
+  return null;
+}
+
 /** PWA(GitHub Pages) 부모 창에 '화면 준비됨'을 알려 스플래시를 부드럽게 걷게 합니다. */
 function readyPing(){
-  try { if (window.parent && window.parent !== window) window.parent.postMessage({ mj: 'ready', v: 93 }, '*'); } catch(e){}
+  try { if (window.parent && window.parent !== window) window.parent.postMessage({ mj: 'ready', v: 94 }, '*'); } catch(e){}
 }
 
 /** 시트에서 다시 불러오기 — 입력 중인 칸(초안)과 보고 있던 화면은 유지합니다. */
@@ -659,6 +721,7 @@ function sync(silent){
   if (!who) return;
   btn.disabled = true;
   syncLabel(true);
+  var prnSnap = PRN.doneSeq || 0, prSnap = PR.doneSeq || 0;   // v94 — 응답 오는 사이 저장이 끝났으면 그 응답을 덮지 않게
   call('apiSync', [who], function(res){
     btn.disabled = false;
     syncLabel(false);
@@ -682,8 +745,14 @@ function sync(silent){
     if (keepCur) renderStudent(keepCur, true);
     if (M.inited && !$('#view-msg').classList.contains('hidden') && !$('#msgList').contains(document.activeElement)) renderMsg();
     updateHeader();
-    try { loadProspects(true); } catch (ePS) {}   // v88 — ⟳ 동기화 때 예비생·상담 목록도 최신으로(오늘 상담 배지)
-    try { prnLoad(true); } catch (ePRN2) {}   // v91 — ⟳ 동기화 때 🖨️ 출력보관 목록도 최신으로
+    /* v94 — apiSync 응답(부팅 전체)에 함께 온 예비생·출력보관 목록으로 바로 맞춥니다(추가 왕복 없음) · 없으면 예전처럼 따로 조회 */
+    var pItemsS = bootProspectsOf(res);
+    if (pItemsS){ try { if (!prospectBootApply(res.teacher || who, pItemsS, prSnap)) { try { loadProspects(true); } catch(ePS0) {} } } catch (ePS) { try { loadProspects(true); } catch(ePS4) {} } }
+    else { try { loadProspects(true); } catch (ePS5) {} }   // v88 — ⟳ 동기화 때 예비생·상담 목록도 최신으로(오늘 상담 배지)
+    var prS = res.printed;
+    if (prS && prS.ok && Array.isArray(prS.items)){
+      try { if ((PRN.doneSeq || 0) === prnSnap) prnSetItems(res.teacher || who, prS.items); } catch (ePRN4) { try { prnLoad(true); } catch(ePRN5) {} }
+    } else { try { prnLoad(true); } catch (ePRN2) {} }   // v91 — ⟳ 동기화 때 🖨️ 출력보관 목록도 최신으로(구서버 폴백)
     if (!silent) toast(who + ' 선생님 데이터만 다시 불러왔습니다. (' + hm(new Date()) + ')');
     histRefreshQuiet(who);      // v33 — 그 선생님 누적기록 전체도 새로 받아 둡니다
   }, function(err){

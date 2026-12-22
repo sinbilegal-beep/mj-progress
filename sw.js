@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v93)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v94)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -23,30 +23,31 @@
  * v89h — 오늘의 수업 입력 PC 학생 행 구분감 개선(화면 전용 · 1안 + 3안): ① 짝수 학생 줄 옅은 하늘 틴트 줄무늬(그룹마다 1번부터) + 학생 행 가로 구분선 1.5px 선명하게 ② 학생 이름 15.5px 굵게(진한 네이비) · 줄 hover 연한 하늘 배경 + 왼쪽 파란 바 · 입력 중(focus-within) 더 분명한 파랑 + 진한 왼쪽 바 · 결석 저장 줄은 빨간 배경 그대로 우선 · 앱 표기 v89h · 에셋 ?v=89h · SW 캐시 mj-shell-v23.
  * v92 — 🖨️ 출력됨 · ↪️ 이어서 평소 숨김 + ⋮ 줄 메뉴(화면 전용 · 서버 변경 없음): 아직 보관하지 않은 조용한 `🖨️ 출력` · `↪️ 이어서` 버튼은 평소 숨김(공간 차지 0, 배지 없는 학생 줄은 이름·결석·아이콘만) · 보관 중 배지(`🖨️ 출력됨 · 단원` · `↪️ 이어서 · 내용`)는 항상 선명하게 그대로 · PC(마우스 ≥769px)는 학생 줄에 마우스를 올리거나 입력 중일 때만 조용히 표시 · 모든 기기 줄 오른쪽 `⋮` 버튼 → 작은 메뉴(`#rowMenu`: 🖨️ 출력됨 표시/관리 · ↪️ 이어서 표시/관리 · 보관 중이면 ✓+내용) → 기존 팝오버 열기 · 모바일은 ⋮ 메뉴로만 · 앱 표기 v92 · 에셋 ?v=93 · SW 캐시 mj-shell-v26.
  * v93 — ✂️ 짧은 코드형 칩 압축 + 즉시 말풍선(화면 전용 · 서버 변경 없음): 보관 배지 글자만 짧게 — `🖨️ 0201` · `↪️ 0201 p.12~` · `↪️ 0201 예제3` · 자유 글자는 앞쪽만 `🖨️ 일차부등식…`(prnShortLabel · 저장 원본·팝오버·오늘 진도에 넣기는 전체 그대로) · 배지에 data-tip="🖨️ 출력됨 · 0201.원과 직선" + PC(hover:hover) :hover/:focus-visible 즉시 뜨는 다크 말풍선 · v92 기능 100% 보존 · 앱 표기 v93 · 에셋 ?v=93 · SW 캐시 mj-shell-v27.
+ * v94 — ⚡ 첫 로딩 1왕복 + 🎯 예비생 기기 캐시(서버 배포 138 · apiVerifyPinAndBoot · apiBootstrap 에 prospects·printed 포함): PIN 입력 → apiVerifyPinAndBoot 1회로 토큰+부팅(예비생·출력보관 포함)을 받아 바로 그림(구서버 unknown_fn 이면 apiVerifyPin→apiBootstrap 폴백) · 워밍 새로고침·동기화도 apiBootstrap 응답에 prospects·printed 가 있으면 추가 apiProspectList·apiPrintedList 호출 없음 · 예비생 목록도 mj_pros_v1 기기 캐시로 0ms 선표시(잠금 시 삭제) · PC(hover:hover) 배지는 data-tip 말풍선과 겹치는 기본 title 툴팁 제거(aria-label 유지) · v93 기능 100% 보존 · 앱 표기 v94 · 에셋 ?v=94 · SW 캐시 mj-shell-v28.
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v27';
+const CACHE_NAME = 'mj-shell-v28';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=93',
-  './js/00-api.js?v=93',
-  './js/10-core.js?v=93',
-  './js/20-cache.js?v=93',
-  './js/30-queue.js?v=93',
-  './js/40-exams.js?v=93',
-  './js/45-common.js?v=93',
-  './js/50-input.js?v=93',
-  './js/55-roster.js?v=93',
-  './js/60-lookup.js?v=93',
-  './js/65-files.js?v=93',
-  './js/70-note.js?v=93',
-  './js/80-todo.js?v=93',
-  './js/90-events.js?v=93',
-  './js/99-boot.js?v=93',
+  './css/app.css?v=94',
+  './js/00-api.js?v=94',
+  './js/10-core.js?v=94',
+  './js/20-cache.js?v=94',
+  './js/30-queue.js?v=94',
+  './js/40-exams.js?v=94',
+  './js/45-common.js?v=94',
+  './js/50-input.js?v=94',
+  './js/55-roster.js?v=94',
+  './js/60-lookup.js?v=94',
+  './js/65-files.js?v=94',
+  './js/70-note.js?v=94',
+  './js/80-todo.js?v=94',
+  './js/90-events.js?v=94',
+  './js/99-boot.js?v=94',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

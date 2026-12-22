@@ -916,6 +916,69 @@ function prospectStatusOk(st){
   var v = String(st == null ? '' : st).trim();
   return PROSPECT_STATUSES.indexOf(v) >= 0 ? v : '';
 }
+/* ═════════════════ v94 · 🎯 예비생·상담 목록 기기 캐시 (Stale-While-Revalidate · 화면 전용) ═════════════════
+ * 부팅 응답(apiBootstrap · apiVerifyPinAndBoot)에 함께 온 예비생 목록을 쓰고,
+ * 워밍 새로고침 때는 기기에 저장해 둔 목록(mj_pros_v1)으로 오늘 상담 배지 · 탭 배지를 0ms 에 먼저 칠합니다.
+ *  · 저장본은 S.prospects 가 바뀔 때마다(prApplyState · loadProspects · 부팅 응답) 갱신 · 🔒 잠금(tokClear) 때 지웁니다(보안).
+ *  · 캐시로 칠해도 PR.loaded[t] 는 세우지 않습니다 — 서버 확인(부팅 응답의 prospects 또는 apiProspectList)이 오면 그 목록으로 교체. */
+var PROSKEY = 'mj_pros_v1';
+function prosCacheGet(){
+  try {
+    var raw = localStorage.getItem(PROSKEY);
+    if (!raw) return null;
+    var o = JSON.parse(raw);
+    if (!o || o.v !== 94 || !o.items) return null;
+    if (o.t && (Date.now() - o.t) > 7 * 24 * 3600 * 1000) return null;   // 7일 지난 저장본은 버림
+    return o.items;
+  } catch(e){ return null; }
+}
+function prosCacheSet(){
+  try {
+    var str = JSON.stringify({ v: 94, t: Date.now(), items: S.prospects || {} });
+    if (str.length > 300000) return;
+    localStorage.setItem(PROSKEY, str);
+  } catch(e){}
+}
+function prosCacheClear(){ try { localStorage.removeItem(PROSKEY); } catch(e){} }
+/** 기기에 저장해 둔 예비생 목록을 메모리로 먼저 올려 칠합니다(0ms) — 이미 서버에서 받은 선생님은 건드리지 않습니다 */
+function prosRestore(){
+  var items = prosCacheGet();
+  if (!items) return false;
+  var any = false;
+  S.prospects = S.prospects || {};
+  Object.keys(items).forEach(function(t){
+    if (PR.loaded[t]) return;
+    S.prospects[t] = (items[t] || []).map(function(x){ return prClone(x); });
+    any = true;
+  });
+  if (any){
+    try { paintProspectBadge(); } catch(e1){}
+    try { paintTodayConsult(); } catch(e2){}
+    if (PR.tab === 'pros') { try { renderProspectPane(); } catch(e3){} }
+  }
+  return any;
+}
+/** v94 — 부팅 응답에 함께 온 🎯 예비생 목록으로 그 선생님 몫을 맞춥니다(apiProspectList 응답과 같은 처리 · 추가 호출 없음).
+ *  · 응답 오는 사이 저장·삭제가 끝났으면(doneSeq 가 달라졌으면) 그 응답을 덮지 않고 대기 작업만 다시 얹습니다. */
+function prospectBootApply(t, items, snap){
+  if (!t || !Array.isArray(items)) return false;
+  PR.loaded[t] = true;
+  PR.err[t] = '';
+  if ((PR.doneSeq || 0) === (snap || 0)){
+    prSetBase(t, items, null);
+    if (prPendingOps(t).length) prApplyState(t);
+    else {
+      (S.prospects || (S.prospects = {}))[t] = items;
+      try { prosCacheSet(); } catch(ePC) {}
+      if (S.t === t){ paintProspectBadge(); if (PR.tab === 'pros') renderProspectPane(); try { paintTodayConsult(); } catch (eTC1) {} }
+    }
+  } else {
+    if (prPendingOps(t).length) prApplyState(t);
+    else if (S.t === t){ paintProspectBadge(); if (PR.tab === 'pros') renderProspectPane(); }
+    if (S.t === t){ try { paintTodayConsult(); } catch (eTC2) {} }
+  }
+  return true;
+}
 function prospectListOf(t){
   var m = S.prospects || (S.prospects = {});
   return m[t || S.t] || [];
@@ -1144,6 +1207,7 @@ function prApplyState(t){
   var tlist = prReplayTodos(b.todos || [], ops, t);
   S.prospects = S.prospects || {};
   S.prospects[t] = plist;
+  try { prosCacheSet(); } catch(ePC) {}   // v94 — 🎯 예비생 목록 기기 캐시에도 저장(다음에 열 때 0ms 로 먼저 표시)
   S.todoByT = S.todoByT || {};
   var pack = S.todoByT[t];
   if (!pack){
@@ -1534,6 +1598,7 @@ function loadProspects(force){
       if (prPendingOps(t).length) prApplyState(t);
       else {
         (S.prospects || (S.prospects = {}))[t] = res.prospects || [];
+        try { prosCacheSet(); } catch(ePC2) {}   // v94 — 기기 캐시도 갱신
         if (S.t === t){ paintProspectBadge(); if (PR.tab === 'pros') renderProspectPane(); }
       }
       if (S.t === t) { try { paintTodayConsult(); } catch (eTC1) {} }   // v88 — 🎯 오늘 상담 배지
