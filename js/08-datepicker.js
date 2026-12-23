@@ -9,10 +9,16 @@
  *     (v100 의 학사일정 S.exams · 보강 S.extras 점과 범례·요약은 v101 에서 전부 제거했습니다.)
  *   · .gbdate 만 「보강 날짜 (오늘 이후 · 일요일 제외)」 규칙으로 지난 날짜·일요일을 고를 수 없게 합니다.
  *   · PC(≥769px): input 바로 아래 팝오버(오른쪽·아래가 모자라면 왼쪽·위로 뒤집기) · 모바일(≤768px): 백드롭 위 가운데 카드
+ *   · v102 — 모든 날짜 칸(10곳)의 표시 형식을 브라우저 기본(12/23/2026) 대신 `2026.12.23(수)` 한글 형식으로 통일합니다.
+ *     input.value('YYYY-MM-DD')·id·class·이벤트는 그대로이고, 글자만 투명하게 해서 그 위에 .dtp-disp 로 보여 줍니다.
+ *     빈 값('')은 회색 안내 — #todoDue '마감일' · #prDate '상담일' · #exEnd '종료일' · 기본 '날짜 선택'.
  */
 var DTP_DOW = ['일', '월', '화', '수', '목', '금', '토'];
 /* 날짜를 비울 수 있는 입력 — 선택 입력(#todoDue · #prDate · #exEnd)만 「지우기」 버튼을 보여 줍니다 */
 var DTP_CLEARABLE = { todoDue: 1, prDate: 1, exEnd: 1 };
+/* v102 — 빈 값일 때 보여 줄 안내 문구 (칸 역할에 맞게) · 나머지 칸은 기본 문구 */
+var DTP_PH = { todoDue: '마감일', prDate: '상담일', exEnd: '종료일' };
+var DTP_DEFAULT_PH = '날짜 선택';
 
 var DTP = {
   open: false,       // 달력이 열려 있는지
@@ -223,6 +229,141 @@ function dtpDaySummary(iso){
   return head + ' · 상담 ' + pr.length + '건' + (p1 ? ' · ' + p1 : '');
 }
 
+/* ───────────── v102 — 날짜 칸 한글 표시 'YYYY.MM.DD(요일)' ─────────────
+ *   · 표시 형식: 값이 'YYYY-MM-DD' 이면 `2026.12.23(수)` · 빈 값('')이면 회색 안내(마감일 · 상담일 · 종료일 · 날짜 선택)
+ *   · input 은 그대로 <input type="date"> — 값('YYYY-MM-DD')·id·class·input/change 이벤트가 모두 원래대로 동작합니다.
+ *   · JS 가 el.value = '2026-12-23' 로 직접 바꾸는 곳(오늘 버튼 · 모달 열기 · 부팅 초기화 · 지우기)도 절대 어긋나지 않게
+ *     ① HTMLInputElement.prototype.value setter 를 가볍게 감싸고 ② input/change(캡처) 이벤트 ③ dtpSyncAll()(열기·리사이즈·0.5초)
+ *     ④ MutationObserver(동적 .gbdate) 로 표시를 맞춥니다. */
+/** 날짜 문자열 → 'YYYY.MM.DD(요일)' (예: 2026-12-23 → 2026.12.23(수)) · 비었거나 없는 날짜면 '' */
+function dtpFmt(iso){
+  var p = dtpParse(iso);
+  if (!p) return '';
+  var wd = DTP_DOW[new Date(p.y, p.m - 1, p.d).getDay()];
+  return p.y + '.' + dtpPad2(p.m) + '.' + dtpPad2(p.d) + '(' + wd + ')';
+}
+/** 빈 값일 때 보여 줄 문구 — #todoDue 마감일 · #prDate 상담일 · #exEnd 종료일 · 기본 날짜 선택 */
+function dtpPh(inp){
+  if (inp && inp.id && DTP_PH[inp.id]) return DTP_PH[inp.id];
+  return DTP_DEFAULT_PH;
+}
+/** 날짜 칸 위 표시(.dtp-disp)를 값에 맞춰 갱신 — 바뀐 게 있으면 true */
+function dtpSyncEl(inp){
+  if (!inp || !inp.__dtpDisp) return false;
+  var v = String(inp.value == null ? '' : inp.value);
+  if (inp.__dtpLast === v) return false;
+  inp.__dtpLast = v;
+  var disp = inp.__dtpDisp;
+  var txt = dtpFmt(v);
+  if (txt){
+    disp.textContent = txt;
+    disp.className = 'dtp-disp';
+  } else {
+    disp.textContent = dtpPh(inp);
+    disp.className = 'dtp-disp empty';
+  }
+  return true;
+}
+/** 날짜 칸을 .dtp-wrap 으로 감싸고 .dtp-disp 를 붙입니다 (이미 붙어 있으면 값만 맞춤) */
+function dtpEnhance(inp){
+  if (!dtpIsDateInput(inp)) return null;
+  if (inp.__dtpDisp && inp.__dtpWrap && inp.parentNode === inp.__dtpWrap){
+    dtpSyncEl(inp);
+    return inp.__dtpDisp;
+  }
+  var par = inp.parentNode;
+  if (!par || !par.insertBefore || !par.appendChild) return null;
+  var doc = inp.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  if (!doc || !doc.createElement) return null;
+  var wrap = doc.createElement('span');
+  wrap.className = 'dtp-wrap';
+  var disp = doc.createElement('span');
+  disp.className = 'dtp-disp';
+  disp.setAttribute('aria-hidden', 'true');
+  par.insertBefore(wrap, inp);
+  wrap.appendChild(inp);
+  wrap.appendChild(disp);
+  inp.__dtpWrap = wrap;
+  inp.__dtpDisp = disp;
+  inp.__dtpLast = null;
+  dtpSyncEl(inp);
+  return disp;
+}
+/** 문서 안 모든 날짜 칸을 감싸고(새로 생긴 .gbdate 포함) 값에 맞춰 동기화 — 값이 그대로면 아무것도 안 함 */
+function dtpSyncAll(){
+  if (typeof document === 'undefined' || !document.querySelectorAll) return 0;
+  var list;
+  try { list = document.querySelectorAll('input[type="date"]'); } catch (e) { return 0; }
+  var n = 0;
+  for (var i = 0; i < list.length; i++){
+    if (dtpEnhance(list[i])) n++;
+  }
+  return n;
+}
+/** HTMLInputElement.prototype.value setter 를 가볍게 감싸 — JS 가 el.value = '2026-12-23' 로 직접 바꿔도 표시가 바로 따라갑니다 */
+function dtpHookValue(proto){
+  try {
+    if (!proto) return false;
+    var desc = Object.getOwnPropertyDescriptor ? Object.getOwnPropertyDescriptor(proto, 'value') : null;
+    if (!desc || typeof desc.get !== 'function' || typeof desc.set !== 'function') return false;
+    if (desc.set.__dtp) return false;      // 이미 감쌌음
+    var wrapped = function(v){
+      desc.set.call(this, v);
+      try { if (this && dtpIsDateInput(this)) dtpSyncEl(this); } catch (e0) {}
+    };
+    wrapped.__dtp = 1;
+    Object.defineProperty(proto, 'value', { configurable: true, enumerable: !!desc.enumerable, get: desc.get, set: wrapped });
+    return true;
+  } catch (e) { return false; }
+}
+function dtpInstallValueHook(){
+  try {
+    if (typeof HTMLInputElement !== 'undefined' && HTMLInputElement && HTMLInputElement.prototype) return dtpHookValue(HTMLInputElement.prototype);
+  } catch (e0) {}
+  return false;
+}
+/** 새로 그려지는 .gbdate(보강 관리 모달)를 자동으로 감싸고 동기화 — MutationObserver */
+function dtpObserve(){
+  if (typeof MutationObserver === 'undefined' || typeof document === 'undefined' || !document.body) return false;
+  if (dtpObserve.done) return true;
+  dtpObserve.done = true;
+  try {
+    var mo = new MutationObserver(function(muts){
+      var i, j, k, m, nd, list, added;
+      for (i = 0; i < muts.length; i++){
+        m = muts[i];
+        added = (m && m.addedNodes) || [];
+        for (j = 0; j < added.length; j++){
+          nd = added[j];
+          if (!nd || nd.nodeType !== 1) continue;
+          if (dtpIsDateInput(nd)){ dtpEnhance(nd); continue; }
+          if (nd.querySelectorAll){
+            try { list = nd.querySelectorAll('input[type="date"]'); } catch (e0) { list = []; }
+            for (k = 0; k < list.length; k++) dtpEnhance(list[k]);
+          }
+        }
+      }
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+    DTP.mo = mo;
+    return true;
+  } catch (e) { return false; }
+}
+/** v102 시작 — 값 setter 감싸기 · 기존 9곳 감싸기 · 동적 .gbdate 관찰 · 0.5초 가벼운 재확인 */
+function dtpInitDisplay(){
+  dtpInstallValueHook();
+  try { dtpSyncAll(); } catch (e0) {}
+  dtpObserve();
+  if (typeof setInterval === 'function'){
+    try {
+      setInterval(function(){
+        try { if (!(typeof document !== 'undefined' && document.hidden)) dtpSyncAll(); } catch (e1) {}
+      }, 500);
+    } catch (e2) {}
+  }
+  return true;
+}
+
 /* ───────────── 팝업 DOM (처음 열 때 한 번만 만듭니다) ───────────── */
 function dtpEnsure(){
   if (DTP.ready) return true;
@@ -380,6 +521,7 @@ function dtpPosition(){
 function dtpOpen(input){
   if (!input) return false;
   if (!dtpEnsure()) return false;
+  dtpSyncEl(input);
   DTP.input = input;
   DTP.sel = dtpNormIso(input.value);
   DTP.view = dtpViewOfDate(DTP.sel || dtpTodayYmd());
@@ -504,12 +646,23 @@ function dtpBind(){
     }
   }, false);
 
+  /* ④-b v102 — input/change(캡처) 이벤트가 나면 표시를 값에 맞춥니다 (직접 대입·네이티브 변경 모두) */
+  document.addEventListener('input', function(e){
+    var inp = dtpDateInputFrom(e);
+    if (inp) dtpSyncEl(inp);
+  }, true);
+  document.addEventListener('change', function(e){
+    var inp = dtpDateInputFrom(e);
+    if (inp) dtpSyncEl(inp);
+  }, true);
+
   /* ⑤ 스크롤·화면 크기 변경 — 위치가 어긋나지 않게 닫거나 다시 붙입니다 */
   if (typeof window !== 'undefined' && window.addEventListener){
     window.addEventListener('scroll', function(){ if (DTP.open) dtpClose(); }, true);
-    window.addEventListener('resize', function(){ if (DTP.open) dtpPosition(); });
+    window.addEventListener('resize', function(){ if (DTP.open) dtpPosition(); try { dtpSyncAll(); } catch (eR) {} });
   }
   return true;
 }
 
 try { dtpBind(); } catch (eDtpBind) {}
+try { dtpInitDisplay(); } catch (eDtpInit) {}
