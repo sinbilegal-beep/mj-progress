@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v104)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v105)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -36,31 +36,33 @@
  * v102 — 🗓️ 날짜 칸 한글 표시 'YYYY.MM.DD(요일)' 통일(화면 전용 · 서버 139 그대로 · 시트 변경 0): 앱 안 모든 날짜 칸(10곳 — 정적 9곳 #dateInput · #msgDate · #examDate · #todoDue · #prDate · #exStart · #exEnd · #ttDate · #mpDate + 동적 .gbdate)의 표시 형식을 브라우저 기본(12/23/2026) 대신 `2026.12.23(수)` 로 통일 · <input type="date"> 의 값(YYYY-MM-DD)·id·class·input/change 이벤트는 그대로 두고 글자만 투명 처리한 뒤 그 위 .dtp-disp 로 표시(pointer-events:none — 누르면 자체 달력 열림) · 빈 값은 회색(#94a3b8) 안내(#todoDue `마감일` · #prDate `상담일` · #exEnd `종료일` · 기본 `날짜 선택`) · JS 가 el.value 를 직접 바꿔도(오늘 버튼 · 모달 · 부팅 · 지우기) 표시가 어긋나지 않게 HTMLInputElement value setter 감싸기 + input/change 캡처 + dtpSyncAll + MutationObserver(.gbdate 자동) · v101 자체 달력(할일·상담 점)과 v99 PC 가독성 100% 보존 · 앱 표기 v102 · 에셋 ?v=102 · SW 캐시 mj-shell-v38.
  * v103 — 📱 모바일(≤768px) 오늘의 수업 입력 상단 2줄·필터·도구 접기·하단 고정 저장 바(화면 전용 · PC ≥769px 100% 그대로 · 서버 139 그대로 · 시트 변경 0): 상단 1줄 `[2026.12.23(수) · 오늘 · 🔍 · 필터 ▾]` + 2줄 `[월~토]` 슬림 · 필터 칩(전체·5시·7시·특강·미출력·학년순·메모)·검색·보강 추가·보강 관리는 `필터 ▾`(또는 🔍) 를 눌렀을 때만 펼쳐지는 패널(모바일 기본 닫힘) · 조건이 켜지면 `필터 · N` 표시 · 🎯 오늘 상담 중복 라벨 제거 후 `🎯 이혜강(정신여고1)` 1줄 칩으로 보강·미정결석·펼치기와 한 줄(34px 가로 스크롤)로 통합 · 선택 저장·전체 일괄 저장은 화면 하단 고정 저장 바(50:50 · 오늘의 수업 입력 탭에서만 보임 · 맨 아래 96px 여유) · 앱 표기 v103 · 에셋 ?v=103 · SW 캐시 mj-shell-v39.
  * v104 — 🖥️ PC(≥769px) 오늘의 수업 입력 열 너비 조정(화면 전용 · 서버 139 그대로 · 시트 변경 0): `과제 및 특이사항` 이 12.2%≈170px 로 좁고 `일일테스트` 가 19.6%≈274px 로 넓어 균형이 안 맞던 것을 열 비율 반전 — 접힘(memo-off) 7열 `과제 18.0%` · `일일테스트 13.8%`(합계 31.8% 그대로 · 1920 기준 251.6px · 192.9px) · 펼침(memo-on) 8열 `과제 15%` · `일일테스트 14%`(교사 메모 12% · 지난 수업/오늘 진도 16% 로 최소 조정 · 합계 73% 그대로) · `일일테스트` placeholder 2줄(`시험명 (예: 고차방정식)` · `점수 (예: 8/10, 85점)`) 1920·1280 모두 잘림 0 · 모바일(≤768px) 카드 레이아웃은 col 폭 무영향(100% 보존) · 앱 표기 v104 · 에셋 ?v=104 · SW 캐시 mj-shell-v40.
+ * v105 — 🎛️ 브라운 / 인더스트리얼 하드웨어 테마 전환 추가(화면 전용 · 서버 139 그대로 · 시트 변경 0): documents/braun-design-system.md 명세의 브라운 테마를 `css/theme-braun.css` 로 추가 — 모든 규칙은 `html[data-theme="braun"]` 아래로만 스코프해 기본(네이비/화이트) 테마는 100% 보존 · 상단 헤더 `#btnTheme` 한 번 누름으로 기본 ↔ 브라운 1탭 전환(localStorage['mj_theme'] 기억 · <head> 인라인 스크립트가 paint 전 복원) · 캔버스 #EAE9E4 · 패널 #2C2D30 · 디스플레이 #1C1C1E · 분할선 #CFCEC8 · 주요 버튼 #FF5500 화면당 1개(16px/700 · 48px · translateY(2px)) · 입력칸 #DCDBD5 + inset · inset bevel · 알약 999px 버튼 0 · backdrop-filter 유리 0 · 한글 12px 미만 0 · v104 열 너비·v103 모바일·v102/v101 달력 100% 보존 · 앱 표기 v105 · 에셋 ?v=105 · SW 캐시 mj-shell-v41.
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v40';
+const CACHE_NAME = 'mj-shell-v41';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=104',
-  './js/00-api.js?v=104',
-  './js/08-datepicker.js?v=104',
-  './js/10-core.js?v=104',
-  './js/20-cache.js?v=104',
-  './js/30-queue.js?v=104',
-  './js/40-exams.js?v=104',
-  './js/45-common.js?v=104',
-  './js/50-input.js?v=104',
-  './js/55-roster.js?v=104',
-  './js/60-lookup.js?v=104',
-  './js/65-files.js?v=104',
-  './js/70-note.js?v=104',
-  './js/80-todo.js?v=104',
-  './js/90-events.js?v=104',
-  './js/99-boot.js?v=104',
+  './css/app.css?v=105',
+  './css/theme-braun.css?v=105',
+  './js/00-api.js?v=105',
+  './js/08-datepicker.js?v=105',
+  './js/10-core.js?v=105',
+  './js/20-cache.js?v=105',
+  './js/30-queue.js?v=105',
+  './js/40-exams.js?v=105',
+  './js/45-common.js?v=105',
+  './js/50-input.js?v=105',
+  './js/55-roster.js?v=105',
+  './js/60-lookup.js?v=105',
+  './js/65-files.js?v=105',
+  './js/70-note.js?v=105',
+  './js/80-todo.js?v=105',
+  './js/90-events.js?v=105',
+  './js/99-boot.js?v=105',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

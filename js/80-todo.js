@@ -165,10 +165,34 @@ function todoDdayOf(due){
   return { cls: n <= 3 ? 'soon' : '', text: 'D-' + n };
 }
 
+/* ── v105 — 📅 할일 마감일 수정·지우기 ──────────────────────────────────────────
+ * 목록(.titem)과 보드 카드(.tcard) 양쪽에서 마감일 배지(.tdue)를 누르면 v101 자체 한글 달력이 열리고,
+ * 마감일이 없는 항목에는 작은 `📅 날짜` 버튼이 보입니다. 날짜를 고르거나 달력의 「지우기」를 누르면
+ * 화면에 먼저 0ms 반영한 뒤 apiTodoSave({teacher, op:'update', id, due}) 로 저장합니다(빈 문자열 = 지우기).
+ * 달력 발조는 보지 않는 <input type="date" class="tdue-in"> 가 배지와 같은 자리에 겹쳐 있습니다. */
+function todoDueBtnHtml(x){
+  var due = (x && x.due) ? dtpNormIso(x.due) : '';
+  var dd = todoDdayOf(due);
+  var cls = 'tdue' + (dd ? (' ' + dd.cls) : ' none');
+  var txt = dd ? dd.text : '📅 날짜';
+  var tip = due ? ('마감일 ' + due + ' — 눌러서 바꾸기') : '마감일 정하기 — 눌러서 날짜 고르기';
+  return '<span class="tdue-wrap">'
+    + '<button type="button" class="' + cls + '" data-act="due" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + txt + '</button>'
+    + '<input type="date" class="tdue-in" value="' + esc(due) + '" tabindex="-1" aria-hidden="true" autocomplete="off">'
+    + '</span>';
+}
+/* v105 — 동적으로 생기는 .tdue-in 도 달력에 「지우기」 버튼이 보이게 (기존 dtpCanClear 의 id 규칙은 그대로) */
+var __tdueCanClearBase = (typeof dtpCanClear === 'function') ? dtpCanClear : null;
+if (typeof dtpCanClear === 'function'){
+  dtpCanClear = function(inp){
+    if (inp && inp.classList && inp.classList.contains('tdue-in')) return true;
+    return __tdueCanClearBase ? __tdueCanClearBase(inp) : false;
+  };
+}
+
 function todoItemHtml(x){
   var st = todoStatusOf(x);
   var isDone = (st === 'done');
-  var dd = todoDdayOf(x.due);
   var open = !!S.todoMemoOpen[x.id];
   var memoOn = String(x.memo || '') !== '';
   var h = '<div class="titem' + (isDone ? ' done' : '') + (x.star ? ' star' : '') + (todoOverdue(x) ? ' overdue' : '') + '" data-id="' + esc(x.id) + '">'
@@ -179,7 +203,7 @@ function todoItemHtml(x){
     + (st === 'doing' ? '<span class="tstat">⏳ 진행 중</span>' : '')
     + (x.star ? '<span class="tstar1" title="중요">⭐</span>' : '')
     + '<span class="tttl" data-act="edit" title="누르면 고칩니다">' + esc(x.title) + '</span>'
-    + (dd ? '<span class="tdue ' + dd.cls + '" title="마감일 ' + esc(x.due) + '">' + dd.text + '</span>' : '')
+    + todoDueBtnHtml(x)
     + '</div>'
     + (open
         ? '<textarea class="tmemoedit" data-act="memo" rows="2" maxlength="1000" placeholder="메모를 적어 두세요 (Ctrl+Enter 저장 · Esc 닫기)">' + esc(x.memo || '') + '</textarea>'
@@ -214,7 +238,6 @@ var TCOLS = [
 /** 보드 카드 한 장 — 목록의 한 줄과 같은 내용(구분·⭐·제목·D-day·메모·중요·지우기)에 이동 버튼이 붙습니다 */
 function todoCardHtml(x){
   var st = todoStatusOf(x);
-  var dd = todoDdayOf(x.due);
   var open = !!S.todoMemoOpen[x.id];
   var memoOn = String(x.memo || '') !== '';
   return '<div class="tcard' + (st === 'done' ? ' done' : '') + (x.star ? ' star' : '') + (todoOverdue(x) ? ' overdue' : '') + '" data-id="' + esc(x.id) + '" data-st="' + st + '" draggable="true">'
@@ -222,7 +245,7 @@ function todoCardHtml(x){
     + todoScopeChip(x)
     + (st === 'doing' ? '<span class="tstat">⏳ 진행 중</span>' : '')
     + (x.star ? '<span class="tstar1" title="중요">⭐</span>' : '')
-    + (dd ? '<span class="tdue ' + dd.cls + '" title="마감일 ' + esc(x.due) + '">' + dd.text + '</span>' : '')
+    + todoDueBtnHtml(x)
     + '</div>'
     + '<div class="tcTtl" data-act="edit" title="누르면 고칩니다">' + esc(x.title) + '</div>'
     + (open
@@ -368,6 +391,7 @@ function paintTodoList(){
   }
   box.innerHTML = html;
   paintTodoBoard(list);            // v59 — 목록·보드를 둘 다 그려 두고 보이기만 바꿉니다
+  try { if (typeof dtpSyncAll === 'function') dtpSyncAll(); } catch (e0) {}   // v105 — 새로 그린 .tdue-in 날짜 칸을 달력에 연결
   paintTodoSum(list);
   paintTodoBadge();
 }
@@ -522,6 +546,39 @@ function todoSetScope(id, scope){
     paintTodoList();
     todoFail(res, '할일 구분을 바꾸지 못했습니다.');
   });
+}
+/** v105 — 할일 마감일을 바꾸거나 지웁니다 (due '' = 지우기).
+ *  화면·정렬·D-day 배지·달력의 할일 점에 먼저 0ms 반영(renderTodo)하고,
+ *  apiTodoSave({teacher, op:'update', id, due}) 로 저장합니다. 실패하면 이전 마감일로 되돌리고 안내합니다. */
+function todoDueSet(id, due){
+  var it = todoFind(id);
+  if (!it) return false;
+  var nextDue = dtpNormIso(due);
+  var curDue = dtpNormIso(it.due);
+  if (nextDue === curDue){ if (CURTAB === 'todo') renderTodo(); return false; }
+  var prev = S.todos;
+  S.todos = (S.todos || []).map(function(x){
+    if (x.id !== id) return x;
+    var y = todoCopy(x);
+    y.due = nextDue;
+    return y;
+  });
+  if (CURTAB === 'todo') renderTodo(); else paintTodoBadge();
+  todoSend('apiTodoSave', { teacher: S.t, op: 'update', id: id, due: nextDue }, null, function(res){
+    S.todos = prev;
+    if (CURTAB === 'todo') renderTodo();
+    todoFail(res, nextDue ? '마감일을 저장하지 못했습니다.' : '마감일을 지우지 못했습니다.');
+  });
+  return true;
+}
+/** v105 — 날짜 칸(.tdue-in)이 바뀔 때(input · change 이벤트) — 고른 날짜 또는 지우기('')를 저장 */
+function onTodoDueChange(e){
+  var inp = e && e.target;
+  if (!inp || !inp.classList || !inp.classList.contains('tdue-in')) return;
+  var host = (inp.closest && (inp.closest('.titem') || inp.closest('.tcard'))) || inp.parentNode;
+  while (host && host.nodeType === 1 && !(host.classList && (host.classList.contains('titem') || host.classList.contains('tcard')))) host = host.parentNode;
+  var id = host ? String(host.getAttribute('data-id') || '') : '';
+  if (id) todoDueSet(id, String(inp.value || ''));
 }
 function todoSetStar(id, on){
   var it = todoFind(id);
@@ -705,6 +762,18 @@ function onTodoClick(e){
   else if (act === 'star') todoSetStar(id, !(todoFind(id) || {}).star);
   else if (act === 'scopetog') todoSetScope(id);   // v95 — 🏫 공통 ↔ 👤 선생님 전환
   else if (act === 'edit') todoEditTitle(id, btn);
+  else if (act === 'due'){
+    /* v105 — 마감일 배지(또는 📅 날짜)를 누르면 같은 자리의 날짜 칸으로 v101 자체 한글 달력을 엽니다.
+       (문서의 달력 클릭 위임이 이 클릭을 보고 바로 닫지 않도록 전이를 막습니다) */
+    var din = host ? host.querySelector('input.tdue-in') : null;
+    if (din && typeof dtpOpen === 'function'){
+      if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+      var cur = todoFind(id);
+      din.value = (cur && cur.due) ? dtpNormIso(cur.due) : '';
+      dtpOpen(din);
+    }
+  }
   else if (act === 'memo'){ if (btn.tagName !== 'TEXTAREA') todoMemoOpen(id, 1); }
   else if (act === 'del') todoDeleteAsk(btn, id);
 }

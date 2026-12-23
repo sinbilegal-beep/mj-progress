@@ -181,11 +181,11 @@ function tokClear(){
  * 저장·동기화 뒤에는 메모리·저장본을 함께 고치고, 🔒 잠금·세션만료면 즉시 지웁니다.
  */
 /** v34 — 지금 앱 표기 버전. 서버 응답(version)과 맞을 때만 저장본을 씁니다. */
-var APPVER = 'v104';   // v104 — 🖥️ PC(≥769px) 오늘의 수업 입력 열 너비 조정: 과제 및 특이사항 넓힘 · 일일테스트 좁힘(화면 전용 CSS · 서버 139 그대로)(verOK 목록에 v104~v89 를 함께 둡니다)
+var APPVER = 'v105';   // v105 — 🎛️ 브라운 / 인더스트리얼 하드웨어 테마 전환 추가: 상단 #btnTheme 1탭 토글(기본 ↔ 브라운) · localStorage['mj_theme'] 기억 · css/theme-braun.css (html[data-theme="braun"] 스코프 · 기본 테마 100% 보존 · 화면 전용 · 서버 139 그대로)
 /** v33~v57 저장본도 그대로 받아 줍니다 — 부팅 응답 모양이 같은 동안은 한 번 더 기다리지 않게. (v58) */
 /* 부팅 캐시(기기에 남아 있는 마지막 화면 데이터)의 버전 검사 —
  * 지금 버전과, 모양이 같은 예전 버전(v33~v71)의 저장본까지 받아 새로고침 없이 바로 열립니다. */
-function verOK(v){ return v === APPVER || v === 'v104' || v === 'v103' || v === 'v102' || v === 'v101' || v === 'v100' || v === 'v99' || v === 'v98' || v === 'v97b' || v === 'v97' || v === 'v96' || v === 'v95' || v === 'v94' || v === 'v93' || v === 'v92' || v === 'v91' || v === 'v90' || v === 'v89' || v === 'v33' || v === 'v34' || v === 'v35' || v === 'v36' || v === 'v37' || v === 'v38' || v === 'v39' || v === 'v40' || v === 'v41' || v === 'v42' || v === 'v43' || v === 'v44' || v === 'v45' || v === 'v46' || v === 'v47' || v === 'v48' || v === 'v49' || v === 'v50' || v === 'v51' || v === 'v52' || v === 'v53' || v === 'v54' || v === 'v55' || v === 'v56' || v === 'v57' || v === 'v58' || v === 'v59' || v === 'v60' || v === 'v61' || v === 'v62' || v === 'v63' || v === 'v64' || v === 'v65' || v === 'v66' || v === 'v67' || v === 'v68' || v === 'v69' || v === 'v70' || v === 'v71' || v === 'v72' || v === 'v73' || v === 'v74' || v === 'v75' || v === 'v76' || v === 'v77' || v === 'v78' || v === 'v79' || v === 'v80' || v === 'v81' || v === 'v82' || v === 'v83' || v === 'v84' || v === 'v85' || v === 'v86' || v === 'v87' || v === 'v88'; }
+function verOK(v){ return v === APPVER || v === 'v105' || v === 'v104' || v === 'v103' || v === 'v102' || v === 'v101' || v === 'v100' || v === 'v99' || v === 'v98' || v === 'v97b' || v === 'v97' || v === 'v96' || v === 'v95' || v === 'v94' || v === 'v93' || v === 'v92' || v === 'v91' || v === 'v90' || v === 'v89' || v === 'v33' || v === 'v34' || v === 'v35' || v === 'v36' || v === 'v37' || v === 'v38' || v === 'v39' || v === 'v40' || v === 'v41' || v === 'v42' || v === 'v43' || v === 'v44' || v === 'v45' || v === 'v46' || v === 'v47' || v === 'v48' || v === 'v49' || v === 'v50' || v === 'v51' || v === 'v52' || v === 'v53' || v === 'v54' || v === 'v55' || v === 'v56' || v === 'v57' || v === 'v58' || v === 'v59' || v === 'v60' || v === 'v61' || v === 'v62' || v === 'v63' || v === 'v64' || v === 'v65' || v === 'v66' || v === 'v67' || v === 'v68' || v === 'v69' || v === 'v70' || v === 'v71' || v === 'v72' || v === 'v73' || v === 'v74' || v === 'v75' || v === 'v76' || v === 'v77' || v === 'v78' || v === 'v79' || v === 'v80' || v === 'v81' || v === 'v82' || v === 'v83' || v === 'v84' || v === 'v85' || v === 'v86' || v === 'v87' || v === 'v88'; }
 var HISTKEY = 'mj_hist_v33';
 function histCacheGet(){
   try {
@@ -246,3 +246,45 @@ function draftOf(date, name){ return S.drafts[k2(date, name)]; }
 /* 키에는 꼭 선생님을 붙입니다 — 반마다 같은 이름의 학생이 있어도 섞이지 않도록 */
 function k2(date, name){ return S.t + '|' + date + '|' + name; }
 function k3(teacher, date, name){ return teacher + '|' + date + '|' + name; }
+
+/* ───────────────────────── v105 — 🎛️ 화면 테마 (기본 default ↔ 브라운 braun) ─────────────────────────
+ * 기본값은 기존 네이비/화이트(default) — localStorage['mj_theme'] === 'braun' 일 때만 브라운 테마가 켜집니다.
+ * <head> 인라인 스크립트가 paint 전에 html[data-theme] 를 먼저 복원하고, 여기서는 상태(THEME)와
+ * 상단 #btnTheme 버튼(글자·aria-pressed·title) · meta theme-color 를 맞춥니다. */
+var THEME_KEY = 'mj_theme';
+var THEME = 'default';
+function themeNorm(v){ return v === 'braun' ? 'braun' : 'default'; }
+function themeStored(){
+  try { return themeNorm(localStorage.getItem(THEME_KEY)); } catch(e){ return 'default'; }
+}
+function themeApply(v){
+  THEME = themeNorm(v);
+  try { if (document.documentElement && document.documentElement.setAttribute) document.documentElement.setAttribute('data-theme', THEME); } catch(e){}
+  var lbl = document.getElementById('btnThemeLbl');
+  if (lbl) lbl.textContent = (THEME === 'braun') ? '브라운' : '기본';
+  var btn = document.getElementById('btnTheme');
+  if (btn) {
+    try { btn.setAttribute('aria-pressed', THEME === 'braun' ? 'true' : 'false'); } catch(e){}
+    btn.title = (THEME === 'braun')
+      ? '화면 테마: 브라운 — 누르면 기본(네이비/화이트)으로 바뀝니다'
+      : '화면 테마: 기본 — 누르면 브라운(인더스트리얼)으로 바뀝니다';
+  }
+  var mt = document.getElementById('metaThemeColor');
+  if (mt) { try { mt.setAttribute('content', THEME === 'braun' ? '#1C1C1E' : '#17324d'); } catch(e){} }
+  return THEME;
+}
+/** 테마를 정하고(기본값) 기기에 기억합니다 — themeSet('braun') / themeSet('default') */
+function themeSet(v, save){
+  var t = themeApply(v);
+  if (save !== false) { try { localStorage.setItem(THEME_KEY, t); } catch(e){} }
+  return t;
+}
+/** 상단 #btnTheme — 한 번 누르면 기본 ↔ 브라운 */
+function themeToggle(){ return themeSet(THEME === 'braun' ? 'default' : 'braun', true); }
+/** 시작 시 기기에 저장된 테마 복원 (없으면 default = 기존 네이비/화이트) */
+function themeInit(){ return themeApply(themeStored()); }
+themeInit();
+(function wireTheme(){
+  var b = document.getElementById('btnTheme');
+  if (b && b.addEventListener) b.addEventListener('click', function(){ themeToggle(); });
+})();

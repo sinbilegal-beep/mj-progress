@@ -2903,3 +2903,30 @@ input[type=date]::-webkit-inner-spin-button{display:none}
   table.grid.memo-off col.c-note{width:18.0%}
   table.grid.memo-off col.c-test{width:13.9%}
 }
+
+/* ═══════════════ v105 — 🎛️ 상단 테마 전환 버튼(#btnTheme) 공통 배치 (기본 테마 = 기존 네이비/화이트 100% 보존)
+   · 브라운 테마의 색·질감은 css/theme-braun.css (html[data-theme="braun"] 스코프) 에만 있습니다.
+   · 기본 테마에서는 다른 .btn-head 와 같은 모양 그대로 — 모바일 도구 줄(3열 그리드)에 4번째 칸(테마)으로 들어갑니다.
+   · 줄 높이·헤더 높이는 그대로 34px/32px 이라 표 top·첫 카드 위치 변화 0. */
+.theme-tog{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.theme-tog .th-ic{width:10px;height:10px;border-radius:50%;border:2px solid currentColor;display:inline-block;flex:0 0 auto;opacity:.8}
+.theme-tog .th-pre{font-weight:700;opacity:.82}
+@media (max-width:768px){
+  header.top .right{grid-template-columns:1fr 1fr 1fr 1fr;gap:6px 5px;
+    grid-template-areas:"roster sync lock theme" "info info info link"}
+  #btnTheme{grid-area:theme}
+  header.top .right .theme-tog{padding:0 2px;font-size:11.5px;letter-spacing:-.3px}
+  .theme-tog .th-pre{display:none}
+}
+
+/* ═══════════════ v105 — 📅 할일 마감일 수정·지우기 (목록 .titem · 보드 .tcard 공용 · 기본/브라운 테마 둘 다)
+   · 마감일 배지(.tdue) 또는 `📅 날짜` 버튼을 누르면 그 자리의 <input type="date" class="tdue-in"> 로 v101 자체 달력이 열립니다.
+   · 날짜 칸은 투명하게 겹쳐 두어(포인터는 배지가 받음) 달력 팝오버가 배지 바로 아래에 붙습니다. */
+.tdue-wrap{position:relative;display:inline-flex;align-items:center;vertical-align:middle;flex:0 0 auto}
+.tdue-wrap .tdue{cursor:pointer;font-family:inherit;line-height:1.4}
+.tdue-wrap .tdue.none{background:#f8fafc;border:1px dashed #d7e0ec;color:#64748b;font-weight:800}
+.tdue-wrap .tdue.none:hover{border-color:#9fc2fb;color:#1d4fd7;background:#f2f7ff}
+.tdue-wrap .tdue:focus-visible{outline:2px solid #9fc2fb;outline-offset:1px}
+.tdue-wrap .dtp-wrap{position:absolute;left:0;top:0;width:100%;height:100%;min-width:0;display:block;font-size:inherit;background:transparent;border-radius:0;pointer-events:none}
+.tdue-wrap .dtp-wrap > input[type=date]{width:100%;height:100%;padding:0;border:0;background-image:none;opacity:0;pointer-events:none;box-shadow:none;min-width:0}
+.tdue-wrap .dtp-disp{display:none}

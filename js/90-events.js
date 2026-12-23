@@ -98,6 +98,7 @@ function wire(){
     el.addEventListener('click', onTodoClick);
     el.addEventListener('keydown', onTodoMemoKey);
     el.addEventListener('focusout', onTodoMemoBlur);
+    el.addEventListener('change', onTodoDueChange);   // v105 — 📅 할일 마감일 수정·지우기
   });
   /* 보드 — 카드를 끌어서 다른 열에 놓기 (PC) */
   var todoBoardEl = $('#todoBoard');
