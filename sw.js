@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v108)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v109)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -51,33 +51,34 @@
  *        2줄 .r2l(결석 · 저장됨 …) …… .r2r(🔍 📁 🔗 ⋮) 한 줄 고정 · 3줄 🖨️ 출력됨(.prngrp.on) 단독 줄(2줄로 안 올라감 · 보관 없으면 자리 0) ·
  *        td.who 위쪽 정렬 고정으로 출력됨 유무·행 높이와 무관하게 1·2줄 X·Y 좌표 동일 · 모바일(≤768px)도 같은 원리(카드 높이 그대로) ·
  *        기본·브라운·노션 3테마 공통(브라운은 PC 간격만 미세 조정) · 앱 표기 v108 · 에셋 ?v=108 · SW 캐시 mj-shell-v44
+ * v109 — 🔕 진도 저장 시 출력물 해제 확인 팝업 제거(화면 전용 · 서버 139 그대로 · 시트 변경 0): 진도 저장 버튼을 누르면 브라우저 confirm 팝업 없이 바로 saveRows 로 저장합니다 · 🖨️ 출력됨 배지는 저장 뒤에도 그대로 유지(수동 해제만 — 배지 팝오버의 ✅ 사용 완료 · ⋮ 메뉴에서 관리 · prnReleaseQuiet/apiPrintedSave 그대로) · v108 정렬 · v107 테마 100% 보존 · 앱 표기 v109 · 에셋 ?v=109 · SW 캐시 mj-shell-v45
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v44';
+const CACHE_NAME = 'mj-shell-v45';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=108',
-  './css/theme-braun.css?v=108',
-  './css/theme-notion.css?v=108',
-  './js/00-api.js?v=108',
-  './js/08-datepicker.js?v=108',
-  './js/10-core.js?v=108',
-  './js/20-cache.js?v=108',
-  './js/30-queue.js?v=108',
-  './js/40-exams.js?v=108',
-  './js/45-common.js?v=108',
-  './js/50-input.js?v=108',
-  './js/55-roster.js?v=108',
-  './js/60-lookup.js?v=108',
-  './js/65-files.js?v=108',
-  './js/70-note.js?v=108',
-  './js/80-todo.js?v=108',
-  './js/90-events.js?v=108',
-  './js/99-boot.js?v=108',
+  './css/app.css?v=109',
+  './css/theme-braun.css?v=109',
+  './css/theme-notion.css?v=109',
+  './js/00-api.js?v=109',
+  './js/08-datepicker.js?v=109',
+  './js/10-core.js?v=109',
+  './js/20-cache.js?v=109',
+  './js/30-queue.js?v=109',
+  './js/40-exams.js?v=109',
+  './js/45-common.js?v=109',
+  './js/50-input.js?v=109',
+  './js/55-roster.js?v=109',
+  './js/60-lookup.js?v=109',
+  './js/65-files.js?v=109',
+  './js/70-note.js?v=109',
+  './js/80-todo.js?v=109',
+  './js/90-events.js?v=109',
+  './js/99-boot.js?v=109',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

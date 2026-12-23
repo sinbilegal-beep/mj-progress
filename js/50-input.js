@@ -1404,28 +1404,6 @@ function prnReleaseQuiet(name, kind){
     toast(name + ' 님의 ' + K.icon + ' ' + K.label + ' 표시를 해제했습니다.');
   }, function(){});
 }
-/** 2안 — 진도 저장 전 확인: 🖨️ 출력됨 보관 중 + 실제 진도(비결석) 저장이면 해제할지 묻습니다.
- *   · 결석으로 저장 → 묻지 않음(그대로 유지) · 진도 칸이 비었으면 묻지 않음 · ↪️ 이어서(cont)는 묻지 않음(수동 해제만)
- *   · 예 → 해제(apiPrintedSave active:false · kind printed) + 진도 저장 · 아니오 → 진도만 저장하고 배지 유지 */
-function prnAfterSaveCheck(tr, proceed){
-  var name = tr && tr.dataset ? tr.dataset.name : '';
-  if (!name || !S.t){ proceed(); return; }
-  var it = prnOf(name, null, 'printed');
-  if (!it){ proceed(); return; }
-  var ta = tr.querySelector ? tr.querySelector('td.today textarea') : null;
-  var ni = tr.querySelector ? tr.querySelector('td.note textarea') : null;
-  var content = ta ? String(ta.value || '').trim() : '';
-  var note = ni ? String(ni.value || '').trim() : '';
-  var absBtn = tr.querySelector ? tr.querySelector('.abs') : null;
-  var absent = !!(absBtn && absBtn.classList.contains('on')) || /결석/.test(note) || /결석/.test(content);
-  if (absent || !content){ proceed(); return; }   // 결석 저장 · 빈 진도는 절대 묻지 않음
-  var msg = '보관 중인 출력물(🖨️ ' + (it.label || '내용 없음') + ')을 사용 완료로 해제할까요?\n\n' +
-            '[확인] → 진도를 저장하고 「🖨️ 출력됨」 배지를 해제합니다.\n[취소] → 진도만 저장하고 「🖨️ 출력됨」 배지는 그대로 둡니다.';
-  var yes = false;
-  try { yes = (typeof window !== 'undefined' && typeof window.confirm === 'function') ? !!window.confirm(msg) : false; } catch(e){ yes = false; }
-  if (yes) prnReleaseQuiet(name, 'printed');
-  proceed();
-}
 /** 오늘 출력이 필요한 학생인가 — 🖨️ 출력됨 배지 없음 + 결석으로 저장된 줄 아님(1안 🖨️ 미출력 N) */
 function prnNeedPrint(name, kind){
   if (prnOf(name, null, 'printed')) return false;
@@ -1863,8 +1841,8 @@ function onRowAction(e){
       test: testOf(tr), memo: tr.querySelector('td.memo textarea').value };
     patchRow(tr);      // v60 — 결석 버튼·이름 취소선·줄 표시를 한 곳에서 맞춥니다 (해제 뒤 「수정 저장」으로 되돌릴 수 있음)
   } else if (act === 'save'){
-    /* v91 · 2안 — 🖨️ 출력됨 보관 중 + 실제 진도(비결석) 저장이면 해제할지 확인하고, 예면 진도 저장과 함께 해제 */
-    prnAfterSaveCheck(tr, function(){ saveRows([tr], '이 학생'); });
+    /* v109 — 저장 버튼 → 확인 팝업 없이 바로 저장 · 🖨️ 출력됨 배지는 그대로 둠(수동 해제만 — 배지 팝오버 · ⋮ 메뉴) */
+    saveRows([tr], '이 학생');
   } else if (act === 'slot'){
     toggleRowSlot(tr);
   } else if (act === 'spinfo'){        // v55 — 특강 배지는 안내만 (특강 요일은 명단 관리에서)
