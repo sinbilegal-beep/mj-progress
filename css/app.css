@@ -2881,3 +2881,25 @@ input[type=date]::-webkit-inner-spin-button{display:none}
   #topBars .topsum .tschip,#topBars .topsum .tstog{height:30px;padding:0 8px;font-size:12px;flex:0 0 auto;white-space:nowrap}
   #topBars .topsum .tssp{display:none}
 }
+
+/* ═══════════════ v104 — 🖥️ PC(≥769px) 오늘의 수업 입력 열 너비 조정 (화면 전용 · 서버 139 그대로 · 시트 변경 0)
+   · 오늘의 수업 입력 표(#inputGrid)에서 `과제 및 특이사항`(c-note) 이 12.2%≈170px 로 좁고 `일일테스트`(c-test) 가 19.6%≈274px 로 넓던 비율을 조정합니다.
+   · 접힘(7열 · table.grid.memo-off): 과제 12.2→18.0% · 일일테스트 19.6→13.9% — 두 열 합계 31.9%(지난 수업·오늘 진도 20.6→20.55% 씩 −0.1%로 맞춤).
+       → PC 1920×945(표 1398px) 기준 과제 251.6px · 일일테스트 194.3px / 노트북 1280×800(표 1238px) 222.8px · 172.1px
+   · 펼침(8열 · .memo-off 없음): 과제 10→15% · 일일테스트 16→14% · 지난 수업/오늘 진도 17→16% · 교사 메모 13→12%
+       — 다섯 % 열 합계 73% 그대로, 고정 폭 열(체크·학생·수정 저장)의 폭 분배 방식은 v97b 그대로.
+       → PC 1920 기준 과제 209.7px · 일일테스트 195.7px (과제 > 일일테스트) · 교사 메모 167.8px
+   · 일일테스트 입력칸 안쪽 폭 = 열 폭 − 38px(td 좌우 10 + input 테두리 2 + 좌우 여백 16)
+       → 1920 156.3px · 1280 134.1px — placeholder `시험명 (예: 고차방정식)`(11.5px · 약 128px) · `점수 (예: 8/10, 85점)`(약 117px) 보다 넓어 잘리지 않습니다(1280 여유 6.1px).
+   · 이 블록은 @media (min-width:769px) 전용입니다. 모바일(≤768px)은 표가 카드(grid) 레이아웃이라 col 폭의 영향을 받지 않습니다 — v103 모바일 100% 그대로. */
+@media (min-width:769px){
+  table.grid col.c-last{width:16%}
+  table.grid col.c-today{width:16%}
+  table.grid col.c-note{width:15%}
+  table.grid col.c-test{width:14%}
+  table.grid col.c-memo{width:12%}
+  table.grid.memo-off col.c-last{width:20.55%}
+  table.grid.memo-off col.c-today{width:20.55%}
+  table.grid.memo-off col.c-note{width:18.0%}
+  table.grid.memo-off col.c-test{width:13.9%}
+}
