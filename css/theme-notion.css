@@ -1230,3 +1230,90 @@ html[data-theme="notion"] .tvbtn,html[data-theme="notion"] .rtab,html[data-theme
   html[data-theme="notion"] .tcard{background:#FFFFFF}
   html[data-theme="notion"] .fncard{background:#FFFFFF}
 }
+
+/* ═══════════════ v110 — ❄️ 특강 일정표 (노션 테마 · html[data-theme="notion"] 스코프만) ═══════════════
+   · 흰 카드 #FFFFFF · 중첩 #F9FAFB · 호버 #F3F4F6 · 선 #E5E7EB · 텍스트 #111827/#4B5563 · 블루 #2563EB · 성공 #15803D */
+html[data-theme="notion"] .ttsub{background:#F3F4F6;border:0;border-radius:10px;padding:3px}
+html[data-theme="notion"] #view-tt .ttsub button{color:#4B5563;border-radius:8px;font-weight:500 !important}
+html[data-theme="notion"] #view-tt .ttsub button.on{background:#FFFFFF;color:#111827;box-shadow:0 1px 2px rgba(0,0,0,.08);font-weight:600 !important}
+html[data-theme="notion"] .spnav .spRange{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .spnav .spHint{color:#4B5563}
+html[data-theme="notion"] .spnav .spHint b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .spblock{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none}
+html[data-theme="notion"] .spbh{background:#F9FAFB;border-bottom:1px solid #E5E7EB}
+html[data-theme="notion"] .spbh b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .spbh .role,html[data-theme="notion"] .spbh .st{color:#4B5563}
+html[data-theme="notion"] .spbh .st b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .spwrow{border-bottom-color:#E5E7EB}
+html[data-theme="notion"] .spwrow.spwhead{background:#F9FAFB;border-bottom-color:#E5E7EB}
+html[data-theme="notion"] .spwhead .spwc0,html[data-theme="notion"] .spwhead .spwd{color:#4B5563;font-weight:500 !important}
+html[data-theme="notion"] .spwc0{background:#F9FAFB;border-right-color:#E5E7EB}
+html[data-theme="notion"] .spwc0 b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .spwc0 .r{color:#4B5563}
+html[data-theme="notion"] .spcopy{background:#FFFFFF;border:1px solid #E5E7EB;color:#4B5563;border-radius:8px;font-weight:500 !important}
+html[data-theme="notion"] .spcopy:hover{background:#F3F4F6;border-color:#D1D5DB;color:#111827}
+html[data-theme="notion"] .spday{border-right-color:#E5E7EB;background:#FFFFFF}
+html[data-theme="notion"] .spday.today{background:#F9FAFB}
+html[data-theme="notion"] .spday.empty{background:#FFFFFF}
+html[data-theme="notion"] .spdh .d{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .spdh .w{color:#4B5563}
+html[data-theme="notion"] .spdh .tdy{background:#111827;color:#FFFFFF;border-radius:4px;font-weight:500 !important}
+html[data-theme="notion"] .spadd{background:#FFFFFF;border:1px solid #E5E7EB;color:#4B5563;border-radius:8px}
+html[data-theme="notion"] .spadd:hover{background:#F3F4F6;border-color:#D1D5DB;color:#111827}
+html[data-theme="notion"] .spchip{border-radius:6px;background:#F0FDF4;border:1px solid #BBF7D0;color:#15803D}
+html[data-theme="notion"] .spchip b{font-weight:600 !important}
+html[data-theme="notion"] .spchip i{color:#166534}
+html[data-theme="notion"] .spchip.kex{background:#EFF6FF;border-color:#BFDBFE;color:#1D4ED8}
+html[data-theme="notion"] .spchip.kex i{color:#1E40AF}
+html[data-theme="notion"] .spchip.kex em{background:#DBEAFE;color:#1D4ED8;border-radius:4px;font-weight:500 !important}
+html[data-theme="notion"] .spchip.sab{background:#F3F4F6;border-color:#E5E7EB;color:#6B7280}
+html[data-theme="notion"] .spchip.sab i{color:#6B7280}
+html[data-theme="notion"] .spchip .abt{color:#6B7280}
+html[data-theme="notion"] .spchip:hover{border-color:#9CA3AF;box-shadow:none}
+html[data-theme="notion"] .spqin{background:#FFFFFF;border:1px dashed #D1D5DB;border-radius:6px;color:#111827}
+html[data-theme="notion"] .spqin::placeholder{color:#9CA3AF}
+html[data-theme="notion"] .spqin:focus{border-style:solid;border-color:#2563EB;box-shadow:0 0 0 2px rgba(37,99,235,.14)}
+/* 오늘의 수업 입력 연동 배지 */
+html[data-theme="notion"] .who .tag-spmemo{background:#F0FDF4;border:1px solid #BBF7D0;color:#15803D;border-radius:6px;font-weight:500 !important}
+html[data-theme="notion"] .who .tag-spkind{background:#EFF6FF;border:1px solid #BFDBFE;color:#1D4ED8;border-radius:6px;font-weight:500 !important}
+html[data-theme="notion"] .who .tag-spabs{background:#F3F4F6;border:1px solid #E5E7EB;color:#6B7280;border-radius:6px;font-weight:500 !important}
+html[data-theme="notion"] table.grid tbody tr.sp-abs .nm{color:#6B7280}
+html[data-theme="notion"] .mfchip.spgo{background:#EFF6FF;border:0;color:#1D4ED8}
+html[data-theme="notion"] .mfchip.spgo:hover{background:#DBEAFE}
+/* ＋ 모달 */
+html[data-theme="notion"] .modal .sheet.spsheet{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+html[data-theme="notion"] .spfield{color:#4B5563;font-weight:500}
+html[data-theme="notion"] .spfield i{color:#9CA3AF}
+html[data-theme="notion"] .spfield textarea{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#111827}
+html[data-theme="notion"] .spfield textarea:focus{border-color:#2563EB;box-shadow:0 0 0 2px rgba(37,99,235,.14)}
+html[data-theme="notion"] .spaddprev .lbl{color:#9CA3AF}
+html[data-theme="notion"] .spaddprev .spw{background:#F9FAFB;border:1px solid #E5E7EB;color:#111827;border-radius:6px}
+html[data-theme="notion"] .spaddprev .spw em{color:#1D4ED8}
+html[data-theme="notion"] .spaddprev .spw u{color:#6B7280}
+html[data-theme="notion"] .spaddprev .spw i{color:#15803D}
+html[data-theme="notion"] .spaddprev .n{color:#4B5563}
+html[data-theme="notion"] .spopt .lbl{color:#4B5563}
+html[data-theme="notion"] .spopt .seg{background:#F3F4F6;border:0;border-radius:8px}
+html[data-theme="notion"] #spAddKindSeg button{color:#4B5563;font-weight:500 !important;border-radius:6px}
+html[data-theme="notion"] #spAddKindSeg button.on{background:#111827;color:#FFFFFF;font-weight:600 !important}
+html[data-theme="notion"] .spopt input,html[data-theme="notion"] .spsearch input{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#111827}
+html[data-theme="notion"] .spsearch .spseln{color:#4B5563}
+html[data-theme="notion"] .spcand{background:#F3F4F6;border:0;color:#4B5563;border-radius:6px;font-weight:500 !important}
+html[data-theme="notion"] .spcand:hover{background:#E5E7EB;color:#111827}
+html[data-theme="notion"] .spcand.on{background:#111827;color:#FFFFFF;font-weight:600 !important}
+html[data-theme="notion"] .spnone{color:#4B5563}
+/* 칩 팝오버 */
+html[data-theme="notion"] #spPop.sppop{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+html[data-theme="notion"] .spph{background:#F9FAFB;border-bottom:1px solid #E5E7EB}
+html[data-theme="notion"] .spph b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .spph span{color:#4B5563}
+html[data-theme="notion"] .spph .mclose{color:#4B5563}
+html[data-theme="notion"] .spph .mclose:hover{background:#F3F4F6;color:#111827}
+html[data-theme="notion"] .spbtn{background:#FFFFFF;border:1px solid #E5E7EB;color:#111827;border-radius:8px;font-weight:500 !important}
+html[data-theme="notion"] .spbtn:hover{background:#F3F4F6}
+html[data-theme="notion"] .spbtn.on{background:#F3F4F6;border-color:#111827;color:#111827}
+html[data-theme="notion"] .spmrow{color:#4B5563}
+html[data-theme="notion"] .spmrow input{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#111827}
+html[data-theme="notion"] .sprow .btn.primary{background:#111827;border-color:#111827;color:#FFFFFF}
+html[data-theme="notion"] .sprow .btn.del{color:#DC2626;border-color:#FECACA;background:#FFFFFF}
+html[data-theme="notion"] .sprow .btn.del:hover{background:#FEF2F2}

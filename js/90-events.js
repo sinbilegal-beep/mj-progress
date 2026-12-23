@@ -49,6 +49,7 @@ function wire(){
   $('#emptyDay').addEventListener('click', function(e){
     if (e.target.closest('[data-act="openroster"]')) openRoster();
     else if (e.target.closest('[data-act="allslot"]')){ S.slotF = 'all'; renderRows(); }
+    else if (e.target.closest('[data-spgo]')) openSpSchedFromInput();   // v110 — ❄️ 특강 일정표 열기 →
   });
   $('#msgEmpty').addEventListener('click', function(e){
     if (e.target.closest('[data-act="openroster"]')) openRoster();
@@ -139,6 +140,56 @@ function wire(){
     S.ttF = b.dataset.ttf;
     renderTT();
   });
+  /* v110 — 🕒 시간표 탭 서브탭(📅 정규 시간표 | ❄️ 특강 일정표) · 특강 일정표 이벤트 */
+  $('#ttSub').addEventListener('click', function(e){
+    var b = e.target.closest('[data-ttsub]');
+    if (!b) return;
+    ttSubSet(b.dataset.ttsub);
+  });
+  $('#spNav').addEventListener('click', function(e){
+    var b = e.target.closest('[data-spnav]');
+    if (!b) return;
+    spNavGo(b.dataset.spnav);
+  });
+  $('#spGrid').addEventListener('click', function(e){ onSpGridClick(e); });
+  $('#spGrid').addEventListener('keydown', function(e){
+    if (e.key !== 'Enter') return;
+    var inp = e.target && e.target.closest ? e.target.closest('.spqin') : null;
+    if (!inp) return;
+    e.preventDefault();
+    spQuickAdd(inp);
+  });
+  $('#spEmpty').addEventListener('click', function(e){
+    if (e.target.closest('[data-act="openroster"]')) openRoster();
+  });
+  // ❄️ 특강 일정표 — 날짜 칸 ＋ 학생 추가 모달
+  $('#spAddClose').addEventListener('click', spAddClose);
+  $('#spAddCancel').addEventListener('click', spAddClose);
+  $('#spAddModal').addEventListener('click', function(e){ if (e.target === this) spAddClose(); });
+  $('#spAddText').addEventListener('input', paintSpAddPrev);
+  $('#spAddText').addEventListener('keydown', function(e){
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); spAddSave(); }
+  });
+  $('#spAddMemo').addEventListener('input', paintSpAddPrev);
+  $('#spAddQ').addEventListener('input', paintSpAddChips);
+  $('#spAddChips').addEventListener('click', function(e){
+    var b = e.target.closest('[data-spcand]');
+    if (!b) return;
+    spAddToggle(b.dataset.spcand);
+  });
+  $('#spAddKindSeg').addEventListener('click', function(e){
+    var b = e.target.closest('[data-spkind]');
+    if (!b) return;
+    spAddApplyKind(b.dataset.spkind);
+  });
+  $('#spAddSave').addEventListener('click', spAddSave);
+  // 특강일정 학생 칩 1탭 팝오버
+  $('#spPopClose').addEventListener('click', spPopClose);
+  $('#spPopStat').addEventListener('click', spPopToggleStat);
+  $('#spPopKind').addEventListener('click', spPopToggleKind);
+  $('#spPopSave').addEventListener('click', spPopSaveMemo);
+  $('#spPopDel').addEventListener('click', spPopDelete);
+  $('#spPopMemo').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); spPopSaveMemo(); } });
   function ttClick(e){ onTTClick(e); }
   function ttKey(e){
     if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -570,6 +621,8 @@ function wire(){
 
   // 🕔 시간대 필터 (입력 탭·문자 탭) — 서버 호출 없이 바로 거릅니다
   $('#slotF').addEventListener('click', function(e){
+    var go = e.target.closest('[data-spgo]');   // v110 — ❄️ 특강 필터의 「특강 일정표 열기 →」
+    if (go){ openSpSchedFromInput(); return; }
     var mt = e.target.closest('[data-memotog]');   // v98 — 🔒 교사 메모 열 펼치기/접기 토글 칩
     if (mt){ memoToggle(); return; }
     var g = e.target.closest('[data-gs]');   // v71 — 학년순 칩
@@ -861,6 +914,9 @@ function wire(){
   if ($('#gsRoster')) $('#gsRoster').addEventListener('click', function(){ gsCycle('roster'); renderRoster(); });
 
   document.addEventListener('keydown', function(e){
+    // v110 — ❄️ 특강 일정표 팝오버 · ＋ 추가 모달도 Esc 로 닫립니다
+    if (e.key === 'Escape' && typeof SPPOP !== 'undefined' && SPPOP){ e.preventDefault(); spPopClose(); return; }
+    if (e.key === 'Escape' && typeof SPADD !== 'undefined' && SPADD.open){ e.preventDefault(); spAddClose(); return; }
     // v92 — ⋮ 학생 줄 메뉴는 Esc 로 닫힙니다
     if (e.key === 'Escape' && typeof RM !== 'undefined' && RM.open){ e.preventDefault(); rowMenuClose(); return; }
     // v41 — 📊 개념노트 진도표 모달도 Esc 로 닫힙니다
@@ -873,6 +929,14 @@ function wire(){
       e.preventDefault();
       ($('#view-lookup').classList.contains('hidden') ? $('#q') : $('#qLookup')).focus();
     }
+  });
+
+  // v110 — ❄️ 특강 일정표 학생 칩 팝오버: 바깥을 누르면 닫힙니다
+  document.addEventListener('click', function(e){
+    if (!SPPOP) return;
+    var tg = e.target;
+    if (tg && tg.closest && (tg.closest('#spPop') || tg.closest('[data-spchip]'))) return;
+    spPopClose();
   });
 
   // 5분마다 조용히 시트와 다시 맞춤 (입력 중인 초안은 유지)

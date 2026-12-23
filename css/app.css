@@ -2950,3 +2950,161 @@ table.grid tbody td.who{vertical-align:top}
   .who .row2 .r2r{gap:5px}
   .who .row2 .r2r .sqacts.rowqa{gap:3px}
 }
+
+/* ═══════════════ v110 — ❄️ 특강 일정표 (시간표 서브탭 · 주별 그리드 · 학생 칩 · ＋ 모달 · 1탭 팝오버)
+   · 기본 테마(네이비/화이트) 스타일. 브라운·노션 색은 각 테마 파일 끝의 v110 블록에 있습니다.
+   · 정규 연초록 칩 · 보강 파랑 칩(+보강) · 결석 회색 취소선(+(결석)) · 메모는 이름 옆에 그대로. ═══════════════ */
+.ttsub{display:flex;align-items:center;gap:4px;margin-bottom:10px;background:#e8eef7;border:1px solid #d8e2ef;
+  border-radius:10px;padding:3px;align-self:flex-start}
+#view-tt .ttsub button{border:0;background:transparent;color:#5d6f88;font-size:13px;font-weight:800;letter-spacing:-.2px;
+  padding:7px 16px;border-radius:8px;white-space:nowrap}
+#view-tt .ttsub button:hover{color:#1f2d45}
+#view-tt .ttsub button.on{background:#fff;color:#17324d;box-shadow:0 1px 3px rgba(23,50,77,.14)}
+#view-tt.sub-sp .ttnowgrp,#view-tt.sub-sp #ttToday,#view-tt.sub-sp .kbdhint,#view-tt.sub-sp #btnTTExtra{display:none}
+#view-tt.sub-sp .bar{margin-bottom:6px}
+.spwrap{flex:1;overflow:auto;padding:0 2px 10px;min-height:0}
+.spnav{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.spnav .spRange{font-size:13.5px;font-weight:800;color:#1f2d45;letter-spacing:-.2px;font-variant-numeric:tabular-nums;padding:0 4px}
+.spnav .spacer{flex:1 1 auto}
+.spnav .spHint{font-size:11.5px;font-weight:600;color:#7c8ba0;line-height:1.5}
+.spnav .spHint b{color:#2f4a6d;font-weight:800}
+.spblock{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  box-shadow:0 2px 10px rgba(23,50,77,.05);margin-bottom:14px}
+.spbh{display:flex;align-items:baseline;gap:8px;padding:9px 16px;background:#f5f9fe;border-bottom:1px solid #e6edf6}
+.spbh b{font-size:14.5px;font-weight:800;letter-spacing:-.4px;color:#1f2d45}
+.spbh .role{font-size:10.5px;font-weight:700;color:#93a1b4}
+.spbh .st{font-size:11px;font-weight:700;color:#8296ae}
+.spbh .st b{font-size:11.5px;font-weight:800;color:#3b5c86}
+.spbh .st.all b{color:#587a9a}
+.spweeks{display:flex;flex-direction:column}
+.spwrow{display:grid;grid-template-columns:96px repeat(6,minmax(0,1fr));border-bottom:1px solid #eef2f7}
+.spwrow:last-child{border-bottom:0}
+.spwrow.spwhead{background:#fbfdff;border-bottom:1px solid #e6edf6}
+.spwhead .spwc0,.spwhead .spwd{padding:6px 10px;font-size:11.5px;font-weight:800;color:#5d6f88;letter-spacing:-.1px;text-align:center}
+.spwhead .spwc0{font-size:10.5px;color:#9aa8ba;text-align:left}
+.spwc0{display:flex;flex-direction:column;gap:3px;padding:8px 8px 8px 12px;background:#fafcff;border-right:1px solid #eef2f7;min-width:0}
+.spwc0 b{font-size:12px;font-weight:800;color:#2f4a6d}
+.spwc0 .r{font-size:10px;font-weight:700;color:#93a1b4;font-variant-numeric:tabular-nums;white-space:nowrap}
+.spcopy{margin-top:3px;border:1px solid #d8e2ef;background:#fff;color:#3f6fb0;border-radius:7px;height:26px;padding:0 6px;
+  font-size:10.5px;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
+.spcopy:hover{background:#f2f7ff;border-color:#9fc2fb;color:#1d4fd7}
+.spday{display:flex;flex-direction:column;gap:4px;padding:6px 8px 7px;border-right:1px solid #eef2f7;min-width:0;min-height:92px}
+.spday:last-child{border-right:0}
+.spday.today{background:#f7fbff}
+.spday.empty{background:#fcfdff}
+.spdh{display:flex;align-items:center;gap:4px;min-width:0}
+.spdh .d{font-size:11.5px;font-weight:800;color:#33475f;font-variant-numeric:tabular-nums;letter-spacing:-.1px}
+.spdh .w{font-size:10px;font-weight:700;color:#93a1b4}
+.spdh .tdy{font-size:9.5px;font-weight:800;color:#1d4fd7;background:#eaf1fe;border-radius:4px;padding:0 4px}
+.spadd{margin-left:auto;width:22px;height:22px;border:1px solid #d8e2ef;background:#fff;color:#3f6fb0;border-radius:6px;
+  font-size:14px;line-height:1;font-weight:800;padding:0;flex:0 0 auto}
+.spadd:hover{background:#eaf1fe;border-color:#9fc2fb;color:#1d4fd7}
+.spchips{display:flex;flex-direction:column;gap:3px;min-height:20px}
+.spchip{display:flex;align-items:baseline;gap:3px;width:100%;text-align:left;border:1px solid transparent;border-radius:6px;
+  padding:3px 6px;font-size:11.5px;line-height:1.35;background:#e6f3e2;border-color:#c4dfba;color:#1d4a22;
+  min-width:0;flex-wrap:wrap;font-family:inherit}
+.spchip b{font-weight:800;letter-spacing:-.2px}
+.spchip i{font-style:normal;font-weight:700;color:#2d6a35;opacity:.92}
+.spchip em{font-style:normal;font-size:9.5px;font-weight:800;color:#1d4fd7;background:#eaf1fe;border-radius:4px;padding:0 4px}
+.spchip .abt{font-size:10px;font-weight:800;color:#8a97a8}
+.spchip.kex{background:#e8f0fe;border-color:#bcd2f7;color:#173f86}
+.spchip.kex i{color:#2c5aa8}
+.spchip.sab{background:#f1f3f6;border-color:#dde2ea;color:#8794a6}
+.spchip.sab b{text-decoration:line-through}
+.spchip.sab i{color:#8a97a8}
+.spchip:hover{border-color:#7fb2ef;box-shadow:0 1px 4px rgba(23,50,77,.12)}
+.spqin{width:100%;height:24px;border:1px dashed #d4deec;border-radius:6px;background:#fff;padding:0 6px;
+  font-size:11px;color:#22304a;margin-top:auto;min-width:0}
+.spqin::placeholder{color:#a7b3c2}
+.spqin:focus{outline:none;border-style:solid;border-color:#7fb2ef;box-shadow:0 0 0 2px #dbe9fb}
+
+/* 오늘의 수업 입력 — 날짜별 특강일정 연동 표시 (메모 배지 · 보강 · 특강 결석) */
+.who .tag-spmemo{display:inline-flex;align-items:center;font-size:10px;font-weight:800;color:#2d6a35;background:#e6f3e2;
+  border:1px solid #c4dfba;border-radius:5px;padding:0 5px;white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis}
+.who .tag-spkind{display:inline-flex;align-items:center;font-size:10px;font-weight:800;color:#1d4fd7;background:#eaf1fe;
+  border:1px solid #bcd2f7;border-radius:5px;padding:0 5px;white-space:nowrap}
+.who .tag-spabs{display:inline-flex;align-items:center;font-size:10px;font-weight:800;color:#8a3b34;background:#fdecea;
+  border:1px solid #f2c4bf;border-radius:5px;padding:0 5px;white-space:nowrap}
+table.grid tbody tr.sp-abs .nm{text-decoration:line-through;color:#8794a6}
+table.grid tbody tr.sp-abs td.who .nm{color:#8794a6}
+.mfchip.spgo{color:#1d4fd7;border-color:#bcd2f7;background:#f2f7ff;font-weight:800}
+.mfchip.spgo:hover{background:#e6f0ff;border-color:#9fc2fb}
+
+/* ＋ 학생 추가 모달 */
+.modal .sheet.spsheet{width:min(560px,94vw);max-height:88vh}
+#spAddModal .mbody{padding:12px 16px 14px;overflow:auto}
+.spfield{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:800;color:#5d6f88}
+.spfield i{font-style:normal;font-weight:600;color:#93a1b4}
+.spfield textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13.5px;line-height:1.55;
+  resize:vertical;min-height:76px;background:#fff;font-family:inherit;color:var(--ink)}
+.spfield textarea:focus{outline:none;border-color:#7fb2ef;box-shadow:0 0 0 2px #dbe9fb}
+.spaddprev{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-height:26px;margin:7px 0 4px;font-size:11.5px}
+.spaddprev .lbl{font-size:10.5px;font-weight:800;color:#93a1b4}
+.spaddprev .spw{display:inline-flex;align-items:baseline;gap:3px;background:#eef5ff;border:1px solid #d6e4f8;border-radius:6px;
+  padding:1px 6px;font-weight:800;color:#1f2d45}
+.spaddprev .spw em{font-style:normal;font-size:9.5px;color:#1d4fd7;font-weight:800}
+.spaddprev .spw u{text-decoration:none;font-size:9.5px;color:#8a3b34;font-weight:800}
+.spaddprev .spw i{font-style:normal;font-weight:700;color:#2d6a35}
+.spaddprev .n{margin-left:auto;font-size:11px;font-weight:800;color:#3f6fb0}
+.spopt{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.spopt .lbl{font-size:11px;font-weight:800;color:#5d6f88;flex:0 0 auto;white-space:nowrap}
+.spopt .seg{display:inline-flex;gap:2px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:3px;flex:0 0 auto}
+#spAddKindSeg button{border:0;background:transparent;color:#5d6f88;font-size:12px;font-weight:800;padding:4px 12px;border-radius:7px;font-family:inherit;white-space:nowrap}
+#spAddKindSeg button.on{background:#17324d;color:#fff}
+.spopt input{flex:1 1 200px;min-width:140px;height:32px;border:1px solid var(--line);border-radius:8px;padding:0 9px;font-size:12.5px;background:#fff;color:var(--ink)}
+.spsearch{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.spsearch input{flex:1 1 auto;height:36px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:13px;background:#fff;color:var(--ink)}
+.spsearch .spseln{font-size:11px;font-weight:800;color:#3f6fb0;white-space:nowrap}
+.spchips-sel{display:flex;flex-wrap:wrap;gap:5px;max-height:150px;overflow:auto;padding:2px 1px 4px;min-height:30px}
+.spcand{border:1px solid #d8e2ef;background:#fff;color:#33475f;border-radius:8px;height:31px;padding:0 10px;font-size:12.5px;font-weight:700;font-family:inherit}
+.spcand:hover{background:#f2f7ff;border-color:#9fc2fb}
+.spcand.on{background:#17324d;border-color:#17324d;color:#fff}
+.spnone{font-size:12px;color:#7c8ba0;padding:6px 2px;line-height:1.6}
+
+/* 학생 칩 1탭 팝오버 (#spPop) */
+#spPop.sppop{position:fixed;z-index:58;width:min(288px,calc(100vw - 16px));background:#fff;border:1px solid #d8e2ef;
+  border-radius:12px;box-shadow:0 14px 38px rgba(10,25,45,.24);overflow:hidden}
+#spPop.sppop.hidden{display:none}
+.spph{display:flex;align-items:center;gap:7px;padding:9px 10px 8px 12px;border-bottom:1px solid #eef2f7;background:#f7fbff}
+.spph b{font-size:13.5px;font-weight:800;color:#0f172a}
+.spph span{font-size:10.5px;font-weight:700;color:#7c8ba0;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spph .mclose{width:26px;height:26px;border:0;background:transparent;color:#8794a6;font-size:13px;border-radius:6px}
+.spph .mclose:hover{background:#eaf1fe;color:#1d4fd7}
+.sppb{display:flex;flex-direction:column;gap:6px;padding:9px 10px 10px}
+.spbtn{border:1px solid #d8e2ef;background:#fff;color:#2f4a6d;border-radius:8px;min-height:34px;padding:0 10px;
+  font-size:12.5px;font-weight:800;text-align:left;font-family:inherit}
+.spbtn:hover{background:#f2f7ff;border-color:#9fc2fb}
+.spbtn.on{background:#fdecea;border-color:#f2c4bf;color:#8a3b34}
+.spmrow{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#5d6f88}
+.spmrow input{flex:1 1 auto;min-width:0;height:32px;border:1px solid var(--line);border-radius:8px;padding:0 9px;font-size:12.5px;background:#fff;color:var(--ink)}
+.sprow{display:flex;gap:6px;margin-top:2px}
+.sprow .btn{flex:1 1 0;height:34px;font-size:12.5px}
+.sprow .btn.del{color:#a33b32;border-color:#f2c4bf}
+.sprow .btn.del:hover{background:#fdecea}
+
+@media (max-width:768px){
+  #view-tt{padding:10px 10px 12px}
+  .ttsub{margin-bottom:8px;width:100%}
+  #view-tt .ttsub button{flex:1 1 0;padding:8px 6px;font-size:12.5px}
+  .spnav{gap:5px;margin-bottom:8px}
+  .spnav .spRange{order:-1;width:100%;font-size:13px;padding:0 2px}
+  .spnav .tbtn{height:32px;padding:0 9px;font-size:11.5px}
+  .spnav .spHint{width:100%;font-size:10.5px}
+  .spblock{border-radius:10px;margin-bottom:11px;box-shadow:none}
+  .spwhead{display:none}
+  .spwrow.spweek{display:block;padding:8px 9px 9px;background:#fbfdff;border-bottom:1px solid #e6edf6}
+  .spwrow.spweek .spwc0{flex-direction:row;align-items:center;gap:6px;padding:0 0 6px;background:transparent;border-right:0}
+  .spwrow.spweek .spwc0 .spcopy{margin-top:0;margin-left:auto;height:28px}
+  .spwrow.spweek .spday{display:grid;grid-template-columns:58px minmax(0,1fr);grid-template-areas:"h chips" ". qin";column-gap:7px;
+    padding:6px 3px;border-right:0;border-top:1px solid #eef2f7;min-height:0;background:#fff}
+  .spwrow.spweek .spday.today{background:#f7fbff}
+  .spwrow.spweek .spday.empty{background:#fcfdff}
+  .spwrow.spweek .spdh{grid-area:h;flex-direction:column;align-items:flex-start;gap:1px}
+  .spwrow.spweek .spdh .spadd{margin-left:0;width:26px;height:26px;font-size:15px}
+  .spwrow.spweek .spchips{grid-area:chips}
+  .spwrow.spweek .spqin{grid-area:qin;margin-top:4px;height:30px;font-size:12px}
+  .spchip{font-size:12px;padding:4px 7px}
+  #spAddModal .sheet.spsheet{width:94vw;max-height:88vh}
+  #spPop.sppop{left:8px !important;right:8px;top:auto !important;bottom:10px !important;width:auto}
+  .spbtn{min-height:40px;font-size:13px}
+}

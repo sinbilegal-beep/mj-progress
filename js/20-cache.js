@@ -148,6 +148,7 @@ function applyBoot(res){
   S.statuses = res.statuses || {};      // v37 — {선생님: {이름: '신입'|'휴원'}}
   S.specialMode = (res.specialMode === 'OFF') ? 'OFF' : 'ON';   // v55 — ❄️ 방학특강 모드
   S.special = res.special || {};                               // v55 — ❄️ {선생님: {이름: {on, days}}}
+  S.specialSched = res.specialSched || {};                     // v110 — ❄️ 특강 일정표 {선생님: [{date, student, kind, status, memo}]}
   try { paintSpMode(); } catch(eSp) {}
   S.exams = res.exams || [];            // v24 — 📅 학사일정
   S.books = res.books || {};            // v29 — 📚 학교교재 (학교 → {book, sub, memo})
@@ -494,11 +495,41 @@ function spOnDay(name, day, teacher){
   if (!sp || !sp.on) return false;
   return (sp.days || []).indexOf(day) >= 0;
 }
-/** 그날 특강 줄 — [{n, s:'특강', x, sp:true}] (요일이 맞는 특강 수강생 + 오늘만 넣은 특강) */
+/** v110 — ❄️ 특강 일정표: 그 선생님 목록 / 그 날짜 목록 (S.specialSched — 부팅 응답에 함께 옴) */
+function spSchedOf(teacher){ return ((S.specialSched || {})[teacher || S.t] || []); }
+function spSchedOn(date, teacher){
+  var list = spSchedOf(teacher || S.t), out = [];
+  for (var i = 0; i < list.length; i++) if (list[i] && list[i].date === date) out.push(list[i]);
+  return out;
+}
+/** 그날 특강 줄 — [{n, s:'특강', x, sp:true, sched?, skind?, sstatus?, smemo?}] (요일이 맞는 특강 수강생 + 오늘만 넣은 특강)
+ * v110 — 그 날짜(date)에 ❄️ 특강 일정표(특강일정) 데이터가 1건이라도 있으면 요일 고정 S.special 대신
+ *        날짜별 특강일정을 우선 사용합니다(유형·상태·메모는 entry.skind/sstatus/smemo).
+ *        특강일정이 0건인 날짜는 예전처럼 S.special 요일 고정 목록을 그대로 씁니다(fallback 100% 보존). */
 function specialEntries(day, date){
   var out = [], seen = {};
   if (!spMode() || !day) return out;
   var rank = orderRank();
+  /* v110 — 날짜별 특강 일정표 우선 */
+  if (date){
+    var sched = spSchedOn(date, S.t);
+    if (sched.length){
+      sched.forEach(function(x){
+        if (!x || !x.student || seen[x.student]) return;
+        seen[x.student] = 1;
+        out.push({ n: x.student, s: '특강', x: false, sp: true, sched: true,
+          skind: (x.kind === '보강' ? '보강' : '정규'),
+          sstatus: (x.status === '결석' ? '결석' : '예정'),
+          smemo: x.memo || '' });
+      });
+      out.sort(function(a, b){
+        var ra = rank[a.n] === undefined ? 1e9 : rank[a.n], rb = rank[b.n] === undefined ? 1e9 : rank[b.n];
+        if (ra !== rb) return ra - rb;
+        return a.n < b.n ? -1 : (a.n > b.n ? 1 : 0);
+      });
+      return out;
+    }
+  }
   var names = spNamesOf(S.t).filter(function(n){ return spOnDay(n, day) && !isWonStudent(n); });
   names.sort(function(a, b){ var ra = rank[a] === undefined ? 1e9 : rank[a], rb = rank[b] === undefined ? 1e9 : rank[b]; return ra - rb; });
   names.forEach(function(n){ if (seen[n]) return; seen[n] = 1; out.push({ n: n, s: '특강', x: false, sp: true }); });

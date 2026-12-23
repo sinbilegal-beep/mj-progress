@@ -40,6 +40,7 @@ function paintSlotF(){
     + slotChipHtml(L[1], L[1], c[2], 's7', S.slotF);
   if (c[0] > 0 || S.slotF === '미지정') html += slotChipHtml('미지정', '미지정', c[0], '', S.slotF);
   if (spMode() && S.day) html += slotChipHtml('특강', '❄️ 특강', spN, 'sp', S.slotF);
+  if (spMode() && S.slotF === '특강') html += '<button type="button" class="mfchip spgo" data-spgo="1" title="시간표 탭의 ❄️ 특강 일정표로 이동 — 날짜별로 학생을 넣고 결석·메모를 바꿉니다">❄️ 특강 일정표 열기 →</button>';   // v110
   /* v91 · 1안 — 🖨️ 미출력 N: 오늘 수업 목록 중 결석 저장됨 제외 · 출력됨 배지가 없는 학생만 걸러 보기(누르면 다시 누르거나 전체로 복귀) */
   if (S.day){
     var needN = (typeof prnNeedCount === 'function') ? prnNeedCount() : 0;
@@ -751,9 +752,10 @@ function renderRows(){
       showEmptyBox(emptyStateHtml());
     } else if (S.slotF === '특강'){
       showEmptyBox('<div class="emptybox"><div class="big">' + esc(S.day || '') + '요일 특강 학생이 없습니다.</div>' +
-        '<div class="sub"><b>👥 명단 관리</b>에서 학생 이름 아래 <b>❄️ 특강</b>을 켜고 ' + esc(S.day || '') + '요일을 골라 주세요.<br>' +
+        '<div class="sub"><b>❄️ 특강 일정표</b>에서 이 날짜에 학생을 넣거나, <b>👥 명단 관리</b>에서 학생 이름 아래 <b>❄️ 특강</b>을 켜고 ' + esc(S.day || '') + '요일을 골라 주세요.<br>' +
         '오늘만 특강으로 오는 학생은 <b>＋ 오늘만 학생 추가(보강)</b>에서 시간을 <b>특강</b>으로 넣으면 됩니다.</div>' +
-        '<button class="btn primary" data-act="openroster">👥 명단 관리 열기</button></div>');
+        '<button class="btn primary" data-spgo="1">❄️ 특강 일정표 열기 →</button> ' +
+        '<button class="btn ghost" data-act="openroster">👥 명단 관리 열기</button></div>');
     } else if (S.slotF === '미출력'){   // v91 · 1안 — 오늘 출력할 학생이 없을 때
       showEmptyBox('<div class="emptybox"><div class="big">오늘 🖨️ 출력할 학생이 없습니다.</div>' +
         '<div class="sub">' + esc(S.day || '') + '요일 학생 모두 <b>🖨️ 출력됨</b> 배지가 있거나 <b>결석 저장됨</b>입니다.<br>' +
@@ -782,7 +784,7 @@ function renderRows(){
         lastKey = key;
       }
     }
-    frag.appendChild(rowFor(e.n, i, entries.length, e.s === '특강'));
+    frag.appendChild(rowFor(e.n, i, entries.length, e.s === '특강', e));
   });
   tb.appendChild(frag);
   $$('#tbody tr:not(.grprow)').forEach(autoSizeRow);
@@ -1506,6 +1508,7 @@ function rowMenuBtnHtml(name){
 
 function rowFor(name, idx, total, isSpRow, entry){
   var isSp = !!isSpRow;                                    // v55 — ❄️ 특강 줄
+  var sched = (isSp && entry && entry.sched) ? entry : null;   // v110 — 날짜별 특강 일정표 항목(유형·상태·메모)
   var rec = recOn(name, S.date, isSp ? '특강' : '');
   var draft = draftOf(S.date, name);
   var content = draft ? draft.content : (rec ? rec.content : '');
@@ -1526,6 +1529,8 @@ function rowFor(name, idx, total, isSpRow, entry){
   tr.dataset.slot = slot;
   tr.dataset.kind = isSp ? '특강' : '';                   // v55 — 저장할 때 수업시간 = 특강
   if (isSp) tr.classList.add('is-sp');
+  if (sched && sched.sstatus === '결석') tr.classList.add('sp-abs');     // v110 — 특강일정 「결석」
+  if (sched && sched.skind === '보강') tr.classList.add('sp-makeup');    // v110 — 특강일정 「보강」
   if (rec) tr.classList.add('has-rec');
   if (absState.live) tr.classList.add('absent');                  // v60 — 이름 취소선·흐린 톤
   if (absState.saved) tr.classList.add('absent-saved');            // v60 — 연한 빨강 줄 + 붉은 강조선
@@ -1540,6 +1545,7 @@ function rowFor(name, idx, total, isSpRow, entry){
         '<button class="wno' + (no ? '' : ' off') + '" data-act="no" title="' +
           (isSp ? '방학특강 줄은 정규 순번과 따로 셈합니다' : (isExtra ? '보강 학생은 순번이 없습니다' : '클릭하여 이 시간대 안에서 순번 이동')) + '">' + (no ? no : '–') + '</button>' +
         '<div class="nm">' + esc(name) + '</div>' +
+        (sched && sched.smemo ? '<span class="tag-spmemo" title="특강 일정 메모 — ❄️ 특강 일정표에서 바꿉니다">' + esc(sched.smemo) + '</span>' : '') +
         (isSp
           ? '<button class="sbadge sp" data-act="spinfo" title="방학특강 (13:00~16:00) — 정규 수업과 따로 저장됩니다. 특강 요일은 명단 관리에서 바꿉니다">특강</button>'
           : '<button class="sbadge ' + slotClass(slot) + '" data-act="slot" title="' +
@@ -1560,6 +1566,8 @@ function rowFor(name, idx, total, isSpRow, entry){
             (absState.saved ? '결석으로 저장된 줄입니다' : '오늘 진도가 저장되어 있습니다') + '">' +
             (absState.saved ? '✕ 결석 저장됨' : '저장됨') + '</span>' +
           (isSp ? '<span class="tag-sp">[특강]</span>' : '') +
+          (sched && sched.skind === '보강' ? '<span class="tag-spkind">보강</span>' : '') +
+          (sched && sched.sstatus === '결석' ? '<span class="tag-spabs">특강 결석</span>' : '') +
           (isExtra ? '<span class="tag-extra">' + (isSp ? '오늘만' : '보강') + '</span><button class="rmx" data-act="rmextra" title="오늘 목록에서 빼기">✕</button>' : '') +
         '</div>' +
         '<div class="r2r">' +

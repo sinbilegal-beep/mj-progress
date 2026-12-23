@@ -48,10 +48,10 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=109">
-<link rel="stylesheet" href="css/theme-braun.css?v=109">
+<link rel="stylesheet" href="css/app.css?v=110">
+<link rel="stylesheet" href="css/theme-braun.css?v=110">
 <!-- v107 — 🗂️ 노션 클린 워크스페이스 테마 (html[data-theme="notion"] 스코프만 · 기본/브라운 영향 0) -->
-<link rel="stylesheet" href="css/theme-notion.css?v=109">
+<link rel="stylesheet" href="css/theme-notion.css?v=110">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -87,7 +87,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v109</div>
+      <div class="s">v110</div>
     </div>
   </div>
   <div class="tbar">
@@ -249,11 +249,15 @@
       <div class="empty hidden" id="msgEmpty"></div>
     </div>
   </section>
-  <!-- ───── 🕒 시간표 탭 (v26) ───── -->
+  <!-- ───── 🕒 시간표 탭 (v26 · v110 ❄️ 특강 일정표 서브탭) ───── -->
   <section id="view-tt" class="hidden">
+    <div class="ttsub" id="ttSub" role="tablist" aria-label="시간표 보기 전환">
+      <button type="button" id="ttSubReg" class="on" data-ttsub="reg" role="tab" aria-selected="true" title="요일·시간대별 정규 시간표 + 보강">📅 정규 시간표</button>
+      <button type="button" id="ttSubSp" data-ttsub="sp" role="tab" aria-selected="false" title="날짜별 방학특강 일정표 — 날짜마다 명단·보강·결석·메모">❄️ 특강 일정표</button>
+    </div>
     <div class="bar">
       <div class="grp mfchips" id="ttF" title="선생님으로 골라 보기"></div>
-      <div class="grp">
+      <div class="grp ttnowgrp">
         <span class="lbl">오늘</span>
         <span class="ttnow" id="ttToday"></span>
       </div>
@@ -261,7 +265,7 @@
       <span class="kbdhint">명단 관리에서 요일·시간대·학교·학년을 바꾸면 이 시간표도 그대로 따라옵니다</span>
       <button class="btn ghost" id="btnTTExtra">＋ 보강 추가</button>
     </div>
-    <div class="ttwrap">
+    <div class="ttwrap" id="ttWrap">
       <div class="ttmain">
         <div class="ttgrid" id="ttGrid"></div>
         <div class="ttcards" id="ttCards"></div>
@@ -286,6 +290,20 @@
         </div>
         <div class="ttalllist" id="ttAllList"></div>
       </aside>
+    </div>
+    <!-- ───── v110 — ❄️ 특강 일정표 (날짜별 방학특강 일정 · 월~토 주별 그리드) ───── -->
+    <div class="spwrap hidden" id="spWrap">
+      <div class="spnav" id="spNav">
+        <button type="button" class="tbtn" data-spnav="-1" title="4주 전으로">‹ 이전 4주</button>
+        <b class="spRange" id="spRange"></b>
+        <button type="button" class="tbtn" data-spnav="1" title="4주 후로">다음 4주 ›</button>
+        <button type="button" class="tbtn" data-spnav="open" title="1월 4일 개강주가 들어 있는 4주로 이동">1월 4일 개강주로</button>
+        <button type="button" class="tbtn" data-spnav="today" title="이번 주가 들어 있는 4주로 이동">이번 주로</button>
+        <span class="spacer"></span>
+        <span class="spHint">날짜 칸 <b>＋</b> 로 여러 명 한꺼번에 · 칸 아래에 <b>이름 + Enter</b> — 예: <b>윤여명 3시</b> · <b>김가영(결석)</b> · <b>박시후 보강</b> · <b>홍은빈(2부)</b></span>
+      </div>
+      <div class="spgrid" id="spGrid"></div>
+      <div class="empty hidden" id="spEmpty"></div>
     </div>
   </section>
 
@@ -699,6 +717,61 @@
 <!-- ───── v92 — 학생 줄 ⋮ 메뉴 (평소 숨긴 🖨️ 출력됨 · ↪️ 이어서 보관을 여기서 엽니다 · 보관 중이면 ✓ 관리) ───── -->
 <div class="rmenu hidden" id="rowMenu" role="menu" aria-label="학생 보관 메뉴"></div>
 
+<!-- ───── v110 · ❄️ 특강 일정표 — 날짜 칸 ＋ 학생 추가 모달 ─────
+     이름을 여러 줄/쉼표로 바로 적기(자동 파싱: 윤여명 3시 · 김가영(결석) · 박시후 보강 · 홍은빈(2부)) +
+     명단 칩(초성검색) 다중 선택. 명단에 없는 이름도 그대로 등록됩니다. -->
+<div class="modal hidden" id="spAddModal">
+  <div class="sheet spsheet">
+    <div class="mhead">
+      <b id="spAddTitle">❄️ 특강 일정 추가</b>
+      <span class="mhint" id="spAddSub"></span>
+      <button class="mclose" id="spAddClose" type="button" title="닫기">✕</button>
+    </div>
+    <div class="mbody">
+      <label class="spfield"><span>이름을 바로 적기 <i>— 한 줄에 한 명, 쉼표로 여러 명 · 괄호에 결석/보강, 나머지는 메모</i></span>
+        <textarea id="spAddText" rows="3" placeholder="윤여명 3시&#10;김가영(결석)&#10;박시후 보강 · 홍은빈(2부)" autocomplete="off"></textarea>
+      </label>
+      <div class="spaddprev" id="spAddPrev"></div>
+      <div class="spopt">
+        <span class="lbl">명단 칩에 적용 — 유형 · 메모</span>
+        <div class="seg" id="spAddKindSeg" role="group" aria-label="유형 (정규/보강)">
+          <button type="button" class="on" data-spkind="정규" aria-pressed="true">정규</button>
+          <button type="button" data-spkind="보강" aria-pressed="false">보강</button>
+        </div>
+        <input id="spAddMemo" placeholder="메모 한 줄 (선택) — 예: 3시 · 2부 · 국어감" maxlength="40" autocomplete="off">
+      </div>
+      <div class="spsearch">
+        <input id="spAddQ" placeholder="명단에서 고르기 — 이름 · 초성 검색 (예: 이민교 · ㅇㅁㄱ)" autocomplete="off" maxlength="20">
+        <span class="spseln" id="spAddSelN">0명 선택</span>
+      </div>
+      <div class="spchips-sel" id="spAddChips"></div>
+      <div class="erow2">
+        <button class="btn primary" id="spAddSave" type="button">추가 저장</button>
+        <button class="btn ghost" id="spAddCancel" type="button">취소</button>
+        <span class="ehint" id="spAddHint">Ctrl+Enter 로 저장</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───── v110 · 특강일정 학생 칩 1탭 팝오버 — 출석↔결석 · 정규↔보강 · 메모 · 삭제 ───── -->
+<div class="sppop hidden" id="spPop" role="dialog" aria-label="특강 일정 학생 관리">
+  <div class="spph">
+    <b id="spPopName"></b>
+    <span id="spPopDate"></span>
+    <button class="mclose" id="spPopClose" type="button" title="닫기">✕</button>
+  </div>
+  <div class="sppb">
+    <button type="button" class="spbtn" id="spPopStat">✅ 출석(예정) → 결석으로</button>
+    <button type="button" class="spbtn" id="spPopKind">유형: 정규 → 보강으로</button>
+    <label class="spmrow"><span>메모</span><input id="spPopMemo" maxlength="40" placeholder="예: 3시 · 2부 · 국어감" autocomplete="off"></label>
+    <div class="sprow">
+      <button type="button" class="btn primary" id="spPopSave">메모 저장</button>
+      <button type="button" class="btn ghost del" id="spPopDel">🗑 삭제</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 <div id="dndLine"></div>
 
@@ -713,20 +786,20 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=109"></script>
-<script src="js/08-datepicker.js?v=109"></script>
-<script src="js/10-core.js?v=109"></script>
-<script src="js/20-cache.js?v=109"></script>
-<script src="js/30-queue.js?v=109"></script>
-<script src="js/40-exams.js?v=109"></script>
-<script src="js/45-common.js?v=109"></script>
-<script src="js/50-input.js?v=109"></script>
-<script src="js/55-roster.js?v=109"></script>
-<script src="js/60-lookup.js?v=109"></script>
-<script src="js/65-files.js?v=109"></script>
-<script src="js/70-note.js?v=109"></script>
-<script src="js/80-todo.js?v=109"></script>
-<script src="js/90-events.js?v=109"></script>
-<script src="js/99-boot.js?v=109"></script>
+<script src="js/00-api.js?v=110"></script>
+<script src="js/08-datepicker.js?v=110"></script>
+<script src="js/10-core.js?v=110"></script>
+<script src="js/20-cache.js?v=110"></script>
+<script src="js/30-queue.js?v=110"></script>
+<script src="js/40-exams.js?v=110"></script>
+<script src="js/45-common.js?v=110"></script>
+<script src="js/50-input.js?v=110"></script>
+<script src="js/55-roster.js?v=110"></script>
+<script src="js/60-lookup.js?v=110"></script>
+<script src="js/65-files.js?v=110"></script>
+<script src="js/70-note.js?v=110"></script>
+<script src="js/80-todo.js?v=110"></script>
+<script src="js/90-events.js?v=110"></script>
+<script src="js/99-boot.js?v=110"></script>
 </body>
 </html>

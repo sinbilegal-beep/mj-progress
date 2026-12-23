@@ -1140,6 +1140,15 @@ function renderTT(){
   var grid = $('#ttGrid'), cards = $('#ttCards'), empty = $('#ttEmpty');
   if (!grid || !cards) return;
   paintTTF();
+  /* v110 — 🕒 시간표 탭 서브탭: 📅 정규 시간표 | ❄️ 특강 일정표 */
+  var spSub = (S.ttSub === 'sp');
+  var view = $('#view-tt');
+  if (view) view.classList.toggle('sub-sp', spSub);
+  var tw = $('#ttWrap'), sw = $('#spWrap');
+  if (tw) tw.classList.toggle('hidden', spSub);
+  if (sw) sw.classList.toggle('hidden', !spSub);
+  paintTTSub();
+  if (spSub){ paintSpSched(); return; }
   renderTTAll();   // v66 — 👥 학원생 전체 목록도 함께 최신화
   var today = todayYmd();
   var tEl = $('#ttToday');
@@ -1319,4 +1328,494 @@ function onTTClick(e){
   var st = e.target.closest('.ttstu');
   if (!st) return;
   ttGoStudent(st.dataset.name, st.dataset.teacher);
+}
+
+/* ═════════════════ v110 — ❄️ 특강 일정표 (날짜별 방학특강 일정) ═════════════════
+ * 시간표 탭 서브탭 `❄️ 특강 일정표` — 월~토 6열 · 주별 행(4주씩) · 날짜 칸마다 학생 칩.
+ *  · 데이터: S.specialSched[선생님] = [{date, student, kind:'정규'|'보강', status:'예정'|'결석', memo}]
+ *    부팅 응답(apiVerifyPinAndBoot → applyBoot)에 함께 옴 — 추가 왕복 0회.
+ *  · 저장: apiSpecialSchedSave(teacher, { op:'add'|'update'|'delete'|'copyWeek', ... }) → 응답 items 로 S.specialSched[teacher] 교체.
+ *    화면 먼저(낙관적) → 실패 때만 되돌림 + 안내.
+ *  · 날짜 칸 ＋ 모달: 이름을 여러 줄/쉼표로 바로 적기(파싱) + 명단 칩(초성검색) 다중 선택 + 직접 이름 입력.
+ *  · 날짜 칸 빠른 입력칸(.spqin): 이름+Enter 로 한 명씩 톡톡 추가 (예: 윤여명 3시 · 김가영(결석) · 박시후 보강).
+ *  · 칩 클릭 1탭 팝오버: 출석(예정)↔결석 · 정규↔보강 · 메모 수정 · 삭제.
+ *  · 주 행 `↺ 지난주 복사`: 직전 주(월~토) 명단을 이 주로 (결석 → 예정 초기화 · 이미 있으면 건너뜀).
+ *  · 오늘의 수업 입력 specialEntries(day, date) 가 그 날짜 특강일정을 우선 사용 (20-cache.js).
+ */
+var SP_WEEKS = 4;                 // 한 화면에 보여 줄 주 수 (월~토)
+var SP_OPEN_MON = '2027-01-04';   // 1월 4일 개강주 (월요일) — 빠른 이동 버튼
+
+function spDateObj(s){ var p = String(s || '').split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+function spAddDays(date, n){ var d = spDateObj(date); d.setDate(d.getDate() + Number(n || 0)); return ymd(d); }
+/** 그 날짜가 속한 주의 월요일 'YYYY-MM-DD' */
+function spMonOf(date){
+  var d = spDateObj(date || todayYmd());
+  var wd = d.getDay();             // 0=일 … 6=토
+  d.setDate(d.getDate() - ((wd + 6) % 7));
+  return ymd(d);
+}
+function spFmtMD(date){ return String(date || '').slice(5).replace('-', '.'); }
+function spDateTitle(date){ var w = dayOfDate(date) || ''; return spFmtMD(date) + (w ? '(' + w + ')' : ''); }
+/** 지금 특강 일정표에 보여 주는 4주 첫 주의 월요일 (S.spSchedMon 없으면 이번 주) */
+function spRangeStart(){
+  return (S.spSchedMon && /^\d{4}-\d{2}-\d{2}$/.test(S.spSchedMon)) ? spMonOf(S.spSchedMon) : spMonOf(todayYmd());
+}
+function spSchedFind(teacher, date, student){
+  var list = (S.specialSched || {})[teacher] || [];
+  for (var i = 0; i < list.length; i++) if (list[i].date === date && list[i].student === student) return list[i];
+  return null;
+}
+function spSchedSortList(list){
+  list.sort(function(a, b){
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    return a.student < b.student ? -1 : (a.student > b.student ? 1 : 0);
+  });
+}
+function spSnap(teacher){ return JSON.parse(JSON.stringify((S.specialSched || {})[teacher] || [])); }
+function spSchedSet(teacher, items){
+  S.specialSched = S.specialSched || {};
+  S.specialSched[teacher] = (items || []).slice();
+}
+/** 특강일정이 바뀌면: 시간표(특강 일정표) + 오늘의 수업 입력(그 날짜 특강 줄)을 함께 다시 그립니다 */
+function spSchedRepaint(){
+  try {
+    if (S.t && S.date && S.day && typeof renderRows === 'function') renderRows();
+  } catch (eR) {}
+  try { paintTT(); } catch (eT) {}
+}
+/** 저장 실패 — 보내기 전 목록으로 되돌리고 안내 */
+function spSchedFail(teacher, snap, err, res){
+  S.specialSched = S.specialSched || {};
+  S.specialSched[teacher] = snap;
+  spSchedRepaint();
+  if (SPPOP) spPopFill();
+  toast('특강 일정 저장 실패: ' + ((res && res.message) || (err && err.message) || '알 수 없는 오류'), true);
+}
+
+/* ───── 서브탭: 📅 정규 시간표 | ❄️ 특강 일정표 ───── */
+function paintTTSub(){
+  var sp = (S.ttSub === 'sp');
+  $$('#ttSub [data-ttsub]').forEach(function(b){
+    var on = (b.dataset.ttsub === (sp ? 'sp' : 'reg'));
+    b.classList.toggle('on', on);
+    if (b.setAttribute) b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+}
+function ttSubSet(sub){
+  S.ttSub = (sub === 'sp') ? 'sp' : 'reg';
+  renderTT();
+}
+/** 오늘의 수업 입력 `❄️ 특강` 필터의 「특강 일정표 열기 →」 — 지금 보는 날짜가 있는 주로 이동 */
+function openSpSchedFromInput(){
+  S.ttSub = 'sp';
+  if (S.date) S.spSchedMon = spMonOf(S.date);
+  showTab('tt');
+  renderTT();
+}
+/** 특강 일정표 4주 이동 — dir: '1' | '-1' | 'open'(1월 4일 개강주) | 'today'(이번 주) */
+function spNavGo(dir){
+  var start = spRangeStart();
+  if (dir === '1') S.spSchedMon = spAddDays(start, SP_WEEKS * 7);
+  else if (dir === '-1') S.spSchedMon = spAddDays(start, -SP_WEEKS * 7);
+  else if (dir === 'open') S.spSchedMon = SP_OPEN_MON;
+  else if (dir === 'today') S.spSchedMon = spMonOf(todayYmd());
+  paintSpSched();
+}
+
+/* ───── 그리기 ───── */
+function spChipHtml(teacher, it){
+  var abs = (it.status === '결석'), ex = (it.kind === '보강');
+  var cls = 'spchip' + (ex ? ' kex' : ' kreg') + (abs ? ' sab' : '');
+  var tip = it.student + ' · ' + (ex ? '보강' : '정규') + ' · ' + (abs ? '결석' : '예정') +
+    (it.memo ? ' · ' + it.memo : '') + ' — 누르면 출석·보강·메모·삭제';
+  return '<button type="button" class="' + cls + '" data-spchip="1" data-teacher="' + esc(teacher) + '" data-date="' + esc(it.date) +
+    '" data-student="' + esc(it.student) + '" title="' + esc(tip) + '">' +
+    '<b>' + esc(it.student) + '</b>' +
+    (it.memo ? ' <i>' + esc(it.memo) + '</i>' : '') +
+    (ex ? ' <em>보강</em>' : '') +
+    (abs ? ' <span class="abt">(결석)</span>' : '') +
+  '</button>';
+}
+function spDayHtml(teacher, date, items, today){
+  var wd = dayOfDate(date) || '';
+  var chips = items.map(function(it){ return spChipHtml(teacher, it); }).join('');
+  return '<div class="spday' + (date === today ? ' today' : '') + (items.length ? '' : ' empty') + '" data-spdate="' + esc(date) + '" data-teacher="' + esc(teacher) + '">' +
+    '<div class="spdh"><span class="d">' + spFmtMD(date) + '</span><span class="w">' + wd + '</span>' +
+      (date === today ? '<span class="tdy">오늘</span>' : '') +
+      '<button type="button" class="spadd" data-spadd="' + esc(date) + '" data-teacher="' + esc(teacher) +
+        '" title="' + esc(spDateTitle(date) + ' — 이 날짜에 학생 추가 (여러 명 한꺼번에도 OK)') + '" aria-label="' + esc(spDateTitle(date) + ' 학생 추가') + '">＋</button></div>' +
+    '<div class="spchips">' + chips + '</div>' +
+    '<input type="text" class="spqin" data-spquick="' + esc(date) + '" data-teacher="' + esc(teacher) +
+      '" placeholder="＋ 이름 입력 후 Enter" autocomplete="off" maxlength="60" aria-label="' + esc(spDateTitle(date) + ' 빠른 입력') + '">' +
+  '</div>';
+}
+function spSchedBlockHtml(teacher, start){
+  var all = spSchedOf(teacher);
+  var today = todayYmd();
+  var inRange = 0;
+  var headCells = '<div class="spwc0">주</div>' + DAYS.map(function(d){ return '<div class="spwd">' + d + '</div>'; }).join('');
+  var weeks = '';
+  for (var w = 0; w < SP_WEEKS; w++){
+    var wMon = spAddDays(start, w * 7);
+    var wSat = spAddDays(wMon, 5);
+    var cells = '';
+    for (var i = 0; i < 6; i++){
+      var date = spAddDays(wMon, i);
+      var items = spSchedOn(date, teacher);
+      inRange += items.length;
+      cells += spDayHtml(teacher, date, items, today);
+    }
+    weeks += '<div class="spwrow spweek" data-week="' + w + '">' +
+      '<div class="spwc0"><b>' + (w === 0 ? '1주' : (w + 1) + '주') + '</b>' +
+        '<span class="r">' + spFmtMD(wMon) + '~' + spFmtMD(wSat) + '</span>' +
+        '<button type="button" class="spcopy" data-spcopy="' + esc(wMon) + '" data-teacher="' + esc(teacher) + '" title="' +
+          esc(spFmtMD(spAddDays(wMon, -7)) + '~' + spFmtMD(spAddDays(wMon, -1)) + ' 주 명단을 이 주로 복사 (결석 → 예정 초기화 · 이미 있으면 건너뜀)') +
+          '">↺ 지난주 복사</button></div>' + cells + '</div>';
+  }
+  return '<div class="spblock" data-teacher="' + esc(teacher) + '">' +
+    '<div class="spbh"><b>' + esc(teacher) + '</b><span class="role">선생님</span>' +
+      '<span class="st">이 4주 <b>' + inRange + '</b>건</span>' +
+      '<span class="st all">전체 <b>' + all.length + '</b>건</span></div>' +
+    '<div class="spweeks"><div class="spwrow spwhead">' + headCells + '</div>' + weeks + '</div>' +
+  '</div>';
+}
+/** 그리드를 다시 그리기 전에 빠른 입력칸에 커서가 있었으면 기억 (다시 그린 뒤 같은 칸에 포커스) */
+function spActiveQuick(){
+  try {
+    var a = document.activeElement;
+    if (a && a.classList && a.classList.contains('spqin') && a.dataset) return { date: a.dataset.spquick, teacher: a.dataset.teacher };
+  } catch (e) {}
+  return null;
+}
+function spSchedRefocus(act){
+  if (!act) return;
+  try {
+    $$('#spGrid .spqin').forEach(function(el){
+      if (el.dataset && el.dataset.spquick === act.date && el.dataset.teacher === act.teacher){ try { el.focus(); } catch (eF) {} }
+    });
+  } catch (e) {}
+}
+function paintSpSched(){
+  var box = $('#spGrid');
+  if (!box) return;
+  var start = spRangeStart();
+  var rangeEl = $('#spRange');
+  if (rangeEl) rangeEl.textContent = spFmtMD(start) + ' ~ ' + spFmtMD(spAddDays(start, SP_WEEKS * 7 - 2));
+  var ts = ttTeacherList();
+  var f = S.ttF || '전체';
+  var list = (f === '전체') ? ts : ts.filter(function(t){ return t === f; });
+  var emp = $('#spEmpty');
+  if (!ts.length || !list.length){
+    box.innerHTML = '';
+    if (emp){
+      emp.classList.remove('hidden');
+      emp.innerHTML = '<div class="emptybox"><div class="big">' + (ts.length ? '이 선생님 반 학생이 없습니다.' : '아직 선생님·학생 명단이 없습니다.') + '</div>' +
+        '<div class="sub">👥 명단 관리에서 선생님과 학생을 넣으면<br>여기에 날짜별 ❄️ 특강 일정표가 나옵니다.</div>' +
+        '<button class="btn primary" data-act="openroster">명단 관리 열기</button></div>';
+    }
+    return;
+  }
+  if (emp) emp.classList.add('hidden');
+  var act = spActiveQuick();
+  box.innerHTML = list.map(function(t){ return spSchedBlockHtml(t, start); }).join('');
+  spSchedRefocus(act);
+}
+
+/* ───── 이름 파싱 — 엑셀처럼 바로 적기 ─────
+ *  '윤여명 3시' → 이름 윤여명 · 정규 · 예정 · 메모 '3시'
+ *  '김가영(결석)' → 결석 · '박시후 보강'/'박시후보강' → 보강 · '홍은빈(2부)' → 메모 '(2부)' · '최시연(국어감)' → 메모 '(국어감)'
+ *  여러 명은 줄바꿈·쉼표로 구분. 괄호 안이 결석/보강이 아니면 괄호째 메모로 보관합니다. */
+function spParseLine(raw){
+  var s = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+  var kind = '정규', status = '예정', memo = '', kindSet = false, statSet = false;
+  s = s.replace(/\(([^)]*)\)/g, function(_, inner){
+    var t = String(inner || '').trim();
+    if (/결석/.test(t)){ status = '결석'; statSet = true; return ' '; }
+    if (/보강/.test(t)){ kind = '보강'; kindSet = true; return ' '; }
+    if (t && !memo) memo = '(' + t + ')';
+    return ' ';
+  });
+  s = s.replace(/\s+/g, ' ').trim();
+  var mt = s.match(/^(.*\S)\s*(보강|결석|정규)$/);   // '박시후 보강' · '박시후보강' · '김가영 결석'
+  if (mt && mt[1].trim()){
+    if (mt[2] === '보강'){ kind = '보강'; kindSet = true; }
+    else if (mt[2] === '결석'){ status = '결석'; statSet = true; }
+    s = mt[1].trim();
+  }
+  var parts = s.split(' ');
+  var name = (parts.shift() || '').trim();
+  var rest = parts.join(' ').trim();
+  if (rest) memo = memo ? (memo + ' ' + rest) : rest;
+  if (!name) return null;
+  return { student: name.substring(0, 20), kind: kind, status: status, memo: memo.trim().substring(0, 40), kindSet: kindSet, statSet: statSet };
+}
+function spParseMany(text){
+  var out = [];
+  String(text == null ? '' : text).split(/[\n,，、;；]+/).forEach(function(seg){
+    var it = spParseLine(seg);
+    if (it && it.student) out.push(it);
+  });
+  return out;
+}
+
+/* ───── 저장 (낙관적 반영 → 서버) ───── */
+function spSchedAdd(teacher, date, items, okMsg){
+  teacher = teacher || S.t;
+  if (!date || !items || !items.length) return 0;
+  var snap = spSnap(teacher);
+  var list = S.specialSched[teacher] || (S.specialSched[teacher] = []);
+  var send = [];
+  items.forEach(function(it){
+    var nm = String((it && it.student) || '').trim();
+    if (!nm) return;
+    var x = { student: nm, kind: (it.kind === '보강' ? '보강' : '정규'), status: (it.status === '결석' ? '결석' : '예정'), memo: String(it.memo || '').trim() };
+    send.push(x);
+    var hit = null;
+    for (var i = 0; i < list.length; i++) if (list[i].date === date && list[i].student === nm){ hit = list[i]; break; }
+    if (hit){ hit.kind = x.kind; hit.status = x.status; hit.memo = x.memo; }
+    else list.push({ date: date, student: x.student, kind: x.kind, status: x.status, memo: x.memo });
+  });
+  if (!send.length) return 0;
+  spSchedSortList(list);
+  spSchedRepaint();
+  call('apiSpecialSchedSave', [teacher, { op: 'add', date: date, items: send }], function(res){
+    if (res && res.ok){ spSchedSet(teacher, res.items); spSchedRepaint(); if (okMsg) toast(okMsg); }
+    else spSchedFail(teacher, snap, null, res);
+  }, function(err){ spSchedFail(teacher, snap, err, null); });
+  return send.length;
+}
+function spSchedUpdate(teacher, date, student, patch, okMsg){
+  teacher = teacher || S.t;
+  var cur = spSchedFind(teacher, date, student);
+  if (!cur){ toast('그 특강 일정을 찾지 못했습니다.', true); return false; }
+  var snap = spSnap(teacher);
+  var payload = { op: 'update', date: date, student: student };
+  if ('kind' in patch){ payload.kind = (patch.kind === '보강' ? '보강' : '정규'); cur.kind = payload.kind; }
+  if ('status' in patch){ payload.status = (patch.status === '결석' ? '결석' : '예정'); cur.status = payload.status; }
+  if ('memo' in patch){ payload.memo = String(patch.memo == null ? '' : patch.memo).trim(); cur.memo = payload.memo; }
+  spSchedRepaint();
+  call('apiSpecialSchedSave', [teacher, payload], function(res){
+    if (res && res.ok){ spSchedSet(teacher, res.items); spSchedRepaint(); if (okMsg) toast(okMsg); }
+    else spSchedFail(teacher, snap, null, res);
+  }, function(err){ spSchedFail(teacher, snap, err, null); });
+  return true;
+}
+function spSchedDelete(teacher, date, student, okMsg){
+  teacher = teacher || S.t;
+  var snap = spSnap(teacher);
+  var list = S.specialSched[teacher] || [];
+  S.specialSched[teacher] = list.filter(function(x){ return !(x.date === date && x.student === student); });
+  spSchedRepaint();
+  call('apiSpecialSchedSave', [teacher, { op: 'delete', date: date, student: student }], function(res){
+    if (res && res.ok){ spSchedSet(teacher, res.items); spSchedRepaint(); if (okMsg) toast(okMsg); }
+    else spSchedFail(teacher, snap, null, res);
+  }, function(err){ spSchedFail(teacher, snap, err, null); });
+  return true;
+}
+/** 각 주 `↺ 지난주 복사` — 직전 주(월~토) 명단을 이 주로 · 결석은 예정으로 초기화 · 이미 있으면 건너뜀 */
+function spSchedCopyWeek(teacher, wMon){
+  teacher = teacher || S.t;
+  var fromStart = spAddDays(wMon, -7), toStart = wMon;
+  var snap = spSnap(teacher);
+  var list = S.specialSched[teacher] || (S.specialSched[teacher] = []);
+  var fromEnd = spAddDays(fromStart, 5), adds = [], seen = {};
+  list.forEach(function(x){
+    if (!(x.date >= fromStart && x.date <= fromEnd)) return;
+    var nd = spAddDays(x.date, 7), key = nd + '|' + x.student;
+    if (seen[key]) return;
+    if (list.some(function(y){ return y.date === nd && y.student === x.student; })) return;
+    seen[key] = 1;
+    adds.push({ date: nd, student: x.student, kind: x.kind, status: (x.status === '결석' ? '예정' : x.status), memo: x.memo || '' });
+  });
+  adds.forEach(function(a){ list.push(a); });
+  spSchedSortList(list);
+  spSchedRepaint();
+  call('apiSpecialSchedSave', [teacher, { op: 'copyWeek', fromStart: fromStart, toStart: toStart, resetAbsent: true }], function(res){
+    if (res && res.ok){
+      spSchedSet(teacher, res.items); spSchedRepaint();
+      toast(res.copied ? ('지난주 일정 ' + res.copied + '건을 이 주로 복사했습니다.' + (res.skipped ? ' (이미 있던 ' + res.skipped + '건은 그대로)' : ''))
+        : ('이 주에 이미 같은 일정이 ' + (res.skipped || 0) + '건 있어 새로 복사한 것이 없습니다.'));
+    } else spSchedFail(teacher, snap, null, res);
+  }, function(err){ spSchedFail(teacher, snap, err, null); });
+  return adds.length;
+}
+/** 날짜 칸 바로 아래 빠른 입력칸에서 Enter — 한 줄(또는 쉼표 여러 명)을 파싱해 바로 추가 */
+function spQuickAdd(inp){
+  if (!inp) return 0;
+  var txt = String(inp.value || '').trim();
+  if (!txt) return 0;
+  var teacher = inp.dataset.teacher || S.t, date = inp.dataset.spquick;
+  var lines = spParseMany(txt);
+  if (!lines.length){ toast('이름을 적어 주세요. 예: 윤여명 3시'); return 0; }
+  inp.value = '';
+  return spSchedAdd(teacher, date, lines, null);
+}
+
+/* ───── 날짜 칸 ＋ — 학생 추가 모달 (텍스트로 여러 명 바로 적기 + 명단 칩 초성검색 다중 선택) ───── */
+var SPADD = { open: false, teacher: '', date: '', sel: {}, kind: '정규' };
+
+function spAddCand(teacher){
+  if (typeof mpClassList === 'function') return mpClassList(teacher || S.t);
+  return ((S.orders || {})[teacher || S.t] || []).slice();
+}
+function spAddOpen(teacher, date){
+  SPADD.open = true; SPADD.teacher = teacher || S.t; SPADD.date = date; SPADD.sel = {}; SPADD.kind = '정규';
+  var m = $('#spAddModal'); if (m) m.classList.remove('hidden');
+  var ttl = $('#spAddTitle'); if (ttl) ttl.textContent = '❄️ 특강 일정 추가 — ' + spDateTitle(date);
+  var sub = $('#spAddSub'); if (sub) sub.textContent = SPADD.teacher + ' 선생님';
+  var ta = $('#spAddText'); if (ta) ta.value = '';
+  var q = $('#spAddQ'); if (q) q.value = '';
+  var mm = $('#spAddMemo'); if (mm) mm.value = '';
+  paintSpAddKind(); paintSpAddChips(); paintSpAddPrev();
+  try { if (ta) ta.focus(); } catch (e) {}
+}
+function spAddClose(){
+  SPADD.open = false;
+  var m = $('#spAddModal'); if (m) m.classList.add('hidden');
+}
+function spAddApplyKind(k){
+  SPADD.kind = (k === '보강') ? '보강' : '정규';
+  paintSpAddKind(); paintSpAddPrev();
+}
+function paintSpAddKind(){
+  $$('#spAddKindSeg [data-spkind]').forEach(function(b){
+    var on = (b.dataset.spkind === SPADD.kind);
+    b.classList.toggle('on', on);
+    if (b.setAttribute) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function paintSpAddChips(){
+  var box = $('#spAddChips'); if (!box) return;
+  var qEl = $('#spAddQ'); var q = (qEl && qEl.value) || '';
+  var list = spAddCand(SPADD.teacher).filter(function(n){ return mpMatch(n, q); });
+  var html = list.map(function(n){
+    var on = !!SPADD.sel[n];
+    return '<button type="button" class="spcand' + (on ? ' on' : '') + '" data-spcand="' + esc(n) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(n) + '</button>';
+  }).join('');
+  if (!list.length && q.trim()) html = '<div class="spnone">명단에 없습니다 — 위 칸에 <b>' + esc(q.trim()) + '</b> 를 직접 적어 주세요 (명단에 없는 이름도 그대로 등록됩니다)</div>';
+  box.innerHTML = html;
+  var n = Object.keys(SPADD.sel).length;
+  var el = $('#spAddSelN'); if (el) el.textContent = n + '명 선택';
+}
+function spAddToggle(name){
+  if (!name) return;
+  if (SPADD.sel[name]) delete SPADD.sel[name]; else SPADD.sel[name] = 1;
+  paintSpAddChips(); paintSpAddPrev();
+}
+/** 모달에 지금 적힌 것 + 고른 칩 → 추가할 항목 목록 [{student, kind, status, memo}] */
+function spAddItems(){
+  var out = [], seen = {};
+  var memoEl = $('#spAddMemo'); var memoD = (memoEl && memoEl.value || '').trim();
+  var ta = $('#spAddText');
+  var lines = spParseMany(ta && ta.value || '');
+  lines.forEach(function(it){
+    var nm = String(it.student || '').trim();
+    if (!nm || seen[nm]) return;
+    seen[nm] = 1;
+    /* 적은 글은 그 자체로 해석(윤여명 3시 · 김가영(결석) · 박시후 보강) — 모달 유형·메모는 아래 명단 칩에만 적용 */
+    out.push({ student: nm, kind: it.kind, status: it.status, memo: (it.memo || '').trim() });
+  });
+  Object.keys(SPADD.sel).forEach(function(nm){
+    if (seen[nm]) return;
+    seen[nm] = 1;
+    out.push({ student: nm, kind: SPADD.kind, status: '예정', memo: memoD });
+  });
+  return out;
+}
+function paintSpAddPrev(){
+  var el = $('#spAddPrev'); if (!el) return;
+  var items = spAddItems();
+  if (!items.length){ el.innerHTML = '<span class="lbl">이름을 적거나 아래 명단에서 고르세요</span>'; return; }
+  el.innerHTML = '<span class="lbl">해석</span>' + items.map(function(it){
+    return '<span class="spw">' + esc(it.student) +
+      (it.kind === '보강' ? ' <em>보강</em>' : '') +
+      (it.status === '결석' ? ' <u>결석</u>' : '') +
+      (it.memo ? ' <i>' + esc(it.memo) + '</i>' : '') + '</span>';
+  }).join('') + '<b class="n">' + items.length + '명</b>';
+}
+function spAddSave(){
+  var items = spAddItems();
+  if (!items.length){ toast('추가할 학생을 적어 주세요. 예: 윤여명 3시'); try { $('#spAddText').focus(); } catch (e) {} return; }
+  var teacher = SPADD.teacher, date = SPADD.date;
+  spAddClose();
+  spSchedAdd(teacher, date, items, items.length + '명을 ' + spDateTitle(date) + ' 특강 일정에 넣었습니다.');
+}
+
+/* ───── 학생 칩 1탭 팝오버: 출석↔결석 · 정규↔보강 · 메모 · 삭제 ───── */
+var SPPOP = null;   // { teacher, date, student }
+
+function spPopFill(){
+  if (!SPPOP) return;
+  var it = spSchedFind(SPPOP.teacher, SPPOP.date, SPPOP.student);
+  if (!it){ spPopClose(); return; }
+  var nm = $('#spPopName'); if (nm) nm.textContent = SPPOP.student;
+  var dt = $('#spPopDate'); if (dt) dt.textContent = spDateTitle(SPPOP.date) + ' · ' + SPPOP.teacher + ' · ' + (it.kind === '보강' ? '보강' : '정규');
+  var st = $('#spPopStat');
+  if (st){
+    st.textContent = (it.status === '결석') ? '✕ 결석 → 출석(예정)으로' : '✅ 출석(예정) → 결석으로';
+    st.classList.toggle('on', it.status === '결석');
+  }
+  var kd = $('#spPopKind');
+  if (kd){ kd.textContent = (it.kind === '보강') ? '유형: 보강 → 정규로' : '유형: 정규 → 보강으로'; kd.classList.toggle('on', it.kind === '보강'); }
+  var mm = $('#spPopMemo'); if (mm) mm.value = it.memo || '';
+}
+function spPopOpen(teacher, date, student, anchor){
+  var it = spSchedFind(teacher, date, student);
+  if (!it) return;
+  SPPOP = { teacher: teacher, date: date, student: student };
+  var p = $('#spPop'); if (!p) return;
+  spPopFill();
+  p.classList.remove('hidden');
+  try {
+    var r = (anchor && anchor.getBoundingClientRect) ? anchor.getBoundingClientRect() : null;
+    if (r && window.innerWidth > 768){
+      p.style.position = 'fixed';
+      var pw = p.offsetWidth || 280, ph = p.offsetHeight || 220;
+      var px = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - pw - 8));
+      var py = r.bottom + 6;
+      if (py + ph > window.innerHeight - 8) py = Math.max(8, r.top - ph - 6);
+      p.style.left = px + 'px'; p.style.top = py + 'px';
+    } else { p.style.position = ''; p.style.left = ''; p.style.top = ''; }
+  } catch (e) {}
+}
+function spPopClose(){
+  SPPOP = null;
+  var p = $('#spPop'); if (p) p.classList.add('hidden');
+}
+function spPopToggleStat(){
+  if (!SPPOP) return;
+  var it = spSchedFind(SPPOP.teacher, SPPOP.date, SPPOP.student); if (!it) return;
+  spSchedUpdate(SPPOP.teacher, SPPOP.date, SPPOP.student, { status: (it.status === '결석') ? '예정' : '결석' },
+    (it.status === '결석') ? SPPOP.student + ' 님을 출석(예정)으로 바꿨습니다.' : SPPOP.student + ' 님을 특강 결석으로 표시했습니다.');
+  spPopFill();
+}
+function spPopToggleKind(){
+  if (!SPPOP) return;
+  var it = spSchedFind(SPPOP.teacher, SPPOP.date, SPPOP.student); if (!it) return;
+  spSchedUpdate(SPPOP.teacher, SPPOP.date, SPPOP.student, { kind: (it.kind === '보강') ? '정규' : '보강' },
+    SPPOP.student + ' 님을 ' + ((it.kind === '보강') ? '정규' : '보강') + '로 바꿨습니다.');
+  spPopFill();
+}
+function spPopSaveMemo(){
+  if (!SPPOP) return;
+  var it = spSchedFind(SPPOP.teacher, SPPOP.date, SPPOP.student); if (!it) return;
+  var mm = $('#spPopMemo'); var val = String((mm && mm.value) || '').trim();
+  if (val !== (it.memo || '')) spSchedUpdate(SPPOP.teacher, SPPOP.date, SPPOP.student, { memo: val }, '메모를 저장했습니다.');
+  spPopClose();
+}
+function spPopDelete(){
+  if (!SPPOP) return;
+  var c = SPPOP; SPPOP = null;
+  spSchedDelete(c.teacher, c.date, c.student, c.student + ' 님을 ' + spDateTitle(c.date) + ' 특강 일정에서 지웠습니다.');
+  spPopClose();
+}
+/** #spGrid 클릭 — ＋(추가 모달) · 칩(팝오버) · ↺ 지난주 복사 */
+function onSpGridClick(e){
+  var add = e.target.closest('[data-spadd]');
+  if (add){ spPopClose(); spAddOpen(add.dataset.teacher || S.t, add.dataset.spadd); return; }
+  var chip = e.target.closest('[data-spchip]');
+  if (chip){ spPopOpen(chip.dataset.teacher || S.t, chip.dataset.date, chip.dataset.student, chip); return; }
+  var cp = e.target.closest('[data-spcopy]');
+  if (cp){ spPopClose(); spSchedCopyWeek(cp.dataset.teacher || S.t, cp.dataset.spcopy); return; }
 }
