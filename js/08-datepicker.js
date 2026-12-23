@@ -4,7 +4,9 @@
  *     → 날짜를 고르면 input.value = 'YYYY-MM-DD' 로 쓰고, 실제 input · change 이벤트를 보냅니다.
  *   · 문서 한 곳에서 이벤트 위임으로 받으므로 #dateInput · #msgDate · #examDate · #todoDue · #prDate ·
  *     #exStart · #exEnd · #ttDate · #mpDate 는 물론, 나중에 그려지는 .gbdate(보강 날짜)까지 함께 열립니다.
- *   · 점(dot)은 이미 메모리에 있는 S.exams(학사일정) · S.extras(보강 예약)만 읽습니다 — 추가 API 호출 0회.
+ *   · 점(dot)은 v101 — 이미 메모리에 있는 S.todos(미완료 할일의 마감일 due · 앰버 #d97706)와
+ *     S.prospects(상담예정 예비생의 상담일 consultDate · 민트 #0d9488)만 읽습니다 — 추가 API 호출 0회.
+ *     (v100 의 학사일정 S.exams · 보강 S.extras 점과 범례·요약은 v101 에서 전부 제거했습니다.)
  *   · .gbdate 만 「보강 날짜 (오늘 이후 · 일요일 제외)」 규칙으로 지난 날짜·일요일을 고를 수 없게 합니다.
  *   · PC(≥769px): input 바로 아래 팝오버(오른쪽·아래가 모자라면 왼쪽·위로 뒤집기) · 모바일(≤768px): 백드롭 위 가운데 카드
  */
@@ -138,78 +140,87 @@ function dtpIsTouch(){
   return false;
 }
 
-/* ───────────── 점(dot) — 이미 로드된 S.exams · S.extras 만 읽습니다 (추가 API 0회) ───────────── */
-/** 한 학사일정이 그 날짜를 포함하나 — start~end 기간 또는 math(수학시험일)의 날짜 토큰 */
-function dtpDateInExam(r, iso){
-  if (!r || !iso) return false;
-  var a = dtpNormIso(r.start || r.end || '');
-  var b = dtpNormIso(r.end || r.start || '');
-  if (a){ if (!b || b < a) b = a; if (iso >= a && iso <= b) return true; }
-  if (r.math){
-    var toks = String(r.math).match(/\d{4}-\d{1,2}-\d{1,2}/g) || [];
-    for (var i = 0; i < toks.length; i++) if (dtpNormIso(toks[i]) === iso) return true;
+/* ───────────── 점(dot) — 이미 메모리에 있는 S.todos(할일 마감일) · S.prospects(예비생 상담일)만 읽습니다 (추가 API 0회) ─────────────
+ * v101 — v100 의 학사일정(S.exams 보라 점 has-ex) · 보강(S.extras 민트 점 has-mk) 표시는 달력에서 전부 제거했습니다.
+ *   · 할일 : S.todos(공통 + 지금 선생님 할일) 중 완료(done)가 아닌 항목의 due('YYYY-MM-DD') → 앰버 점 has-todo (#d97706)
+ *   · 상담 : 지금 선생님의 S.prospects[S.t] 중 상태가 '상담예정'(빈 값은 기본값 상담예정)인 항목의 consultDate → 민트 점 has-pr (#0d9488)
+ *            상담완료 · 등록 · 보류 는 달력에 찍지 않습니다. */
+/** 할일이 아직 안 끝났나 — status 가 done 이 아니고 done 플래그도 0 */
+function dtpTodoOpen(x){
+  if (!x) return false;
+  var st = String(x.status == null ? '' : x.status).trim();
+  if (st === 'done') return false;
+  if (st === 'todo' || st === 'doing') return true;
+  return !x.done;
+}
+/** 그 날짜가 마감일(due)인 미완료 할일 — S.todos ({id, scope, title, memo, due, star, status, done, doneAt, created}) */
+function dtpDateTodos(iso){
+  var out = [];
+  if (!iso) return out;
+  var list = (typeof S !== 'undefined' && S && S.todos) ? S.todos : [];
+  for (var i = 0; i < list.length; i++){
+    if (list[i] && dtpTodoOpen(list[i]) && dtpNormIso(list[i].due) === iso) out.push(list[i]);
   }
-  return false;
-}
-function dtpDateExams(iso){
-  var list = (typeof S !== 'undefined' && S && S.exams) ? S.exams : [];
-  var out = [];
-  for (var i = 0; i < list.length; i++) if (dtpDateInExam(list[i], iso)) out.push(list[i]);
   return out;
 }
-/** 보강 예약 (S.extras — {date, teacher, name, slot, day}) */
-function dtpDateMakeups(iso){
-  var list = (typeof S !== 'undefined' && S && S.extras) ? S.extras : [];
+/** 상담 상태 — 달력에는 '상담예정'(값이 비어 있을 때의 기본 상태 포함)만 표시 */
+function dtpProspectOpen(x){
+  if (!x) return false;
+  var st = String(x.status == null ? '' : x.status).trim();
+  return st === '' || st === '상담예정';
+}
+/** 지금 선생님의 예비생·상담 목록 — S.prospects 는 { 선생님: [항목] } (배열이면 그대로) */
+function dtpProspectList(){
+  var m = (typeof S !== 'undefined' && S) ? S.prospects : null;
+  if (!m) return [];
+  if (Object.prototype.toString.call(m) === '[object Array]') return m;
+  var t = S.t || '';
+  return (t && m[t]) ? m[t] : [];
+}
+/** 그 날짜가 상담일(consultDate)인 상담예정 예비생 — 항목은 {id, name, school, grade, consultDate, consultTime, wish, phone, memo, status, ...} */
+function dtpDateProspects(iso){
   var out = [];
-  for (var i = 0; i < list.length; i++){ if (list[i] && dtpNormIso(list[i].date) === iso) out.push(list[i]); }
+  if (!iso) return out;
+  var list = dtpProspectList();
+  for (var i = 0; i < list.length; i++){
+    if (list[i] && dtpProspectOpen(list[i]) && dtpNormIso(list[i].consultDate) === iso) out.push(list[i]);
+  }
   return out;
 }
-/** 그 달 격자에 찍을 점 지도 — { ex: { 'YYYY-MM-DD': 1 }, mk: { … } } (월 이동 때마다 한 번만 계산) */
+/** 그 달 격자에 찍을 점 지도 — { todo: { 'YYYY-MM-DD': 1 }, pr: { … } } (월 이동 때마다 한 번만 계산) */
 function dtpDotMap(){
-  var ex = {}, mk = {};
-  var exams = (typeof S !== 'undefined' && S && S.exams) ? S.exams : [];
-  var extras = (typeof S !== 'undefined' && S && S.extras) ? S.extras : [];
-  var i, j, r, a, b, cur, guard;
-  for (i = 0; i < exams.length; i++){
-    r = exams[i]; if (!r) continue;
-    a = dtpNormIso(r.start || r.end || '');
-    b = dtpNormIso(r.end || r.start || '');
-    if (a){
-      if (!b || b < a) b = a;
-      cur = a; guard = 0;
-      while (cur <= b && guard++ < 400){ ex[cur] = 1; cur = dtpNextDay(cur); }
-    }
-    if (r.math){
-      var toks = String(r.math).match(/\d{4}-\d{1,2}-\d{1,2}/g) || [];
-      for (j = 0; j < toks.length; j++){ var n = dtpNormIso(toks[j]); if (n) ex[n] = 1; }
-    }
+  var todo = {}, pr = {}, i, d;
+  var list = (typeof S !== 'undefined' && S && S.todos) ? S.todos : [];
+  for (i = 0; i < list.length; i++){
+    if (!list[i] || !dtpTodoOpen(list[i])) continue;
+    d = dtpNormIso(list[i].due);
+    if (d) todo[d] = 1;
   }
-  for (i = 0; i < extras.length; i++){
-    var d = extras[i] && dtpNormIso(extras[i].date);
-    if (d) mk[d] = 1;
+  var plist = dtpProspectList();
+  for (i = 0; i < plist.length; i++){
+    if (!plist[i] || !dtpProspectOpen(plist[i])) continue;
+    d = dtpNormIso(plist[i].consultDate);
+    if (d) pr[d] = 1;
   }
-  return { ex: ex, mk: mk };
+  return { todo: todo, pr: pr };
 }
-/** 하단 한 줄 요약 — '12.10(목) · 2학기 기말고사 · 보강 1건' (없으면 날짜만) */
+/** 하단 한 줄 요약 — '12.23(수) · 할일 1 · 상담 1' / '12.26(토) · 할일 1건 · 보람외출' / '12.23(수) · 상담 1건 · 이혜강' · 아무것도 없는 날은 '' (빈 칸) */
 function dtpDaySummary(iso){
   var p = dtpParse(iso);
   if (!p) return '';
   var norm = dtpYmd(p.y, p.m, p.d);
   var wd = DTP_DOW[new Date(p.y, p.m - 1, p.d).getDay()];
   var head = p.m + '.' + p.d + '(' + wd + ')';
-  var ex = dtpDateExams(norm);
-  var mk = dtpDateMakeups(norm);
-  var parts = [];
-  if (ex.length){
-    var seen = {}, names = [];
-    for (var i = 0; i < ex.length; i++){
-      var t = String(ex[i].title || ex[i].kind || '일정').replace(/^\d{4}\s*/, '').trim() || '일정';
-      if (!seen[t]){ seen[t] = 1; names.push(t); }
-    }
-    parts.push(names.slice(0, 2).join(' · ') + (names.length > 2 ? ' 외 ' + (names.length - 2) : ''));
+  var td = dtpDateTodos(norm);
+  var pr = dtpDateProspects(norm);
+  if (!td.length && !pr.length) return '';
+  if (td.length && pr.length) return head + ' · 할일 ' + td.length + ' · 상담 ' + pr.length;
+  if (td.length){
+    var t1 = (td.length === 1) ? String(td[0].title || '').trim() : '';
+    return head + ' · 할일 ' + td.length + '건' + (t1 ? ' · ' + t1 : '');
   }
-  if (mk.length) parts.push('보강 ' + mk.length + '건');
-  return parts.length ? head + ' · ' + parts.join(' · ') : head;
+  var p1 = (pr.length === 1) ? String(pr[0].name || '').trim() : '';
+  return head + ' · 상담 ' + pr.length + '건' + (p1 ? ' · ' + p1 : '');
 }
 
 /* ───────────── 팝업 DOM (처음 열 때 한 번만 만듭니다) ───────────── */
@@ -234,8 +245,8 @@ function dtpEnsure(){
     '<div class="dtp-dow" aria-hidden="true"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>' +
     '<div class="dtp-grid"></div>' +
     '<div class="dtp-info">' +
-      '<span class="dtp-leg ex"><i class="ex"></i>학사일정</span>' +
-      '<span class="dtp-leg mk"><i class="mk"></i>보강</span>' +
+      '<span class="dtp-leg todo"><i class="todo"></i>할일</span>' +
+      '<span class="dtp-leg pr"><i class="pr"></i>상담</span>' +
       '<span class="dtp-sum"></span>' +
     '</div>' +
     '<div class="dtp-foot">' +
@@ -295,7 +306,7 @@ function dtpRender(){
   var cells = dtpMonthCells(DTP.view);
   var dots = dtpDotMap();
   var today = dtpTodayYmd();
-  var html = '', i, c, cls, dis, ex, mk, aria;
+  var html = '', i, c, cls, dis, td, pr, aria;
   for (i = 0; i < cells.length; i++){
     c = cells[i];
     cls = 'dtp-d';
@@ -305,17 +316,17 @@ function dtpRender(){
     if (c.iso === today) cls += ' today';
     if (c.iso === DTP.sel) cls += ' sel';
     dis = dtpDisabledFor(DTP.input, c.iso);
-    ex = !!dots.ex[c.iso];
-    mk = !!dots.mk[c.iso];
+    td = !!dots.todo[c.iso];
+    pr = !!dots.pr[c.iso];
     if (dis) cls += ' off';
-    if (ex) cls += ' has-ex';
-    if (mk) cls += ' has-mk';
+    if (td) cls += ' has-todo';
+    if (pr) cls += ' has-pr';
     aria = v.y + '년 ' + v.m + '월 ' + c.d + '일' + (c.out ? (c.iso < DTP.view + '-01' ? ' 이전 달' : ' 다음 달') : '') + (dis ? ' — 선택 불가' : '');
     html += '<button type="button" class="' + cls + '" data-iso="' + c.iso + '" aria-label="' + aria + '"' +
       (dis ? ' disabled aria-disabled="true"' : '') +
       (c.iso === DTP.sel ? ' aria-pressed="true"' : '') + '>' +
       '<span class="dtp-dn">' + c.d + '</span>' +
-      ((ex || mk) ? '<span class="dtp-dots">' + (ex ? '<i class="ex"></i>' : '') + (mk ? '<i class="mk"></i>' : '') + '</span>' : '') +
+      ((td || pr) ? '<span class="dtp-dots">' + (td ? '<i class="todo"></i>' : '') + (pr ? '<i class="pr"></i>' : '') + '</span>' : '') +
       '</button>';
   }
   grid.innerHTML = html;
@@ -330,12 +341,13 @@ function dtpPaintInfo(){
   var pop = DTP.pop;
   if (!pop) return;
   var sum = pop.querySelector('.dtp-sum');
-  if (sum) sum.textContent = dtpDaySummary(DTP.hover || DTP.sel || dtpTodayYmd());
-  var exams = (typeof S !== 'undefined' && S && S.exams) ? S.exams : [];
-  var extras = (typeof S !== 'undefined' && S && S.extras) ? S.extras : [];
-  var lx = pop.querySelector('.dtp-leg.ex'), lm = pop.querySelector('.dtp-leg.mk');
-  if (lx) lx.classList[exams.length ? 'remove' : 'add']('hidden');
-  if (lm) lm.classList[extras.length ? 'remove' : 'add']('hidden');
+  var txt = dtpDaySummary(DTP.hover || DTP.sel || dtpTodayYmd());
+  if (sum){ sum.textContent = txt; sum.title = txt; }
+  var dm = dtpDotMap();
+  var hasTodo = Object.keys(dm.todo).length > 0, hasPr = Object.keys(dm.pr).length > 0;
+  var lt = pop.querySelector('.dtp-leg.todo'), lp = pop.querySelector('.dtp-leg.pr');
+  if (lt) lt.classList[hasTodo ? 'remove' : 'add']('hidden');
+  if (lp) lp.classList[hasPr ? 'remove' : 'add']('hidden');
 }
 
 /** PC: input 바로 아래 팝오버 — 오른쪽·아래가 모자라면 왼쪽·위로 뒤집어 잘림 0px */
