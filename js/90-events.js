@@ -562,6 +562,11 @@ function wire(){
 
   $('#q').addEventListener('input', applySearch);
 
+  // v103 — 📱 모바일 상단 2줄: 🔍(패널 열기 + 검색 포커스) · 필터 ▾(필터·도구 패널 접기/펼치기)
+  if ($('#mobFilterBtn')) $('#mobFilterBtn').addEventListener('click', function(){ mobFilterToggle(); });
+  if ($('#mobSearchBtn')) $('#mobSearchBtn').addEventListener('click', function(){ mobSearchOpen(); });
+  if ($('#view-input')) $('#view-input').classList.toggle('mob-open', !!MOBOPEN);
+
   // 🕔 시간대 필터 (입력 탭·문자 탭) — 서버 호출 없이 바로 거릅니다
   $('#slotF').addEventListener('click', function(e){
     var mt = e.target.closest('[data-memotog]');   // v98 — 🔒 교사 메모 열 펼치기/접기 토글 칩

@@ -1549,6 +1549,14 @@ function todayConsultLabel(it){
   var when = it.consultTime || '종일';
   return String(it.name || '') + ' (' + (meta.length ? meta.join(' ') + ' · ' : '') + when + ')';
 }
+/** v103 — 모바일 한 줄 상담 칩용 짧은 이름: `이혜강(정신여고1)` — 학교 끝 글자와 학년 첫 글자가 같으면(정신여고 + 고1) 한 번만 씁니다 */
+function todayConsultShort(it){
+  if (!it) return '';
+  var sch = String(it.school || ''), gr = String(it.grade || '');
+  if (sch && gr && sch.slice(-1) === gr.charAt(0)) gr = gr.slice(1);
+  var meta = sch + gr;
+  return String(it.name || '') + (meta ? '(' + meta + ')' : '');
+}
 function paintTodayConsult(){
   var bar = $('#todayConsultBar');
   if (!bar) return;
@@ -1558,7 +1566,8 @@ function paintTodayConsult(){
   list.forEach(function(it){
     html += '<button type="button" data-tcopen="1" data-tcid="' + esc(it.id) + '" title="' +
       esc('🎯 ' + todayConsultLabel(it) + ' — 누르면 🎯 예비생·상담 탭이 열립니다') + '">' +
-      '🎯 오늘 상담: ' + esc(todayConsultLabel(it)) + '</button>';
+      '<span class="tc-full">🎯 오늘 상담: ' + esc(todayConsultLabel(it)) + '</span>' +
+      '<span class="tc-short">🎯 ' + esc(todayConsultShort(it)) + '</span></button>';   // v103 — PC 는 전체 문구 · 모바일은 짧은 1줄 칩
   });
   bar.innerHTML = html;
   bar.classList.remove('hidden');

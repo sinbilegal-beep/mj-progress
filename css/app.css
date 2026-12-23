@@ -2795,3 +2795,89 @@ input[type=date]::-webkit-inner-spin-button{display:none}
   .todoadd .dtp-wrap{flex:1 1 0;min-width:130px;font-size:13px}
   .gbrow .dtp-wrap{font-size:11.5px}
 }
+
+/* ═══════════════ v103 — 📱 모바일(≤768px) 오늘의 수업 입력 상단 2줄 · 필터·도구 접기 · 하단 고정 저장 바 (화면 전용 · 서버 139 그대로 · 시트 변경 0)
+   목표 — 모바일에서 상단 컨트롤 8줄이 화면을 덮던 것을 `상단 1줄(날짜 · 오늘 · 🔍 · 필터 ▾) + 2줄(월~토)` 로 줄이고
+          필터 칩 · 검색 · 보강 추가 · 보강 관리는 `필터 ▾` 를 눌렀을 때만 펼칩니다(기본 닫힘 · #view-input.mob-open).
+          선택 저장 · 전체 일괄 저장은 화면 하단 고정 저장 바(오늘의 수업 입력 탭이 보일 때만 — 섹션이 hidden 이면 함께 사라짐).
+   · PC(≥769px)는 100% 그대로 — 이 블록은 모두 @media (max-width:768px) 안이며, v103 이 새로 넣은 버튼(.mob-tool)은 기본 display:none.
+   · DOM 복제 없음 — 기존 버튼(#dateInput · #btnTodayInput · #daySeg · #slotF · #q · #btnExtra · #btnGbManage · #btnSel · #btnAll)의 id·이벤트를 그대로 재배치(order)만 합니다. */
+.mob-tool{display:none}
+.tc-short{display:none}
+@media (max-width:768px){
+  /* 탭 맨 아래 여유 — 마지막 학생 카드가 하단 고정 저장 바에 가리지 않게 */
+  #view-input{padding:8px 12px 96px}
+  #view-input .bar{gap:6px;margin-bottom:6px;align-items:center}
+
+  /* ── 상단 1줄: [2026.12.23(수) 📅] [오늘] [🔍] [필터 ▾] ── */
+  #view-input .bar > .grp:not(.seg):not(.search){order:1;flex:0 1 auto;min-width:0;gap:5px}
+  #view-input .bar > .grp:first-child > .lbl{display:none}                     /* 날짜 라벨은 숨겨 폭 확보 */
+  #view-input .bar .dtp-wrap{flex:0 1 auto;min-width:0}
+  #view-input .bar .tbtn{height:38px;padding:0 10px;font-size:13px}
+  #mobSearchBtn{order:2;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+    width:38px;height:38px;padding:0;border:1px solid var(--line);border-radius:9px;background:#fff;
+    color:#2c3e57;font-family:inherit;font-size:15px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #mobSearchBtn:active{background:#eef4ff;border-color:#9fc2fb}
+  #mobFilterBtn{order:3;display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;margin-left:auto;
+    height:38px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:#fff;
+    color:#2c3e57;font-family:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;
+    cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #mobFilterBtn .ar{font-size:10px;line-height:1;color:#6b7d95;transition:transform .16s ease}
+  #mobFilterBtn .mfn{display:none;font-weight:800;font-variant-numeric:tabular-nums}
+  #mobFilterBtn.has{background:#eef4ff;border-color:#9fc2fb;color:#1d4fd7}
+  #mobFilterBtn.has .mfn{display:inline}
+  #mobFilterBtn.has .ar{color:#1d4fd7}
+  #mobFilterBtn.has::before{content:'';width:6px;height:6px;border-radius:50%;background:#2563eb;flex:0 0 auto}
+  #view-input.mob-open #mobFilterBtn{background:#eaf2ff;border-color:#9fc2fb;color:#1d4fd7}
+  #view-input.mob-open #mobFilterBtn .ar{transform:rotate(180deg)}
+
+  /* ── 상단 2줄: [월][화][수][목][금][토] 슬림 1줄(~38px) ── */
+  #view-input .bar #daySeg{order:4;flex:1 1 100%;padding:2px;gap:2px;border-radius:9px}
+  #view-input .bar #daySeg button{flex:1 1 0;width:auto;height:32px;font-size:13px;border-radius:7px}
+
+  /* ── 접히는 「필터·도구」 패널 (모바일 기본 닫힘 · #view-input.mob-open 일 때만 표시) ── */
+  #view-input:not(.mob-open) .bar #slotF,
+  #view-input:not(.mob-open) .bar .search,
+  #view-input:not(.mob-open) .bar #btnExtra,
+  #view-input:not(.mob-open) .bar #btnGbManage{display:none}
+  /* 필터 칩 — 한 줄에 4개씩(마지막 줄은 남는 폭을 채워) 깔끔하게 · 🔒 메모 혼자 어정쩡하게 남지 않게 */
+  #view-input .bar #slotF{order:5;flex:1 1 100%;display:flex;flex-wrap:wrap;gap:3px;padding:4px;
+    justify-content:stretch;min-width:0;max-width:100%}
+  #view-input .bar #slotF .mfchip{flex:1 1 calc(25% - 3px);min-width:0;height:32px;font-size:12.5px;padding:0 3px;
+    border-radius:7px;white-space:nowrap;overflow:hidden;letter-spacing:-.2px}
+  #view-input .bar #slotF .mfchip .n{margin-left:2px}
+  #view-input .bar #slotF .mfchip.memo{flex:1 1 calc(25% - 3px);padding:0 3px}
+  #view-input .bar .search{order:6;flex:1 1 100%;min-width:0}
+  #view-input .bar .search input{width:100%;height:38px;font-size:14px}
+  #view-input .bar #btnExtra{order:7;flex:1 1 calc(50% - 3px);min-width:0;height:38px;font-size:12px;letter-spacing:-.3px;padding:0 6px}
+  #view-input .bar #btnGbManage{order:8;flex:1 1 calc(50% - 3px);min-width:0;height:38px;font-size:12.5px;padding:0 6px}
+
+  /* ── 하단 고정 저장 바 — [선택 저장 0] [전체 일괄 저장] 50:50 (오늘의 수업 입력 탭 안에서만 보임) ── */
+  #view-input .bar::after{content:'';position:fixed;left:0;right:0;bottom:0;
+    height:calc(68px + env(safe-area-inset-bottom,0px));z-index:30;pointer-events:none;
+    background:rgba(255,255,255,.95);border-top:1px solid #dbe4f0;box-shadow:0 -6px 18px rgba(15,23,42,.10);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #view-input .bar #btnSel,#view-input .bar #btnAll{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    z-index:31;height:48px;margin:0;padding:0 8px;border-radius:12px;font-size:14.5px;font-weight:800;
+    white-space:nowrap;box-shadow:0 2px 8px rgba(15,23,42,.12)}
+  #view-input .bar #btnSel{order:9;left:12px;right:auto;width:calc(50% - 15px);background:#fff;
+    border:1.5px solid #cbd9ec;color:#1e3a5f}
+  #view-input .bar #btnAll{order:10;left:auto;right:12px;width:calc(50% - 15px);background:var(--blue);
+    border:1.5px solid var(--blue);color:#fff}
+  #view-input .bar #btnSel:active{background:#eef4ff;border-color:#9fc2fb}
+  #view-input .bar #btnAll:active{background:#1d4fd7}
+
+  /* ── 알림 띠 슬림화 — 🎯 오늘 상담(중복 라벨 제거 · 짧은 1줄 칩) + 보강·미정결석·펼치기 를 한 줄(34px) 가로 스크롤로 통합 ── */
+  #topBars{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;margin:0 0 6px;padding:0;min-width:0;
+    height:34px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #topBars::-webkit-scrollbar{display:none}
+  #topBars .todayconsult{flex:0 0 auto;display:flex;align-items:center;gap:4px;flex-wrap:nowrap;margin:0;padding:0;border:0;background:transparent}
+  #topBars .todayconsult .lab{display:none}
+  #topBars .todayconsult button{height:30px;padding:0 8px;font-size:12px;white-space:nowrap;flex:0 0 auto}
+  #topBars .todayconsult button .tc-full{display:none}
+  #topBars .todayconsult button .tc-short{display:inline}
+  #topBars .topsum{flex:0 0 auto;display:flex;align-items:center;gap:4px;flex-wrap:nowrap;margin:0;padding:0;
+    border:0;background:transparent;box-shadow:none;min-width:0}
+  #topBars .topsum .tschip,#topBars .topsum .tstog{height:30px;padding:0 8px;font-size:12px;flex:0 0 auto;white-space:nowrap}
+  #topBars .topsum .tssp{display:none}
+}

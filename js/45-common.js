@@ -553,6 +553,7 @@ function startApp(preboot){
   buildNewDayChips();
   wire();
   paintGsChips();      // v71 — 학년순 칩 글자 맞춤
+  try { mobFilterApply(); } catch (eMB0) {}   // v103 — 모바일 필터·도구 패널은 기본 닫힘(모바일 CSS만 적용 · PC 변화 0)
   try { var dd = localStorage.getItem(DDKEY); if (dd === '1') S.ddOpen = true; else if (dd === '0') S.ddOpen = false; } catch(e){}
   var today = new Date();
   S.date = ymd(today);

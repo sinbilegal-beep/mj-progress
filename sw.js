@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v102)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v103)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -34,31 +34,32 @@
  * v100 — 📅 자체 한글 달력 (화면 전용 · 서버 139 그대로 · 시트 변경 0): 10곳의 기본 브라우저 <input type="date"> 팝업을 PC·모바일·태블릿 공통 자체 달력(js/08-datepicker.js)으로 교체 — #dateInput · #msgDate · #examDate · #todoDue · #prDate · #exStart · #exEnd · #ttDate · #mpDate · .gbdate(동적) 모두 문서 이벤트 위임으로 연결 · 고르면 input.value = 'YYYY-MM-DD' 후 실제 input·change 이벤트를 보내 기존 핸들러 그대로 · 점(dot)은 S.exams(보라 · 학사일정 기간·수학시험일) · S.extras(민트 · 보강)만 읽어 추가 API 0회 · .gbdate 만 오늘 이전·일요일 선택 불가 · PC 팝오버(오른쪽·아래 모자라면 뒤집기) · 모바일 백드롭 카드(터치 40px+) · v99 PC 가독성·v98 교사 메모 접기·v97b 가운데 정렬·v96 hover 100% 보존 · 앱 표기 v100 · 에셋 ?v=100 · SW 캐시 mj-shell-v36.
  * v101 — 📅 자체 달력 점 정리 — 학사일정·보강 점 제거(화면 전용 · 서버 139 그대로 · 시트 변경 0): 자체 한글 달력(js/08-datepicker.js)에서 학교 학사일정(S.exams 보라 점 has-ex · 기간·수학시험일)과 보강 예약(S.extras 민트 점 has-mk) 표시·범례(`학사일정`/`보강`)·요약 로직을 전부 제거하고, 이미 메모리에 있는 앱 안의 할일 마감일(S.todos 미완료 due · 앰버 점 has-todo #d97706)과 예비생·상담일(S.prospects 상담예정 consultDate · 민트 점 has-pr #0d9488)만 깔끔하게 표시(추가 API 호출 0회) · 하단 범례 `● 할일` · `● 상담`(데이터 없으면 그 항목 숨김) · 1줄 요약 `12.23(수) · 할일 1 · 상담 1` / `12.26(토) · 할일 1건 · 보람외출` / `12.23(수) · 상담 1건 · 이혜강` · 일정 없는 날은 요약 빈 칸 · v100 자체 달력 10곳 연결·PC 팝오버/모바일 카드·월 이동·.gbdate 오늘 이전/일요일 비활성·오늘/지우기/닫기·Esc 닫기와 v99 PC 가독성(표 top 253 · 1440px 가운데 · 교사 메모 접기 · hover 차분함) 100% 보존 · 앱 표기 v101 · 에셋 ?v=101 · SW 캐시 mj-shell-v37.
  * v102 — 🗓️ 날짜 칸 한글 표시 'YYYY.MM.DD(요일)' 통일(화면 전용 · 서버 139 그대로 · 시트 변경 0): 앱 안 모든 날짜 칸(10곳 — 정적 9곳 #dateInput · #msgDate · #examDate · #todoDue · #prDate · #exStart · #exEnd · #ttDate · #mpDate + 동적 .gbdate)의 표시 형식을 브라우저 기본(12/23/2026) 대신 `2026.12.23(수)` 로 통일 · <input type="date"> 의 값(YYYY-MM-DD)·id·class·input/change 이벤트는 그대로 두고 글자만 투명 처리한 뒤 그 위 .dtp-disp 로 표시(pointer-events:none — 누르면 자체 달력 열림) · 빈 값은 회색(#94a3b8) 안내(#todoDue `마감일` · #prDate `상담일` · #exEnd `종료일` · 기본 `날짜 선택`) · JS 가 el.value 를 직접 바꿔도(오늘 버튼 · 모달 · 부팅 · 지우기) 표시가 어긋나지 않게 HTMLInputElement value setter 감싸기 + input/change 캡처 + dtpSyncAll + MutationObserver(.gbdate 자동) · v101 자체 달력(할일·상담 점)과 v99 PC 가독성 100% 보존 · 앱 표기 v102 · 에셋 ?v=102 · SW 캐시 mj-shell-v38.
+ * v103 — 📱 모바일(≤768px) 오늘의 수업 입력 상단 2줄·필터·도구 접기·하단 고정 저장 바(화면 전용 · PC ≥769px 100% 그대로 · 서버 139 그대로 · 시트 변경 0): 상단 1줄 `[2026.12.23(수) · 오늘 · 🔍 · 필터 ▾]` + 2줄 `[월~토]` 슬림 · 필터 칩(전체·5시·7시·특강·미출력·학년순·메모)·검색·보강 추가·보강 관리는 `필터 ▾`(또는 🔍) 를 눌렀을 때만 펼쳐지는 패널(모바일 기본 닫힘) · 조건이 켜지면 `필터 · N` 표시 · 🎯 오늘 상담 중복 라벨 제거 후 `🎯 이혜강(정신여고1)` 1줄 칩으로 보강·미정결석·펼치기와 한 줄(34px 가로 스크롤)로 통합 · 선택 저장·전체 일괄 저장은 화면 하단 고정 저장 바(50:50 · 오늘의 수업 입력 탭에서만 보임 · 맨 아래 96px 여유) · 앱 표기 v103 · 에셋 ?v=103 · SW 캐시 mj-shell-v39.
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v38';
+const CACHE_NAME = 'mj-shell-v39';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=102',
-  './js/00-api.js?v=102',
-  './js/08-datepicker.js?v=102',
-  './js/10-core.js?v=102',
-  './js/20-cache.js?v=102',
-  './js/30-queue.js?v=102',
-  './js/40-exams.js?v=102',
-  './js/45-common.js?v=102',
-  './js/50-input.js?v=102',
-  './js/55-roster.js?v=102',
-  './js/60-lookup.js?v=102',
-  './js/65-files.js?v=102',
-  './js/70-note.js?v=102',
-  './js/80-todo.js?v=102',
-  './js/90-events.js?v=102',
-  './js/99-boot.js?v=102',
+  './css/app.css?v=103',
+  './js/00-api.js?v=103',
+  './js/08-datepicker.js?v=103',
+  './js/10-core.js?v=103',
+  './js/20-cache.js?v=103',
+  './js/30-queue.js?v=103',
+  './js/40-exams.js?v=103',
+  './js/45-common.js?v=103',
+  './js/50-input.js?v=103',
+  './js/55-roster.js?v=103',
+  './js/60-lookup.js?v=103',
+  './js/65-files.js?v=103',
+  './js/70-note.js?v=103',
+  './js/80-todo.js?v=103',
+  './js/90-events.js?v=103',
+  './js/99-boot.js?v=103',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

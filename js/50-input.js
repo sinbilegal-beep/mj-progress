@@ -51,6 +51,7 @@ function paintSlotF(){
   wrap.innerHTML = html;
   var all = $('#btnAll');
   if (all) all.textContent = (S.slotF === 'all' ? '전체 일괄 저장' : S.slotF + ' 일괄 저장');
+  try { mobFilterBadge(); } catch (eMB) {}   // v103 — 모바일 필터 버튼의 적용 개수 표시도 함께 맞춤
 }
 /* ═════════════════ v98 · 🔒 교사 메모 열 평소 접기 (화면 전용 · 서버/시트 변경 없음) ═════════════════
  *   · PC(≥769px): 기본 접힘 — 오늘의 수업 입력 표에서 🔒 교사 메모 열(th + td + col)을 display:none 으로 숨기고,
@@ -111,6 +112,58 @@ function memoToggle(){
   return MEMO_OPEN;
 }
 memoOpenLoad();   // 앱을 열 때 기억해 둔 상태(기본 접힘)로 시작
+
+/* ═════════════════ v103 — 📱 모바일(≤768px) 상단 2줄 · 필터·도구 접기 · 하단 고정 저장 바 (화면 전용 · 서버/시트 변경 없음)
+ *   · 상단 1줄: 날짜(라벨 숨김) · 오늘 · 🔍(#mobSearchBtn) · 필터 ▾(#mobFilterBtn) / 2줄: 월~토
+ *   · 필터·도구 패널(#slotF · 검색 · 보강 추가 · 보강 관리)은 모바일 기본 닫힘 — #view-input 에 .mob-open 이 있을 때만 CSS 로 보입니다.
+ *   · 🔍 을 누르면 패널을 열고 검색칸(#q)에 바로 포커스를 줍니다. 필터 ▾ 은 열기/닫기 토글.
+ *   · 필터·검색·학년순·메모 등 기본이 아닌 조건이 켜져 있으면 필터 버튼에 `필터 · N` 표시(.has).
+ *   · 저장 바(#btnSel · #btnAll)는 DOM·이벤트를 그대로 두고 모바일 CSS 로만 화면 하단에 고정합니다. */
+var MOBOPEN = false;
+function mobFilterCount(){
+  var n = 0;
+  try { if (S.slotF && S.slotF !== 'all') n++; } catch(e1) {}
+  try { if (typeof gsOf === 'function' && gsOf('input')) n++; } catch(e2) {}
+  var q = $('#q'); if (q && String(q.value || '').trim()) n++;
+  try { if (typeof MEMO_OPEN !== 'undefined' && MEMO_OPEN) n++; } catch(e3) {}
+  return n;
+}
+/** 필터 버튼의 표시 — 조건이 켜져 있으면 `.has` + `필터 · N` */
+function mobFilterBadge(){
+  var b = $('#mobFilterBtn');
+  if (!b || !b.classList) return 0;
+  var n = mobFilterCount();
+  b.classList.toggle('has', n > 0);
+  var s = $('#mobFilterN');
+  if (s) s.textContent = n > 0 ? (' · ' + n) : '';
+  if (b.setAttribute) b.setAttribute('aria-label', n > 0 ? ('필터·도구 펼치기 — 적용 중 ' + n + '개') : '필터·도구 펼치기');
+  return n;
+}
+/** 지금 패널 열림 상태를 화면(#view-input.mob-open) · 버튼 aria 에 반영 */
+function mobFilterApply(){
+  var v = $('#view-input');
+  if (v && v.classList) v.classList.toggle('mob-open', !!MOBOPEN);
+  var b = $('#mobFilterBtn');
+  if (b && b.setAttribute) b.setAttribute('aria-expanded', MOBOPEN ? 'true' : 'false');
+  var s = $('#mobSearchBtn');
+  if (s && s.setAttribute) s.setAttribute('aria-expanded', MOBOPEN ? 'true' : 'false');
+  mobFilterBadge();
+  return !!MOBOPEN;
+}
+/** 필터 ▾ 토글 (open 을 주면 그 상태로) */
+function mobFilterToggle(open){
+  MOBOPEN = (open === undefined) ? !MOBOPEN : !!open;
+  return mobFilterApply();
+}
+/** 🔍 — 패널을 열고 검색칸에 바로 포커스 */
+function mobSearchOpen(){
+  MOBOPEN = true;
+  mobFilterApply();
+  var q = $('#q');
+  if (q){ try { q.focus(); } catch(e1) {} try { if (q.select) q.select(); } catch(e2) {} }
+  return true;
+}
+function mobPanelIsOpen(){ var v = $('#view-input'); return !!(v && v.classList && v.classList.contains('mob-open')); }
 
 function paintDaySeg(){
   $$('#daySeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.day === S.day); });
@@ -1606,6 +1659,7 @@ function applySearch(){
     tr.classList.toggle('hidden', !mpMatch(tr.dataset.name || '', q));   // v40 — 이름 일부 또는 초성
   });
   restripeRows();        // v89h — 보이는 학생 줄만 다시 세어 짝수 줄 예다
+  try { mobFilterBadge(); } catch (eMB2) {}   // v103 — 검색어가 켜지면 모바일 필터 버튼에 `필터 · N`
 }
 /** v89h — 오늘의 수업 입력 PC 학생 줄무늬: 5시·7시·특강 그룹(grprow)마다 1번부터 세어 짝수 줄에 .alt.
  *  검색으로 숨긴 줄은 건너뛰어, 걸러 낸 뒤에도 줄무늬가 한 줄 걸러 이어지게 합니다. */

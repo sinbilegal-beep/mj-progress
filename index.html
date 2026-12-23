@@ -34,7 +34,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=102">
+<link rel="stylesheet" href="css/app.css?v=103">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <!-- v82 — 🖨️ 수업준비 3종 세트 합본 PDF: pdf-lib 으로 PDF 를 한 파일로 합칩니다(로드 실패·오프라인이면 Drive 링크 안내) -->
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
@@ -65,7 +65,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v102</div>
+      <div class="s">v103</div>
     </div>
   </div>
   <div class="tbar">
@@ -100,6 +100,9 @@
         <input type="date" id="dateInput">
         <button type="button" class="tbtn" id="btnTodayInput" title="오늘 날짜로 바로 이동합니다">오늘</button>
       </div>
+      <!-- v103 — 📱 모바일(≤768px) 전용 상단 2줄: 🔍 검색 열기 · 필터 ▾ 패널 접기/펼치기 (PC ≥769px 에선 CSS 로 숨김) -->
+      <button type="button" class="mob-tool mob-search" id="mobSearchBtn" aria-expanded="false" aria-controls="slotF" title="이름·초성 검색" aria-label="이름·초성 검색">🔍</button>
+      <button type="button" class="mob-tool mob-filter" id="mobFilterBtn" aria-expanded="false" aria-controls="slotF" title="필터·도구 펼치기">필터<span class="mfn" id="mobFilterN"></span><span class="ar">▾</span></button>
       <div class="grp seg" id="daySeg"></div>
       <div class="grp mfchips" id="slotF" title="수업 시간대로 골라 보기"></div>
       <div class="grp search">
@@ -686,20 +689,20 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=102"></script>
-<script src="js/08-datepicker.js?v=102"></script>
-<script src="js/10-core.js?v=102"></script>
-<script src="js/20-cache.js?v=102"></script>
-<script src="js/30-queue.js?v=102"></script>
-<script src="js/40-exams.js?v=102"></script>
-<script src="js/45-common.js?v=102"></script>
-<script src="js/50-input.js?v=102"></script>
-<script src="js/55-roster.js?v=102"></script>
-<script src="js/60-lookup.js?v=102"></script>
-<script src="js/65-files.js?v=102"></script>
-<script src="js/70-note.js?v=102"></script>
-<script src="js/80-todo.js?v=102"></script>
-<script src="js/90-events.js?v=102"></script>
-<script src="js/99-boot.js?v=102"></script>
+<script src="js/00-api.js?v=103"></script>
+<script src="js/08-datepicker.js?v=103"></script>
+<script src="js/10-core.js?v=103"></script>
+<script src="js/20-cache.js?v=103"></script>
+<script src="js/30-queue.js?v=103"></script>
+<script src="js/40-exams.js?v=103"></script>
+<script src="js/45-common.js?v=103"></script>
+<script src="js/50-input.js?v=103"></script>
+<script src="js/55-roster.js?v=103"></script>
+<script src="js/60-lookup.js?v=103"></script>
+<script src="js/65-files.js?v=103"></script>
+<script src="js/70-note.js?v=103"></script>
+<script src="js/80-todo.js?v=103"></script>
+<script src="js/90-events.js?v=103"></script>
+<script src="js/99-boot.js?v=103"></script>
 </body>
 </html>
