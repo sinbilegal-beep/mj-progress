@@ -2930,3 +2930,23 @@ input[type=date]::-webkit-inner-spin-button{display:none}
 .tdue-wrap .dtp-wrap{position:absolute;left:0;top:0;width:100%;height:100%;min-width:0;display:block;font-size:inherit;background:transparent;border-radius:0;pointer-events:none}
 .tdue-wrap .dtp-wrap > input[type=date]{width:100%;height:100%;padding:0;border:0;background-image:none;opacity:0;pointer-events:none;box-shadow:none;min-width:0}
 .tdue-wrap .dtp-disp{display:none}
+
+/* ═══════════════ v108 — 🧱 학생 칸(.who) 3줄 고정 정렬 (화면 전용 · 서버 139 그대로 · 시트 변경 0) ═══════════════
+   · 1줄 .whohead   : 번호 · 이름 …… [5시]/[7시]/특강 배지 (오른쪽 끝)
+   · 2줄 .row2      : 왼쪽 .r2l ([결석] · • 저장됨 …) …… 오른쪽 .r2r (🔍 📁 🔗 ⋮) — 한 줄 고정
+   · 3줄 .prngrp.on : 🖨️ 출력됨 / ↪️ 이어서 배지 — r2l·r2r 아래 단독 줄(flex-basis 100%) · 보관 없으면 자리 0(2줄 높이)
+   · td.who 는 위쪽 정렬 고정 — 출력됨 유무·행 높이와 무관하게 1·2줄의 X·Y 좌표가 모든 학생에서 같습니다 */
+table.grid tbody td.who{vertical-align:top}
+.who .row2{display:flex;align-items:center;gap:3px;margin-top:3px;flex-wrap:wrap;min-width:0}
+.who .row2 .r2l{display:flex;align-items:center;gap:3px;flex:1 1 0;min-width:0;flex-wrap:wrap}
+.who .row2 .r2l > *{flex:0 0 auto;white-space:nowrap}
+.who .row2 .r2r{display:flex;align-items:center;gap:3px;flex:0 0 auto;margin-left:auto;flex-wrap:nowrap}
+.who .row2 .r2r .sqacts.rowqa{gap:2px;flex-wrap:nowrap}
+.who .row2 .prngrp.on{display:flex;flex:0 0 100%;width:100%;max-width:100%;min-width:0}
+.who .row2 .prngrp.on .prnbtn{flex:0 1 auto;min-width:0}
+@media (max-width:768px){
+  td.who .row2{flex:1 1 100%;width:100%;gap:6px}
+  .who .row2 .r2l{gap:5px}
+  .who .row2 .r2r{gap:5px}
+  .who .row2 .r2r .sqacts.rowqa{gap:3px}
+}

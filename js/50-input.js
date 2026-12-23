@@ -1572,17 +1572,23 @@ function rowFor(name, idx, total, isSpRow, entry){
           (isSp ? '방학특강 줄은 순서를 바꿀 수 없습니다' : (isExtra ? '보강 학생은 순서를 바꿀 수 없습니다' : (canDrag ? '끌어서 순서 바꾸기' : '같은 시간대 학생이 없어 순서를 바꿀 수 없습니다'))) +
           '"' + (canDrag ? '' : ' disabled') + ' aria-label="순서 끌어놓기">⋮⋮</button>' +
       '</div>' +
+      /* v108 — 2줄 .row2: 왼쪽 .r2l (결석 · 저장됨 …) …… 오른쪽 .r2r (🔍 📁 🔗 ⋮) 한 줄 고정
+         · 3줄 🖨️ 출력됨(.prngrp)은 r2l·r2r 뒤 단독 줄(flex-basis 100%) — 2줄로 올라가지 않습니다 */
       '<div class="row2">' +
-        examBadgeHtml(name, S.date) +
-        '<button class="abs' + (absState.live ? ' on' : '') + '" data-act="abs">결석</button>' +
-        '<span class="badge-saved' + (absState.saved ? ' abs-saved' : '') + (rec ? '' : ' hidden') + '" title="' +
-          (absState.saved ? '결석으로 저장된 줄입니다' : '오늘 진도가 저장되어 있습니다') + '">' +
-          (absState.saved ? '✕ 결석 저장됨' : '저장됨') + '</span>' +
-        prnBadgeHtml(name) +   /* v91 — 🖨️ 출력됨 보관 배지(보관 중이면 청록 배지 · 아니면 조용한 출력 버튼) */
-        (isSp ? '<span class="tag-sp">[특강]</span>' : '') +
-        (isExtra ? '<span class="tag-extra">' + (isSp ? '오늘만' : '보강') + '</span><button class="rmx" data-act="rmextra" title="오늘 목록에서 빼기">✕</button>' : '') +
-        stuQaHtml(name, { icon: true, cls: 'rowqa' }) +   /* v88 — 🔍 진도 조회 · 📁 자료함 · 🔗 학부모 링크 복사 */
-        rowMenuBtnHtml(name) +   /* v92 — ⋮ 줄 메뉴 (평소 숨긴 🖨️ 출력 · ↪️ 이어서 보관을 여기서 엽니다) */
+        '<div class="r2l">' +
+          examBadgeHtml(name, S.date) +
+          '<button class="abs' + (absState.live ? ' on' : '') + '" data-act="abs">결석</button>' +
+          '<span class="badge-saved' + (absState.saved ? ' abs-saved' : '') + (rec ? '' : ' hidden') + '" title="' +
+            (absState.saved ? '결석으로 저장된 줄입니다' : '오늘 진도가 저장되어 있습니다') + '">' +
+            (absState.saved ? '✕ 결석 저장됨' : '저장됨') + '</span>' +
+          (isSp ? '<span class="tag-sp">[특강]</span>' : '') +
+          (isExtra ? '<span class="tag-extra">' + (isSp ? '오늘만' : '보강') + '</span><button class="rmx" data-act="rmextra" title="오늘 목록에서 빼기">✕</button>' : '') +
+        '</div>' +
+        '<div class="r2r">' +
+          stuQaHtml(name, { icon: true, cls: 'rowqa' }) +   /* v88 — 🔍 진도 조회 · 📁 자료함 · 🔗 학부모 링크 복사 */
+          rowMenuBtnHtml(name) +   /* v92 — ⋮ 줄 메뉴 (평소 숨긴 🖨️ 출력 · ↪️ 이어서 보관을 여기서 엽니다) */
+        '</div>' +
+        prnBadgeHtml(name) +   /* v91 — 🖨️ 출력됨 보관 배지(보관 중이면 청록 배지 · 아니면 조용한 출력 버튼) · v108 3줄 단독 */
       '</div>' +
     '</td>' +
     '<td class="last">' + lastCellHtml(name) + '</td>' +

@@ -1284,3 +1284,10 @@ html[data-theme="braun"] .kbdchip,html[data-theme="braun"] .mclose,html[data-the
   html[data-theme="braun"] #view-todo .bar .todosum{font-size:12px}
   html[data-theme="braun"] #view-todo .bar .mopt{font-size:12.5px}
 }
+
+/* v108 — 학생 칸 3줄 고정 정렬: PC 2줄(.r2l 결석·저장됨 + .r2r 🔍📁🔗⋮)이 188px 안에 한 줄로 들어가도록 간격·패딩만 살짝 조임 */
+@media (min-width:769px){
+  html[data-theme="braun"] .who .row2 .r2l{gap:2px}
+  html[data-theme="braun"] .who .row2 .abs{padding:2px 7px}
+  html[data-theme="braun"] .who .row2 .badge-saved:not(.abs-saved){gap:3px}
+}
