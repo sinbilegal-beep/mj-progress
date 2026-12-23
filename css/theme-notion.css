@@ -1,0 +1,1232 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   v107 — 🗂️ 노션 클린 워크스페이스 테마 (css/theme-notion.css)
+   · 원본 명세: documents/notion-design-system.md
+   · 모든 규칙은 html[data-theme="notion"] 아래로만 스코프합니다 — 기본 테마(네이비/화이트)·브라운 테마는
+     이 파일의 어떤 규칙도 받지 않습니다. 토글은 상단 헤더 #btnTheme (기본 → 브라운 → 노션 → 기본 · localStorage['mj_theme']).
+   · 색: 캔버스/카드 #FFFFFF · 중첩 #F9FAFB · 호버 #F3F4F6 · 구분선 #E5E7EB
+         텍스트 #111827 / #4B5563 / #9CA3AF(플레이스홀더만)
+         액센트 #111827 · 블루 #2563EB(링크/포커스만) · 성공 #15803D · 주의 #B45309 · 오류 #DC2626
+   · Anti-밤티: 굵기 800+ 0 (400/500/600/700 만) · 컬러 카드 0 · 그라데이션 0 · 강한 그림자 0
+                (그림자는 팝오버·모달·토스트만 0 4px 16px rgba(0,0,0,.08)) · 라운드 20+ 0
+   · 라운드: 카드 10 / 버튼 8 / 태그 6 / 체크 4
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ───────────────────────── 0. 글꼴 — Pretendard 400/500/600/700 ─────────────────────────
+   app.css 는 "Pretendard" 를 첫 글꼴로 지정하지만 @font-face 는 없습니다(기기 설치 글꼴만 사용).
+   노션 테마에서만 쓰는 패밀리 이름 "Pretendard Notion" 으로 4굵기를 선언해, 기본/브라운 테마에는
+   아무 영향도 주지 않습니다.  실패·오프라인이면 기존 시스템 글꼴로 자연스럽게 폴백합니다. */
+@font-face{font-family:"Pretendard Notion";font-weight:400;font-style:normal;font-display:swap;
+  src:url("https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/woff2/Pretendard-Regular.woff2") format("woff2")}
+@font-face{font-family:"Pretendard Notion";font-weight:500;font-style:normal;font-display:swap;
+  src:url("https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/woff2/Pretendard-Medium.woff2") format("woff2")}
+@font-face{font-family:"Pretendard Notion";font-weight:600;font-style:normal;font-display:swap;
+  src:url("https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/woff2/Pretendard-SemiBold.woff2") format("woff2")}
+@font-face{font-family:"Pretendard Notion";font-weight:700;font-style:normal;font-display:swap;
+  src:url("https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/woff2/Pretendard-Bold.woff2") format("woff2")}
+
+/* ───────────────────────── 1. 토큰 · 기본 ───────────────────────── */
+html[data-theme="notion"]{
+  --nt-card:#FFFFFF; --nt-nested:#F9FAFB; --nt-hover:#F3F4F6; --nt-line:#E5E7EB;
+  --nt-ink:#111827; --nt-ink2:#4B5563; --nt-ink3:#9CA3AF;
+  --nt-black:#111827; --nt-black-hi:#1F2937; --nt-black-pr:#374151;
+  --nt-blue:#2563EB; --nt-green:#15803D; --nt-amber:#B45309; --nt-red:#DC2626;
+  --nt-tag:#F3F4F6; --nt-pop:0 4px 16px rgba(0,0,0,.08);
+  --nt-font:"Pretendard Notion","Pretendard","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",system-ui,-apple-system,"Segoe UI",sans-serif;
+  /* app.css 가 쓰는 변수도 노션 팔레트로 */
+  --bg:#FFFFFF; --card:#FFFFFF; --line:#E5E7EB; --muted:#4B5563; --navy:#111827; --blue:#2563EB;
+  --blue-soft:#F3F4F6; --green:#15803D; --red:#DC2626; --ink:#111827;
+  color-scheme:light;
+}
+html[data-theme="notion"] body{background:#FFFFFF;color:#111827;font-family:var(--nt-font);font-size:14px;line-height:1.6;
+  letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+html[data-theme="notion"] main{background:transparent}
+html[data-theme="notion"] ::selection{background:#111827;color:#FFFFFF}
+html[data-theme="notion"] ::placeholder{color:#9CA3AF !important;opacity:1 !important;font-weight:400 !important}
+html[data-theme="notion"] input,html[data-theme="notion"] textarea,html[data-theme="notion"] select,html[data-theme="notion"] button{font-family:inherit}
+
+/* 굵기 — 400/500/600/700 만 (app.css 의 800·900 을 모두 눕힌다) */
+html[data-theme="notion"] *{font-weight:400 !important}
+html[data-theme="notion"] b,html[data-theme="notion"] strong{font-weight:600 !important}
+html[data-theme="notion"] h1,html[data-theme="notion"] h2,html[data-theme="notion"] h3{font-weight:600 !important;letter-spacing:-.02em}
+/* 600 — 제목·이름·활성·주요 버튼 */
+html[data-theme="notion"] .brand .t,
+html[data-theme="notion"] .lkcard h1,
+html[data-theme="notion"] .tbar select,
+html[data-theme="notion"] nav.tabs button.on,
+html[data-theme="notion"] .btn.primary,
+html[data-theme="notion"] .btn.primary b,
+html[data-theme="notion"] .dtp-title,
+html[data-theme="notion"] .dtp-d.today,
+html[data-theme="notion"] .dtp-d.sel,
+html[data-theme="notion"] .dtp-btn.dtp-today,
+html[data-theme="notion"] table.grid tbody tr:not(.grprow) .who .nm,
+html[data-theme="notion"] tr.grprow .gin,
+html[data-theme="notion"] tr.grprow .gin .ttl,
+html[data-theme="notion"] .tbcol .tbname,
+html[data-theme="notion"] .seg button.on,
+html[data-theme="notion"] .mfchip.on,
+html[data-theme="notion"] .tvbtn.on,
+html[data-theme="notion"] .dchip.on,
+html[data-theme="notion"] .chipstyle.on,
+html[data-theme="notion"] .btnrow.on,
+html[data-theme="notion"] .stu.on,
+html[data-theme="notion"] .dhead h2,
+html[data-theme="notion"] .mhead b,
+html[data-theme="notion"] .todosum b,
+html[data-theme="notion"] .topsum .tschip b,
+html[data-theme="notion"] .mname,
+html[data-theme="notion"] .exSum .cSch b,
+html[data-theme="notion"] .prname,
+html[data-theme="notion"] .spcard .spname,
+html[data-theme="notion"] .ttstu b,
+html[data-theme="notion"] .ttallrow .nm{font-weight:600 !important}
+/* 500 — 라벨·버튼 글자·보조 텍스트·활성 태그 */
+html[data-theme="notion"] .tlbl,
+html[data-theme="notion"] .lbl,
+html[data-theme="notion"] .btn,
+html[data-theme="notion"] .btn.ghost,
+html[data-theme="notion"] .btn.extra,
+html[data-theme="notion"] .tbtn,
+html[data-theme="notion"] .tbar .tadd,
+html[data-theme="notion"] .btn-head,
+html[data-theme="notion"] .kbdchip,
+html[data-theme="notion"] .seg button,
+html[data-theme="notion"] .mfchip,
+html[data-theme="notion"] .gschip,
+html[data-theme="notion"] .dchip,
+html[data-theme="notion"] .chipstyle,
+html[data-theme="notion"] .tviewsw .tvbtn,
+html[data-theme="notion"] .dtp-nav,
+html[data-theme="notion"] .dtp-d,
+html[data-theme="notion"] .dtp-dow span,
+html[data-theme="notion"] .dtp-btn,
+html[data-theme="notion"] .dtp-sum,
+html[data-theme="notion"] .topsum .tschip,
+html[data-theme="notion"] .topsum .tstog,
+html[data-theme="notion"] .todayconsult button,
+html[data-theme="notion"] .tcdue,
+html[data-theme="notion"] .tdue,
+html[data-theme="notion"] .sbadge,
+html[data-theme="notion"] .who .abs,
+html[data-theme="notion"] .who .wno,
+html[data-theme="notion"] .qb,
+html[data-theme="notion"] .tsc,
+html[data-theme="notion"] .tstat,
+html[data-theme="notion"] .prnbtn,
+html[data-theme="notion"] .exbadge,
+html[data-theme="notion"] .exmini,
+html[data-theme="notion"] .badge-saved,
+html[data-theme="notion"] .tag-extra,
+html[data-theme="notion"] .tag-sp,
+html[data-theme="notion"] .tbcount,
+html[data-theme="notion"] .tcTtl,
+html[data-theme="notion"] .tttl,
+html[data-theme="notion"] .tmv,
+html[data-theme="notion"] .tbtn2,
+html[data-theme="notion"] .rmbtn,
+html[data-theme="notion"] .btnrow,
+html[data-theme="notion"] .tstar,
+html[data-theme="notion"] .mcount,
+html[data-theme="notion"] .rtab,
+html[data-theme="notion"] .nsub,
+html[data-theme="notion"] .ntog,
+html[data-theme="notion"] .pbtn,
+html[data-theme="notion"] .prbtn,
+html[data-theme="notion"] .prchip,
+html[data-theme="notion"] .prbadge,
+html[data-theme="notion"] .prstchip,
+html[data-theme="notion"] .chipst,
+html[data-theme="notion"] .testchip,
+html[data-theme="notion"] .mchip,
+html[data-theme="notion"] .ttallby,
+html[data-theme="notion"] .ttasb,
+html[data-theme="notion"] .exstu,
+html[data-theme="notion"] .drow .dact button,
+html[data-theme="notion"] .btncopy,
+html[data-theme="notion"] .btnreset,
+html[data-theme="notion"] .sqbtn,
+html[data-theme="notion"] .fv .fvbtn,
+html[data-theme="notion"] .dtp-disp{font-weight:500 !important}
+
+/* 포커스 — #2563EB (링크/포커스만) */
+html[data-theme="notion"] :focus-visible{outline:2px solid #2563EB;outline-offset:2px}
+html[data-theme="notion"] a{color:#2563EB}
+
+/* ───────────────────────── 2. 상단 헤더 — 흰 바탕 · 밑줄 탭 ───────────────────────── */
+html[data-theme="notion"] header.top{background:#FFFFFF;color:#111827;border-bottom:1px solid #E5E7EB;box-shadow:none}
+html[data-theme="notion"] .brand:focus-visible{outline:2px solid #2563EB;outline-offset:3px;border-radius:8px}
+html[data-theme="notion"] .logo{background-color:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;box-shadow:none}
+html[data-theme="notion"] .brand .t{color:#111827;font-size:16px;letter-spacing:-.02em;line-height:1.3}
+html[data-theme="notion"] .brand .s{color:#4B5563;font-size:11.5px;letter-spacing:0;margin-top:1px}
+
+html[data-theme="notion"] .tbar{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;box-shadow:none}
+html[data-theme="notion"] .tbar .tlbl{color:#4B5563;font-size:11.5px;letter-spacing:0}
+html[data-theme="notion"] .tbar select{color:#111827;font-weight:600 !important;font-size:14px}
+html[data-theme="notion"] .tbar select option{background:#FFFFFF;color:#111827}
+html[data-theme="notion"] .tbar .tadd,html[data-theme="notion"] .tbar .trename{background:#FFFFFF;border:1px solid #E5E7EB;color:#111827;
+  border-radius:8px;height:28px;padding:0 9px;font-size:11.5px;font-weight:500 !important;box-shadow:none;
+  transition:background 150ms ease-out,border-color 150ms ease-out,color 150ms ease-out}
+html[data-theme="notion"] .tbar .tadd:hover,html[data-theme="notion"] .tbar .trename:hover{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+
+/* 네비게이션 — 밑줄 탭: 활성 2px #111827 + 600 · 비활성 #4B5563(문서 규칙: 본문은 #4B5563+ 대비 4.5:1) */
+html[data-theme="notion"] nav.tabs{background:transparent;border:0;border-radius:0;padding:0;gap:2px;align-self:stretch;align-items:stretch}
+html[data-theme="notion"] nav.tabs button{display:inline-flex;align-items:center;gap:5px;background:transparent;color:#4B5563;
+  font-size:13.5px;font-weight:500 !important;letter-spacing:-.01em;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-1px;
+  padding:0 13px;transition:color 150ms ease-out,border-color 150ms ease-out}
+html[data-theme="notion"] nav.tabs button:hover{color:#111827;background:transparent}
+html[data-theme="notion"] nav.tabs button.on{color:#111827;background:transparent;border-bottom:2px solid #111827;font-weight:600 !important}
+html[data-theme="notion"] nav.tabs .tbadge{background:#F3F4F6;color:#4B5563;border-radius:6px;font-size:11px;font-weight:500 !important;
+  min-width:18px;height:18px;padding:0 5px;margin-left:4px}
+html[data-theme="notion"] nav.tabs button.on .tbadge{background:#111827;color:#FFFFFF}
+
+html[data-theme="notion"] header.top .right{color:#4B5563}
+html[data-theme="notion"] header.top .right a,html[data-theme="notion"] header.top a{color:#4B5563;text-decoration:none}
+html[data-theme="notion"] header.top .right a:hover{color:#111827;text-decoration:none}
+html[data-theme="notion"] #syncInfo{color:#4B5563;font-size:12px;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] #syncInfo.busy{color:#B45309}
+html[data-theme="notion"] .btn-head{background:#FFFFFF;border:1px solid #E5E7EB;color:#111827;border-radius:8px;height:32px;
+  padding:0 12px;font-size:12.5px;font-weight:500 !important;box-shadow:none;
+  transition:background 150ms ease-out,border-color 150ms ease-out,color 150ms ease-out}
+html[data-theme="notion"] .btn-head:hover{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] .btn-head:active{background:#E5E7EB}
+html[data-theme="notion"] #btnTheme .th-ic{border-color:currentColor;opacity:.8}
+html[data-theme="notion"] #btnTheme .th-pre{font-weight:500 !important;opacity:.75}
+
+/* ───────────────────────── 3. 접속 잠금 화면 ───────────────────────── */
+html[data-theme="notion"] #lock{background:#FFFFFF;background-image:none}
+html[data-theme="notion"] .lkcard{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;padding:24px 20px;color:#111827;box-shadow:none}
+html[data-theme="notion"] .lklogo{border-radius:8px;background-color:#FFFFFF;border:1px solid #E5E7EB;box-shadow:none}
+html[data-theme="notion"] .lkcard h1{color:#111827;font-size:26px;line-height:1.3;letter-spacing:-.02em;font-weight:700 !important}
+html[data-theme="notion"] .lkcard .lksub{color:#4B5563;font-size:13px}
+html[data-theme="notion"] .lkrow input{background:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0;color:#111827;box-shadow:none}
+html[data-theme="notion"] .lkrow input:focus{outline:none;border-bottom:1.5px solid #2563EB;box-shadow:none;background:transparent}
+html[data-theme="notion"] .lkrow button{background:#111827;border:1px solid #111827;border-radius:8px;color:#FFFFFF;font-size:14px;font-weight:600 !important;box-shadow:none}
+html[data-theme="notion"] .lkrow button:hover{background:#1F2937}
+html[data-theme="notion"] .lkrow button:active{background:#374151}
+html[data-theme="notion"] .lkmsg{font-size:12.5px;color:#4B5563}
+html[data-theme="notion"] .lkmsg.ok{color:#15803D}
+html[data-theme="notion"] .lkfoot{color:#4B5563;font-size:12px;letter-spacing:0}
+
+/* ───────────────────────── 4. 공통 버튼 · 입력 ───────────────────────── */
+html[data-theme="notion"] .lbl{color:#4B5563;font-size:13px;letter-spacing:0}
+html[data-theme="notion"] .kbdhint{color:#4B5563;font-size:12px}
+html[data-theme="notion"] kbd{background:#F3F4F6;border:1px solid #E5E7EB;border-bottom-width:1px;color:#111827}
+html[data-theme="notion"] .fchips-lbl{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .spacer{flex:1}
+
+html[data-theme="notion"] .btn{border-radius:8px;height:40px;padding:0 16px;font-size:14px;font-weight:500 !important;letter-spacing:-.01em;
+  transition:background 150ms ease-out,border-color 150ms ease-out,color 150ms ease-out}
+html[data-theme="notion"] .btn.mini{height:40px;padding:0 14px;font-size:13.5px}
+html[data-theme="notion"] .btn.primary{background:#111827;border:1px solid #111827;color:#FFFFFF;font-size:14px;font-weight:600 !important;
+  height:40px;padding:0 18px;border-radius:8px;box-shadow:none;letter-spacing:-.01em}
+html[data-theme="notion"] .btn.primary:hover{background:#1F2937;border-color:#1F2937}
+html[data-theme="notion"] .btn.primary:active{background:#374151;border-color:#374151}
+html[data-theme="notion"] .btn.primary.mini{height:40px;font-size:14px;padding:0 14px}
+html[data-theme="notion"] .btn.ghost{background:#FFFFFF;border:1px solid #E5E7EB;color:#111827;font-weight:500 !important}
+html[data-theme="notion"] .btn.ghost:hover{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] .btn.ghost:active{background:#E5E7EB}
+html[data-theme="notion"] .btn.ghost b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .btn.extra{background:#FFFFFF;border:1px solid #E5E7EB;color:#111827;font-weight:500 !important;box-shadow:none}
+html[data-theme="notion"] .btn.extra:hover{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] .btn:disabled{opacity:.45}
+html[data-theme="notion"] .extra-bar .btn.primary{background:#FFFFFF;border:1px solid #E5E7EB;color:#111827;height:40px;font-size:13.5px;padding:0 14px;font-weight:500 !important}
+html[data-theme="notion"] .extra-bar .btn.primary:hover{background:#F3F4F6}
+html[data-theme="notion"] #tip button.primary{background:#111827;border-color:#111827;color:#FFFFFF;font-weight:600 !important}
+
+html[data-theme="notion"] .tbtn{background:#FFFFFF;border:1px solid #E5E7EB;color:#111827;border-radius:8px;
+  font-size:13px;font-weight:500 !important;height:34px;padding:0 11px;letter-spacing:0;
+  transition:background 150ms ease-out,border-color 150ms ease-out}
+html[data-theme="notion"] .tbtn:hover{background:#F3F4F6;border-color:#E5E7EB}
+html[data-theme="notion"] .tbtn:active{background:#E5E7EB}
+html[data-theme="notion"] .tbtn:disabled{background:#FFFFFF;border:1px solid #E5E7EB;color:#4B5563;font-weight:400 !important;opacity:.55}
+
+/* 요일 세그먼트(월~토) — 네비 탭과 같은 밑줄 탭 결 */
+html[data-theme="notion"] .seg{background:transparent;border:0;border-radius:0;padding:0;gap:2px}
+html[data-theme="notion"] .seg button{background:transparent;color:#4B5563;border-radius:0;font-size:13px;font-weight:500 !important;
+  border-bottom:2px solid transparent;height:32px;min-width:34px}
+html[data-theme="notion"] .seg button:hover{background:#F3F4F6;color:#111827}
+html[data-theme="notion"] .seg button.on{background:transparent;color:#111827;font-weight:600 !important;border-bottom:2px solid #111827}
+html[data-theme="notion"] .seg button:focus-visible{outline-offset:-2px}
+
+/* 필터 칩 — 회색 태그 (#F3F4F6/#4B5563) · 활성 #111827 흰 글자 */
+html[data-theme="notion"] .mfchips{background:transparent;border:0;border-radius:0;padding:0;gap:4px}
+html[data-theme="notion"] .mfchip{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:12px;font-weight:500 !important;
+  height:28px;padding:0 9px;
+  transition:background 150ms ease-out,color 150ms ease-out}
+html[data-theme="notion"] .mfchip:hover{background:#E5E7EB;color:#111827}
+html[data-theme="notion"] .mfchip.on,html[data-theme="notion"] .mfchip.on.s5,html[data-theme="notion"] .mfchip.on.s7,
+html[data-theme="notion"] .mfchip.on.sp,html[data-theme="notion"] .mfchip.memo.on,html[data-theme="notion"] .mfchips .mfchip.on.pn{background:#111827;color:#FFFFFF;font-weight:600 !important}
+html[data-theme="notion"] .mfchip .n,html[data-theme="notion"] .mfchip.on .n{opacity:.85;font-variant-numeric:tabular-nums;margin-left:3px;font-size:11.5px}
+html[data-theme="notion"] .mfchip.pn,html[data-theme="notion"] .mfchips .mfchip.pn,html[data-theme="notion"] .mfchips .mfchip.pn:hover{color:#4B5563}
+html[data-theme="notion"] .mfchips .mfchip.on.pn{color:#FFFFFF}
+
+html[data-theme="notion"] .gschip{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:12px;font-weight:500 !important;height:28px;padding:0 9px}
+html[data-theme="notion"] .gschip:hover{background:#E5E7EB;color:#111827;border-color:transparent}
+html[data-theme="notion"] .gschip.on{background:#111827;color:#FFFFFF;border-color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .gsbar .gslbl,html[data-theme="notion"] .side .gsbar .gslbl{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .fchips-lbl,html[data-theme="notion"] .fchips-lbl .fchips-lbl{color:#4B5563}
+
+/* 단축키 칩 + 말풍선(팝오버) */
+html[data-theme="notion"] .kbdchip{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#4B5563;font-size:12px;font-weight:500 !important;height:30px;padding:0 10px}
+html[data-theme="notion"] .kbdchip:hover,html[data-theme="notion"] .kbdchip:focus-visible,html[data-theme="notion"] .kbdchip.open{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] .kbdchip::after{background:#111827;color:#FFFFFF;border:0;border-radius:8px;font-size:12px;font-weight:400 !important;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+html[data-theme="notion"] .kbdchip::before{border-top-color:#111827}
+
+/* 검색 칸 — 투명 + 하단 1px #E5E7EB, 포커스 #2563EB 1.5px */
+html[data-theme="notion"] .search input,html[data-theme="notion"] #view-input .bar .search input{background:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0;
+  color:#111827;font-size:13.5px;font-weight:400 !important;height:32px;padding:0 4px;box-shadow:none}
+html[data-theme="notion"] .search input::placeholder{color:#9CA3AF}
+html[data-theme="notion"] .search input:focus{outline:none;border-bottom:1.5px solid #2563EB;box-shadow:none;background:transparent}
+
+/* 날짜 칸 — 투명 + 하단선 (v102 한글 날짜 그대로, 글꼴만 Pretendard·tabular-nums) */
+html[data-theme="notion"] .dtp-wrap{background:transparent;border-radius:0;font-weight:500;min-width:144px}
+html[data-theme="notion"] .dtp-wrap > input[type=date]{background-color:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0;box-shadow:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234B5563' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;background-size:16px 16px}
+html[data-theme="notion"] .dtp-wrap > input[type=date]:focus{outline:none;border-bottom:1.5px solid #2563EB}
+html[data-theme="notion"] .dtp-disp{color:#111827;font-family:var(--nt-font);font-size:1em;font-weight:500 !important;letter-spacing:0;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] .dtp-disp.empty{color:#9CA3AF;font-weight:400 !important}
+html[data-theme="notion"] input[type=date]{background-color:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0;color:#111827;box-shadow:none}
+
+/* 범용 입력칸 — 투명 · 하단 1px #E5E7EB · 포커스 #2563EB 1.5px */
+html[data-theme="notion"] input[type="text"],
+html[data-theme="notion"] input[type="search"],
+html[data-theme="notion"] input[type="password"],
+html[data-theme="notion"] input[type="number"],
+html[data-theme="notion"] input[type="time"],
+html[data-theme="notion"] textarea,
+html[data-theme="notion"] select{background:transparent !important;border:0 !important;border-bottom:1px solid #E5E7EB !important;
+  border-radius:0 !important;box-shadow:none !important;color:#111827 !important}
+html[data-theme="notion"] input[type="text"]:focus,
+html[data-theme="notion"] input[type="search"]:focus,
+html[data-theme="notion"] input[type="password"]:focus,
+html[data-theme="notion"] input[type="number"]:focus,
+html[data-theme="notion"] input[type="time"]:focus,
+html[data-theme="notion"] textarea:focus,
+html[data-theme="notion"] select:focus{outline:none !important;border-bottom:1.5px solid #2563EB !important;box-shadow:none !important}
+
+/* ───────────────────────── 5. 보조 띠 (요약 바 · D-day · 보강) ───────────────────────── */
+html[data-theme="notion"] .extra-bar{background:#F9FAFB;border:1px dashed #E5E7EB;border-radius:10px;box-shadow:none}
+html[data-theme="notion"] .extra-bar .lbl{color:#4B5563}
+html[data-theme="notion"] .extra-bar input{background:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0;color:#111827;box-shadow:none}
+html[data-theme="notion"] .extra-bar input:focus{outline:none;border-bottom:1.5px solid #2563EB;box-shadow:none}
+html[data-theme="notion"] .extra-bar .hint{color:#4B5563;font-size:12px}
+
+html[data-theme="notion"] .exjump{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none}
+html[data-theme="notion"] .exjump .lab{color:#4B5563;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .exjump button{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:12px;font-weight:500 !important;height:28px;padding:0 9px}
+html[data-theme="notion"] .exjump button:hover{background:#E5E7EB;color:#111827}
+html[data-theme="notion"] .exjump button .d{font-weight:600 !important;font-variant-numeric:tabular-nums}
+
+html[data-theme="notion"] .gbmiss.open{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none}
+html[data-theme="notion"] .gbmiss .lab{color:#4B5563;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .gbmiss button{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#4B5563;font-size:12px;font-weight:500 !important;height:28px;padding:0 9px}
+html[data-theme="notion"] .gbmiss button:hover{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] .gbmiss .gbtog{background:transparent;border-color:transparent;color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .gbmiss.open .gbtog{background:#FFFFFF;border-color:#E5E7EB}
+html[data-theme="notion"] .gbmiss .gbtog .cnt{color:#111827;font-weight:600 !important;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] .gbmiss .gbtog .ar{color:#4B5563}
+html[data-theme="notion"] .gbmiss .sep{color:#E5E7EB}
+
+html[data-theme="notion"] .dday{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none}
+html[data-theme="notion"] .dday .ddh:hover{background:#F9FAFB}
+html[data-theme="notion"] .dday .ddt{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .dday .ddn{background:#111827;border:1px solid #111827;border-radius:6px;color:#FFFFFF;font-family:inherit;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .dday .ddtxt{color:#111827;font-size:12px}
+html[data-theme="notion"] .dday .ddtxt b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .dday .ddtxt .sep{color:#E5E7EB}
+html[data-theme="notion"] .dday .ddtxt .hot{color:#B45309}
+html[data-theme="notion"] .dday .ar{color:#4B5563}
+html[data-theme="notion"] .ddchip{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .ddchip:hover{background:#E5E7EB}
+html[data-theme="notion"] .ddchip b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .ddchip .g{background:#E5E7EB;color:#111827;border-radius:4px;font-size:11px}
+html[data-theme="notion"] .ddchip .exm{color:#4B5563}
+html[data-theme="notion"] .ddchip .st{font-size:11.5px;border-radius:4px;background:#E5E7EB;color:#111827}
+html[data-theme="notion"] .ddchip.hot .st{background:#DC2626;color:#FFFFFF}
+html[data-theme="notion"] .ddchip.soon .st{background:#B45309;color:#FFFFFF}
+html[data-theme="notion"] .ddchip.exam .st{background:#111827;color:#FFFFFF}
+html[data-theme="notion"] .ddchip.off .st,html[data-theme="notion"] .ddchip.grad .st,
+html[data-theme="notion"] .ddchip.open .st,html[data-theme="notion"] .ddchip.vac .st,html[data-theme="notion"] .ddchip.before .st{background:#E5E7EB;color:#111827}
+
+/* 오늘 상담 + 요약 띠 (#topBars) */
+html[data-theme="notion"] #topBars{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none}
+html[data-theme="notion"] #topBars .todayconsult{background:transparent;border:0;margin:0;padding:0}
+html[data-theme="notion"] #topBars .todayconsult .lab{color:#4B5563;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] #topBars .todayconsult button{background:#F3F4F6;border:0;border-radius:6px;color:#111827;font-size:12px;font-weight:500 !important;height:28px;padding:0 9px}
+html[data-theme="notion"] #topBars .todayconsult button:hover{background:#E5E7EB;color:#111827}
+html[data-theme="notion"] #topBars .topsum{background:transparent;border:0;box-shadow:none}
+html[data-theme="notion"] #topBars .topsum .tschip{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:12px;font-weight:500 !important;height:28px;padding:0 9px}
+html[data-theme="notion"] #topBars .topsum .tschip b{color:#111827;font-weight:600 !important;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] #topBars .topsum .tschip.ex,html[data-theme="notion"] #topBars .topsum .tschip.gb,html[data-theme="notion"] #topBars .topsum .tschip.dd{background:#F3F4F6;color:#4B5563}
+html[data-theme="notion"] #topBars .topsum .tschip:hover,html[data-theme="notion"] #topBars .topsum .tstog:hover{background:#E5E7EB;color:#111827}
+html[data-theme="notion"] #topBars .topsum .tstog{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#4B5563;font-size:12px;font-weight:500 !important;height:28px;padding:0 9px}
+html[data-theme="notion"] #topBars .topsum .tstog .ar{color:#4B5563}
+html[data-theme="notion"] #topBars .todayconsult:not(.hidden) + .topsum:not(.hidden){border-left:1px solid #E5E7EB}
+
+/* ───────────────────────── 6. 오늘의 수업 입력 표 ───────────────────────── */
+html[data-theme="notion"] .tablewrap{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none}
+html[data-theme="notion"] table.grid thead th{background:#FFFFFF;color:#4B5563;border-bottom:1px solid #E5E7EB;font-size:12px;
+  font-weight:500 !important;letter-spacing:0;padding:10px}
+html[data-theme="notion"] table.grid thead th small{color:#4B5563;font-size:11.5px;font-weight:400 !important;letter-spacing:0}
+html[data-theme="notion"] table.grid thead th.th-test,html[data-theme="notion"] table.grid thead th.th-memo{background:#FFFFFF;color:#4B5563}
+html[data-theme="notion"] table.grid thead th.th-test small,html[data-theme="notion"] table.grid thead th.th-memo small{color:#4B5563}
+
+html[data-theme="notion"] table.grid tbody tr{background:#FFFFFF}
+html[data-theme="notion"] table.grid tbody td{border-bottom:1px solid #E5E7EB;color:#111827}
+html[data-theme="notion"] table.grid tbody tr.alt:not(.checked):not(.absent-saved){background:#FFFFFF}
+html[data-theme="notion"] table.grid tbody tr.checked{background:#F3F4F6}
+html[data-theme="notion"] table.grid tbody tr:not(.grprow):not(.absent-saved):focus-within{background:#F9FAFB;box-shadow:inset 2px 0 0 #111827}
+html[data-theme="notion"] table.grid tbody tr.has-rec td.c-who{box-shadow:inset 2px 0 0 #15803D}
+html[data-theme="notion"] table.grid tbody tr.saved{animation:none}
+html[data-theme="notion"] table.grid tbody tr.absent-saved,html[data-theme="notion"] table.grid tbody tr.absent-saved.checked{background:#FFFFFF}
+html[data-theme="notion"] table.grid tbody tr.absent-saved:focus-within{background:#F9FAFB;box-shadow:inset 2px 0 0 #DC2626}
+html[data-theme="notion"] table.grid tbody tr.absent-saved.has-rec td.c-who{box-shadow:none}
+html[data-theme="notion"] td.c-chk input{accent-color:#111827}
+html[data-theme="notion"] .who .nm,html[data-theme="notion"] table.grid tbody tr:not(.grprow) .who .nm{color:#111827;font-size:15px;font-weight:600 !important;letter-spacing:-.02em}
+html[data-theme="notion"] tr.absent .nm,html[data-theme="notion"] tr.absent .who .nm,html[data-theme="notion"] tr.absent .who .nm{color:#4B5563;text-decoration:line-through}
+html[data-theme="notion"] .who .wno{color:#4B5563;font-family:inherit;font-size:11.5px;font-weight:500 !important}
+html[data-theme="notion"] .who .wno:hover{border-color:#E5E7EB;background:#F3F4F6;color:#111827}
+html[data-theme="notion"] .who .wno.off,html[data-theme="notion"] .who .wno.off:hover{color:#9CA3AF}
+html[data-theme="notion"] .who input.noedit{background:#FFFFFF;border:1px solid #2563EB;color:#111827;border-radius:4px;font-weight:500 !important}
+html[data-theme="notion"] .who .dh{color:#4B5563}
+html[data-theme="notion"] .who .abs{background:#F3F4F6;border:1px solid transparent;color:#4B5563;border-radius:6px;font-size:11.5px;font-weight:500 !important;padding:1px 7px}
+html[data-theme="notion"] .who .abs:hover{border-color:#DC2626;background:#FFFFFF;color:#DC2626}
+html[data-theme="notion"] .who .abs.on{background:#DC2626;border-color:#DC2626;color:#FFFFFF}
+html[data-theme="notion"] .sbadge{background:#F3F4F6;border:0;color:#4B5563;border-radius:6px;font-size:11.5px;font-weight:500 !important;padding:1px 7px}
+html[data-theme="notion"] .sbadge:hover{background:#E5E7EB;color:#111827}
+html[data-theme="notion"] .sbadge.s5,html[data-theme="notion"] .sbadge.s7,html[data-theme="notion"] .sbadge.sp{background:#F3F4F6;border-color:transparent;color:#4B5563}
+html[data-theme="notion"] .sbadge.s5:hover,html[data-theme="notion"] .sbadge.s7:hover{background:#E5E7EB;color:#111827}
+html[data-theme="notion"] .badge-saved{background:#FFFFFF;border:1px solid #15803D;color:#15803D;border-radius:6px;font-size:11.5px;font-weight:500 !important;padding:1px 7px}
+html[data-theme="notion"] .badge-saved.abs-saved{background:#DC2626;border-color:#DC2626;color:#FFFFFF}
+html[data-theme="notion"] .who .row2 .badge-saved:not(.abs-saved){background:transparent;border-color:transparent;color:#15803D;font-size:11.5px;font-weight:500 !important;padding:0 2px}
+html[data-theme="notion"] .who .row2 .badge-saved:not(.abs-saved)::before{background:#15803D}
+html[data-theme="notion"] .tag-extra,html[data-theme="notion"] .tag-sp{background:#F3F4F6;border:0;color:#4B5563;border-radius:6px;font-size:11.5px;font-weight:500 !important;padding:1px 7px}
+html[data-theme="notion"] .who .row2 .prnbtn{background:#FFFFFF;border:1px solid #E5E7EB;color:#4B5563;border-radius:6px;font-size:11.5px;font-weight:500 !important;height:22px;padding:0 8px;box-shadow:none}
+html[data-theme="notion"] .who .row2 .prnbtn.on{background:#F3F4F6;border-color:transparent;color:#111827;font-size:11.5px;height:22px;font-weight:500 !important}
+html[data-theme="notion"] .who .row2 .prnbtn.on:hover,html[data-theme="notion"] .who .row2 .prnbtn.on:focus-visible{background:#E5E7EB;border-color:transparent;color:#111827}
+html[data-theme="notion"] .who .row2 .prnbtn.cont.on{background:#FFFFFF;border:1px solid #B45309;color:#B45309}
+html[data-theme="notion"] .who .row2 .prnbtn.cont.on:hover,html[data-theme="notion"] .who .row2 .prnbtn.cont.on:focus-visible{background:#F9FAFB;color:#B45309}
+html[data-theme="notion"] table.grid tbody tr.absent-saved .who .row2 .prnbtn.on{background:#F3F4F6;border-color:transparent;color:#111827}
+html[data-theme="notion"] table.grid tbody tr.absent-saved .who .row2 .prnbtn.cont.on{background:#FFFFFF;border-color:#B45309;color:#B45309}
+html[data-theme="notion"] .who .row2 .rmbtn{color:#4B5563;border-radius:6px}
+html[data-theme="notion"] .who .row2 .rmbtn:hover,html[data-theme="notion"] .who .row2 .rmbtn:focus-visible,html[data-theme="notion"] .who .row2 .rmbtn.on{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] .sqbtn{background:#FFFFFF;border:1px solid #E5E7EB;color:#4B5563;border-radius:6px;font-size:11.5px;height:24px;font-weight:500 !important}
+html[data-theme="notion"] .sqbtn:hover{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] .sqbtn.icon{width:24px;height:24px;border-radius:6px;font-size:11.5px}
+html[data-theme="notion"] .who .row2 .sqbtn{background:#FFFFFF;border:1px solid #E5E7EB;color:#4B5563;border-radius:6px;font-size:11.5px}
+html[data-theme="notion"] .exbadge{background:#F3F4F6;border:0;border-radius:6px;font-size:11.5px;color:#4B5563;font-weight:500 !important}
+html[data-theme="notion"] .exbadge.ex-hot{background:#DC2626;color:#FFFFFF}
+html[data-theme="notion"] .exbadge.ex-soon{background:#B45309;color:#FFFFFF}
+html[data-theme="notion"] .exbadge.ex-exam{background:#111827;color:#FFFFFF}
+html[data-theme="notion"] .exbadge.ex-after{background:#FFFFFF;border:1px solid #15803D;color:#15803D}
+html[data-theme="notion"] .exbadge.ex-before,html[data-theme="notion"] .exbadge.ex-off,html[data-theme="notion"] .exbadge.ex-grad,
+html[data-theme="notion"] .exbadge.ex-open,html[data-theme="notion"] .exbadge.ex-vac,html[data-theme="notion"] .exbadge.ex-mok{background:#F3F4F6;color:#4B5563}
+
+/* 지난 수업 칸 */
+html[data-theme="notion"] .last .lc{color:#4B5563;font-size:13px;line-height:1.6}
+html[data-theme="notion"] .last .ld{color:#4B5563;font-family:inherit;font-weight:400 !important;font-size:11.5px;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] .last .lrec{padding:3px 0 4px;border-top:1px dashed #E5E7EB}
+html[data-theme="notion"] .last .lrec:first-child{border-top:0}
+html[data-theme="notion"] .last .lrec .ld .old{background:#F3F4F6;color:#4B5563;border-radius:4px;font-size:11.5px}
+html[data-theme="notion"] .last .lrec.older .lc{color:#4B5563}
+html[data-theme="notion"] .last .ln{color:#B45309;font-size:11.5px;font-weight:500 !important}
+html[data-theme="notion"] .last .lm,html[data-theme="notion"] .last .lt{background:#F3F4F6;border:0;color:#4B5563;border-radius:6px;font-size:11.5px;font-weight:500 !important}
+html[data-theme="notion"] .last .none{color:#4B5563;font-size:12.5px}
+html[data-theme="notion"] .last .copy{background:#FFFFFF;border:1px dashed #E5E7EB;color:#4B5563;border-radius:6px;font-size:11.5px;font-weight:500 !important}
+html[data-theme="notion"] .last .copy:hover{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+
+/* 빠른 태그 버튼 (개념노트 · 문제풀이 · 시험대비) */
+html[data-theme="notion"] td.today .qb,html[data-theme="notion"] td.today .qb.note{background:#F3F4F6;border:0;color:#4B5563;border-radius:6px;font-size:11.5px;font-weight:500 !important;height:24px;padding:0 8px;letter-spacing:0}
+html[data-theme="notion"] td.today .qb:hover,html[data-theme="notion"] td.today .qb.note:hover,html[data-theme="notion"] td.today .qb:active,html[data-theme="notion"] td.today .qb.note:active{background:#E5E7EB;border:0;color:#111827}
+html[data-theme="notion"] table.grid tbody tr:focus-within td.today .qb,html[data-theme="notion"] table.grid tbody tr:focus-within td.today .qb.note{background:#111827;border:0;color:#FFFFFF;font-weight:500 !important}
+
+/* 입력칸 — 투명 · 하단 1px #E5E7EB · 포커스 #2563EB 1.5px */
+html[data-theme="notion"] table.grid tbody td.today textarea,html[data-theme="notion"] table.grid tbody td.note textarea,
+html[data-theme="notion"] table.grid tbody td.test .ttp input,html[data-theme="notion"] table.grid tbody td.memo textarea{
+  background:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0;color:#111827;box-shadow:none;
+  font-size:14px;font-weight:400 !important;line-height:1.55;padding:4px 0 6px}
+html[data-theme="notion"] table.grid tbody td.memo textarea{background:transparent;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] #inputGrid textarea::placeholder,html[data-theme="notion"] #inputGrid input::placeholder{color:#9CA3AF;opacity:1;font-weight:400 !important;font-size:13px}
+html[data-theme="notion"] table.grid tbody td.today textarea:hover,html[data-theme="notion"] table.grid tbody td.note textarea:hover,
+html[data-theme="notion"] table.grid tbody td.test .ttp input:hover,html[data-theme="notion"] table.grid tbody td.memo textarea:hover{border-bottom-color:#9CA3AF;background:transparent}
+html[data-theme="notion"] table.grid tbody td.today textarea:focus,html[data-theme="notion"] table.grid tbody td.note textarea:focus,
+html[data-theme="notion"] table.grid tbody td.test .ttp input:focus,html[data-theme="notion"] table.grid tbody td.memo textarea:focus{
+  outline:none;border-bottom:1.5px solid #2563EB;background:transparent;box-shadow:none}
+html[data-theme="notion"] table.grid tbody td.test .ttp input.tp-s{color:#111827;font-family:inherit;font-weight:500 !important}
+html[data-theme="notion"] table.grid tbody td.test .ttp input.tp-s::placeholder{font-weight:400 !important;color:#9CA3AF}
+html[data-theme="notion"] table.grid tbody td.test .ttp input::placeholder{font-size:12px}
+html[data-theme="notion"] .tscore{background:#F3F4F6;border:0;color:#111827;border-radius:6px;font-family:inherit;font-size:11.5px;font-weight:500 !important}
+html[data-theme="notion"] td.act .btnrow{background:#FFFFFF;border:1px solid #E5E7EB;color:#111827;border-radius:8px;font-size:12.5px;font-weight:500 !important;
+  box-shadow:none;transition:background 150ms ease-out,border-color 150ms ease-out}
+html[data-theme="notion"] td.act .btnrow:hover{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] td.act .btnrow.on{background:#F3F4F6;border-color:#E5E7EB;color:#111827;font-weight:600 !important}
+html[data-theme="notion"] td.act .btnrow.on:hover{background:#E5E7EB}
+html[data-theme="notion"] td.act .btnrow.pending{background:#FFFFFF;border-color:#E5E7EB;color:#4B5563}
+
+/* 시간대 그룹 머리줄 */
+html[data-theme="notion"] tr.grprow > td{background:transparent}
+html[data-theme="notion"] tr.grprow .gin{color:#111827;font-size:13px}
+html[data-theme="notion"] tr.grprow .gin .ic,html[data-theme="notion"] tr.grprow.g5 .gin .ic,html[data-theme="notion"] tr.grprow.g7 .gin .ic,html[data-theme="notion"] tr.grprow.g0 .gin .ic{background:#F3F4F6;color:#4B5563;border-radius:6px}
+html[data-theme="notion"] tr.grprow.g5 .gin .ttl,html[data-theme="notion"] tr.grprow.g7 .gin .ttl,html[data-theme="notion"] tr.grprow.gsp .gin{color:#111827}
+html[data-theme="notion"] tr.grprow .gin .cnt{background:#F3F4F6;color:#4B5563;border-radius:6px;font-family:inherit;font-size:11.5px;font-weight:500 !important}
+html[data-theme="notion"] tr.grprow .gin .ln{background:#E5E7EB}
+html[data-theme="notion"] tr.grprow .gin .hint{color:#4B5563;font-size:11.5px}
+html[data-theme="notion"] tr.grprow.gsp .ic{background:#F3F4F6;color:#4B5563}
+html[data-theme="notion"] tr.is-sp > td.who{background:#F9FAFB}
+html[data-theme="notion"] .empty{color:#4B5563}
+html[data-theme="notion"] .emptybox .big{color:#111827;font-weight:500 !important}
+html[data-theme="notion"] .emptybox .big .tname{color:#111827}
+html[data-theme="notion"] .emptybox .sub{color:#4B5563;font-size:13px}
+html[data-theme="notion"] .emptybox .sub b{color:#111827}
+
+/* ───────────────────────── 7. 자체 한글 달력 (v100~v102) — 팝오버(유일한 그림자) ───────────────────────── */
+html[data-theme="notion"] .dtp-back{background:rgba(17,24,39,.24)}
+html[data-theme="notion"] .dtp-pop{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;color:#111827;
+  box-shadow:0 4px 16px rgba(0,0,0,.08);font-family:var(--nt-font);padding:12px 12px 10px}
+html[data-theme="notion"] .dtp-title{color:#111827;font-family:var(--nt-font);font-size:15px;font-weight:600 !important;letter-spacing:-.02em}
+html[data-theme="notion"] .dtp-nav{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#4B5563;font-size:15px;font-weight:500 !important;box-shadow:none}
+html[data-theme="notion"] .dtp-nav:hover{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] .dtp-dow span{color:#4B5563;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .dtp-dow span.sun,html[data-theme="notion"] .dtp-dow span.sat{color:#4B5563}
+html[data-theme="notion"] .dtp-d{color:#111827;border-radius:8px;font-family:var(--nt-font);font-weight:500 !important;font-size:13.5px;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] .dtp-d:hover{background:#F3F4F6;color:#111827}
+html[data-theme="notion"] .dtp-d.sun,html[data-theme="notion"] .dtp-d.sat{color:#111827}
+html[data-theme="notion"] .dtp-d.out,html[data-theme="notion"] .dtp-d.out:hover{color:#4B5563;background:transparent}
+html[data-theme="notion"] .dtp-d.today{box-shadow:inset 0 0 0 1.5px #111827;color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .dtp-d.sel,html[data-theme="notion"] .dtp-d.sel:hover{background:#111827;color:#FFFFFF;font-weight:600 !important;box-shadow:none}
+html[data-theme="notion"] .dtp-d.off,html[data-theme="notion"] .dtp-d.off:hover{color:#9CA3AF;background:transparent}
+html[data-theme="notion"] .dtp-d.off.today{box-shadow:inset 0 0 0 1.5px #E5E7EB}
+html[data-theme="notion"] .dtp-dots i.todo{background:#B45309}
+html[data-theme="notion"] .dtp-dots i.pr{background:#2563EB}
+html[data-theme="notion"] .dtp-d.sel .dtp-dots i{box-shadow:none;outline:1px solid #FFFFFF;outline-offset:0;border-radius:50%}
+html[data-theme="notion"] .dtp-info{border-top:1px solid #E5E7EB;color:#4B5563;font-size:12px}
+html[data-theme="notion"] .dtp-leg{color:#4B5563;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .dtp-leg i.todo{background:#B45309}
+html[data-theme="notion"] .dtp-leg i.pr{background:#2563EB}
+html[data-theme="notion"] .dtp-sum{color:#111827;font-weight:500 !important;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] .dtp-btn{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#111827;font-size:12px;font-weight:500 !important;height:32px;padding:0 12px;box-shadow:none}
+html[data-theme="notion"] .dtp-btn:hover{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] .dtp-btn:disabled{background:#FFFFFF;border-color:#E5E7EB;color:#9CA3AF;opacity:.55}
+html[data-theme="notion"] .dtp-btn.ghost{background:#FFFFFF}
+html[data-theme="notion"] .dtp-btn.dtp-today{background:#FFFFFF;border-color:#111827;color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .dtp-btn.dtp-today:hover{background:#F3F4F6;border-color:#111827;color:#111827}
+
+/* ───────────────────────── 8. 🔍 학생별 진도 조회 ───────────────────────── */
+html[data-theme="notion"] #view-lookup .side,html[data-theme="notion"] .detail{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none}
+html[data-theme="notion"] .side .top{border-bottom:1px solid #E5E7EB}
+html[data-theme="notion"] .side input,html[data-theme="notion"] #qLookup{background:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0;color:#111827;box-shadow:none}
+html[data-theme="notion"] .side input:focus{outline:none;border-bottom:1.5px solid #2563EB;box-shadow:none}
+html[data-theme="notion"] .side .gschip{background:#F3F4F6;border-color:transparent;color:#4B5563}
+html[data-theme="notion"] .side .gschip.on{background:#111827;border-color:#111827;color:#FFFFFF}
+html[data-theme="notion"] .gtitle{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .stu{color:#111827;border-radius:8px}
+html[data-theme="notion"] .stu:hover{background:#F3F4F6}
+html[data-theme="notion"] .stu.on{background:#F3F4F6;color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .stu .n{font-weight:500 !important}
+html[data-theme="notion"] .stu.on .n{font-weight:600 !important}
+html[data-theme="notion"] .stu .d,html[data-theme="notion"] .stu .c{color:#4B5563;font-family:inherit;font-size:12px;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] .stu.out .n{color:#4B5563}
+html[data-theme="notion"] .exmini{background:#F3F4F6;border:0;color:#4B5563;border-radius:6px;font-size:11.5px;font-weight:500 !important}
+html[data-theme="notion"] .exmini.ex-hot{background:#DC2626;color:#FFFFFF}
+html[data-theme="notion"] .exmini.ex-soon{background:#B45309;color:#FFFFFF}
+html[data-theme="notion"] .exmini.ex-exam{background:#111827;color:#FFFFFF}
+html[data-theme="notion"] .exmini.ex-after{background:#FFFFFF;border:1px solid #15803D;color:#15803D}
+html[data-theme="notion"] .exmini.ex-before,html[data-theme="notion"] .exmini.ex-mok{background:#F3F4F6;color:#4B5563}
+html[data-theme="notion"] .otoggle{background:#FFFFFF;border:1px dashed #E5E7EB;color:#111827;border-radius:8px;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .otoggle:hover{background:#F9FAFB;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] .otoggle b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .otoggle .hint,html[data-theme="notion"] .otoggle .ar{color:#4B5563}
+html[data-theme="notion"] .detail{color:#111827}
+html[data-theme="notion"] .dhead{border-bottom:1px solid #E5E7EB}
+html[data-theme="notion"] .dhead h2{color:#111827;font-size:18px;line-height:1.35}
+html[data-theme="notion"] .dhead .sub{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .dhead .noteopen{background:#FFFFFF;border:1px solid #E5E7EB;color:#111827;border-radius:6px;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .ph{color:#4B5563}
+html[data-theme="notion"] .lksum{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px}
+html[data-theme="notion"] .lksline{color:#4B5563;font-size:12.5px}
+html[data-theme="notion"] .lksline b,html[data-theme="notion"] .lksline .lkmon{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .lksline .lksep{color:#E5E7EB}
+html[data-theme="notion"] .lknote{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#111827}
+html[data-theme="notion"] .lknote:hover{background:#F3F4F6}
+html[data-theme="notion"] .lknote .lknlbl,html[data-theme="notion"] .lknote .lknsbj{color:#111827}
+html[data-theme="notion"] .lknote .lknpct{color:#4B5563}
+html[data-theme="notion"] .lknote .lknbar{background:#E5E7EB}
+html[data-theme="notion"] .lknote .lknbar i{background:#111827}
+html[data-theme="notion"] .lknote .lknnow,html[data-theme="notion"] .lknote .lkgo{color:#4B5563}
+html[data-theme="notion"] .lkrec{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:6px;color:#111827}
+html[data-theme="notion"] .lkrec .lkrlbl,html[data-theme="notion"] .lkrec .lkrd{color:#4B5563}
+html[data-theme="notion"] .tl .item{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;box-shadow:none}
+html[data-theme="notion"] .tl .item.is-abs{background:#F9FAFB;border-color:#E5E7EB}
+html[data-theme="notion"] .tl .d{color:#4B5563;font-family:inherit;font-size:12px;font-weight:400 !important;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] .tl .d small{color:#4B5563;font-size:11.5px}
+html[data-theme="notion"] .tl .body .c,html[data-theme="notion"] .tl .body .it{color:#111827}
+html[data-theme="notion"] .tl .body .c.none{color:#4B5563}
+html[data-theme="notion"] .tl .tlbl{background:#F3F4F6;border:0;color:#4B5563;border-radius:6px;font-size:11.5px}
+html[data-theme="notion"] .tl .body .n{background:#F3F4F6;border:0;color:#4B5563;border-radius:6px}
+html[data-theme="notion"] .tl .body .n.abs{background:#DC2626;border-color:#DC2626;color:#FFFFFF}
+html[data-theme="notion"] .tl .body .im{background:transparent;border:1px dashed #E5E7EB;color:#4B5563;border-radius:6px}
+html[data-theme="notion"] .tl .body .im b{color:#4B5563}
+html[data-theme="notion"] .tl .tbadge{background:#F3F4F6;border:0;color:#4B5563}
+html[data-theme="notion"] .monbar .mlbl{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .mchip{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:12.5px;height:32px;box-shadow:none;font-weight:500 !important}
+html[data-theme="notion"] .mchip:hover{background:#E5E7EB;color:#111827}
+html[data-theme="notion"] .mchip.on{background:#111827;border-color:#111827;color:#FFFFFF;font-weight:600 !important}
+html[data-theme="notion"] .mchip .mc{font-family:inherit;opacity:.85;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] .mchip.all{border:1px solid #E5E7EB;color:#4B5563}
+html[data-theme="notion"] .monnote{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .monnote b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .monnote .dot{color:#E5E7EB}
+html[data-theme="notion"] .testchip{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:12.5px;height:32px;font-weight:500 !important}
+html[data-theme="notion"] .testchip:hover{background:#E5E7EB;color:#111827}
+html[data-theme="notion"] .testchip.on{background:#111827;border-color:#111827;color:#FFFFFF;font-weight:600 !important}
+html[data-theme="notion"] .testcnt{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .testcnt b{color:#111827;font-family:inherit;font-weight:600 !important}
+html[data-theme="notion"] .mgroup .gh{color:#111827;border-bottom:1px solid #E5E7EB}
+html[data-theme="notion"] .mgroup .gh .gc{color:#4B5563;font-family:inherit;font-size:12px}
+html[data-theme="notion"] .mgroup .gh .sy{background:#F3F4F6;color:#4B5563;border-radius:6px;font-size:11.5px}
+html[data-theme="notion"] .tlsep .ln{background:#E5E7EB}
+html[data-theme="notion"] .tlsep .bd{background:#F9FAFB;border:1px dashed #E5E7EB;color:#4B5563;border-radius:6px;font-size:12px}
+html[data-theme="notion"] .tl.ov{border-left:2px dashed #E5E7EB}
+html[data-theme="notion"] .tl.ov .item{background:#F9FAFB;border-style:dashed}
+html[data-theme="notion"] .fv{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px}
+html[data-theme="notion"] .fv .fvhd h3{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .fv .fvcnt{background:#F3F4F6;color:#4B5563;border-radius:6px;font-family:inherit}
+html[data-theme="notion"] .fv .fvsub,html[data-theme="notion"] .fv .fvhint,html[data-theme="notion"] .fv .fvmeta{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .fv .fvnm{color:#111827}
+html[data-theme="notion"] .fv .fvrow{border-top:1px solid #E5E7EB}
+html[data-theme="notion"] .fv .fvbtn{background:#FFFFFF;border:1px solid #E5E7EB;color:#111827;border-radius:6px;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .fv .fvbtn:hover{background:#F3F4F6;color:#111827}
+html[data-theme="notion"] .fv .fvbtn.primary{background:#111827;border-color:#111827;color:#FFFFFF}
+html[data-theme="notion"] .fv .fvbtn.pub.on{background:#F3F4F6;border-color:transparent;color:#15803D}
+html[data-theme="notion"] .fv .fvbtn.danger{color:#4B5563;border-color:#E5E7EB}
+html[data-theme="notion"] .fv .fvbtn.danger:hover{background:#DC2626;border-color:#DC2626;color:#FFFFFF}
+html[data-theme="notion"] .fv .fvempty,html[data-theme="notion"] .fv .fvmsg{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .fv .fvempty.err{color:#DC2626}
+html[data-theme="notion"] .fv .fvrenpfx{background:#F3F4F6;border:1px solid #E5E7EB;color:#4B5563}
+html[data-theme="notion"] .fv .fvreninp{background:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0;color:#111827}
+
+/* ───────────────────────── 9. 📩 학부모 문자 ───────────────────────── */
+html[data-theme="notion"] #view-msg .mopt,html[data-theme="notion"] #view-todo .mopt{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#4B5563;height:34px;font-size:12.5px;font-weight:500 !important}
+html[data-theme="notion"] #view-msg .mopt input,html[data-theme="notion"] #view-todo .mopt input,html[data-theme="notion"] .mopt input{accent-color:#111827}
+html[data-theme="notion"] #view-msg .msgsum{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px;color:#4B5563;height:34px;font-size:12px}
+html[data-theme="notion"] #view-msg .msgsum b{color:#111827;font-family:inherit;font-weight:600 !important}
+html[data-theme="notion"] #view-msg .msgsum .msumt{color:#111827}
+html[data-theme="notion"] #view-msg .msgsum .dot{color:#E5E7EB}
+html[data-theme="notion"] #view-msg .msgsum .msumreset{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#111827;font-size:12px}
+html[data-theme="notion"] .mstylebar .sblbl{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .chipstyle{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:12px;font-weight:500 !important;height:30px}
+html[data-theme="notion"] .chipstyle:hover{background:#E5E7EB;color:#111827}
+html[data-theme="notion"] .chipstyle.on{background:#111827;border-color:#111827;color:#FFFFFF;font-weight:600 !important;box-shadow:none}
+html[data-theme="notion"] .mgrp{color:#4B5563;font-size:12.5px;font-weight:500 !important}
+html[data-theme="notion"] .mgrp .ic{background:#F3F4F6;color:#4B5563;border-radius:6px}
+html[data-theme="notion"] .mgrp.g5,html[data-theme="notion"] .mgrp.g7,html[data-theme="notion"] .mgrp.gsp{color:#111827}
+html[data-theme="notion"] .mgrp .cnt{background:#F3F4F6;border-radius:6px;color:#4B5563;font-family:inherit;font-size:12px}
+html[data-theme="notion"] .mgrp .ln{background:#E5E7EB}
+html[data-theme="notion"] .mcard{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none}
+html[data-theme="notion"] .mcard.blank{background:#F9FAFB;border-style:dashed;border-color:#E5E7EB}
+html[data-theme="notion"] .mcard.copied{border-color:#15803D;box-shadow:none}
+html[data-theme="notion"] .mhead2{background:#FFFFFF;border-bottom:1px solid #E5E7EB}
+html[data-theme="notion"] .mcard.copied .mhead2{background:#FFFFFF}
+html[data-theme="notion"] .mname{color:#111827}
+html[data-theme="notion"] .schtag{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:11.5px;font-weight:500 !important;padding:1px 7px}
+html[data-theme="notion"] .mstate{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:11.5px}
+html[data-theme="notion"] .mstate.present{background:#FFFFFF;border:1px solid #15803D;color:#15803D}
+html[data-theme="notion"] .mstate.absent{background:#DC2626;border-color:#DC2626;color:#FFFFFF}
+html[data-theme="notion"] .medited{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:11.5px}
+html[data-theme="notion"] .mchk{color:#111827}
+html[data-theme="notion"] .mcard textarea.msgtext{color:#111827;background:transparent;border:0}
+html[data-theme="notion"] .mcard textarea.msgtext:focus{background:#FFFFFF;outline:none;border-bottom:1.5px solid #2563EB;box-shadow:none}
+html[data-theme="notion"] .mfoot2{background:#FFFFFF;border-top:1px solid #E5E7EB}
+html[data-theme="notion"] .mfoot2 .mtip{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .btncopy{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#111827;height:32px;font-size:12.5px;font-weight:500 !important;box-shadow:none}
+html[data-theme="notion"] .btncopy:hover{background:#F3F4F6}
+html[data-theme="notion"] .btncopy.done{background:#FFFFFF;border-color:#15803D;color:#15803D}
+html[data-theme="notion"] .btnreset{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#4B5563;height:32px;font-size:12px}
+html[data-theme="notion"] .btnreset:hover{background:#F3F4F6;color:#111827}
+html[data-theme="notion"] .mcat .mcatlbl,html[data-theme="notion"] .mcat .mcatnote{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .chipcat,html[data-theme="notion"] .chipsch{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:12px;height:28px;font-weight:500 !important}
+html[data-theme="notion"] .chipcat:hover,html[data-theme="notion"] .chipsch:hover{background:#E5E7EB;color:#111827}
+html[data-theme="notion"] .chipcat.on,html[data-theme="notion"] .chipsch.on{background:#111827;border-color:#111827;color:#FFFFFF;font-weight:600 !important}
+html[data-theme="notion"] .msgnote{background:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0;color:#111827;box-shadow:none;height:30px;font-size:12px}
+html[data-theme="notion"] .msgnote:focus{outline:none;border-bottom:1.5px solid #2563EB;box-shadow:none}
+html[data-theme="notion"] .mcard.is-sp{border-color:#E5E7EB}
+
+/* ───────────────────────── 10. 🕒 시간표 + 👥 학원생 전체 목록 ───────────────────────── */
+html[data-theme="notion"] .ttnow{color:#111827;font-size:12.5px;font-family:inherit}
+html[data-theme="notion"] .ttnow i{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .ttblock,html[data-theme="notion"] .ttmblock,html[data-theme="notion"] .ttall{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none}
+html[data-theme="notion"] .ttbh,html[data-theme="notion"] .ttdh,html[data-theme="notion"] .ttallhd{background:#FFFFFF;border-bottom:1px solid #E5E7EB}
+html[data-theme="notion"] .ttbh b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .ttbh .role,html[data-theme="notion"] .ttbh .st{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .ttbh .st b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .ttbh .st.ex b{color:#B45309}
+html[data-theme="notion"] .ttbh .st.sp{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563}
+html[data-theme="notion"] table.mjtt th,html[data-theme="notion"] table.mjtt td{border-right:1px solid #E5E7EB;border-bottom:1px solid #E5E7EB}
+html[data-theme="notion"] table.mjtt thead th{background:#FFFFFF;color:#4B5563;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] table.mjtt thead th .n{color:#4B5563;font-family:inherit;font-size:11.5px}
+html[data-theme="notion"] table.mjtt thead th.today{background:#F3F4F6;color:#111827;font-weight:600 !important}
+html[data-theme="notion"] table.mjtt thead th.today .n{color:#4B5563}
+html[data-theme="notion"] table.mjtt thead th.ttc0,html[data-theme="notion"] table.mjtt th.ttc0{background:#FFFFFF;color:#4B5563;font-size:12px}
+html[data-theme="notion"] table.mjtt th.ttc0 b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] table.mjtt th.ttc0 span{color:#4B5563;font-size:12px}
+html[data-theme="notion"] table.mjtt tr.r0 th.ttc0,html[data-theme="notion"] table.mjtt tr.r1 th.ttc0,html[data-theme="notion"] table.mjtt tr.r2 th.ttc0{box-shadow:inset 2px 0 0 #111827}
+html[data-theme="notion"] table.mjtt td.ttcell{background:#FFFFFF}
+html[data-theme="notion"] table.mjtt td.ttcell.today{background:#F9FAFB}
+html[data-theme="notion"] table.mjtt td.ttcell.empty{background:#F9FAFB}
+html[data-theme="notion"] table.mjtt tr.rsp th.ttc0{box-shadow:inset 2px 0 0 #111827;background:#FFFFFF}
+html[data-theme="notion"] table.mjtt td.ttcell.sp{background:#F9FAFB}
+html[data-theme="notion"] table.mjtt td.ttcell.sp.today{background:#F3F4F6}
+html[data-theme="notion"] .ttstu,html[data-theme="notion"] .ttstu b{color:#111827;font-weight:500 !important}
+html[data-theme="notion"] .ttstu .sc{color:#4B5563;font-size:12px;font-weight:400 !important}
+html[data-theme="notion"] .ttstu em.bx{background:#B45309;border:0;border-radius:4px;color:#FFFFFF;font-size:11.5px;font-weight:500 !important;padding:0 6px}
+html[data-theme="notion"] .ttstu .bd{color:#4B5563;font-size:12px;font-weight:400 !important;font-family:inherit}
+html[data-theme="notion"] .ttstu .ttx{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .ttstu:hover{background:#F3F4F6}
+html[data-theme="notion"] .ttstu.ex{box-shadow:inset 2px 0 0 #B45309;border-radius:4px}
+html[data-theme="notion"] .ttstu.ex b{color:#111827}
+html[data-theme="notion"] .ttdc{border-top:1px solid #E5E7EB}
+html[data-theme="notion"] .ttdh b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .ttdh .d{color:#4B5563;font-family:inherit;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] .ttdh .tdy{background:#111827;border-radius:6px;color:#FFFFFF;font-size:11.5px}
+html[data-theme="notion"] .ttdh .n{color:#4B5563;font-family:inherit;font-size:11.5px}
+html[data-theme="notion"] .ttdc.today .ttdh{background:#F9FAFB}
+html[data-theme="notion"] .ttdr{border-top:1px dashed #E5E7EB}
+html[data-theme="notion"] .ttdr .pl{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .ttalltt b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .ttalltt .ttalln{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-family:inherit;font-size:12px}
+html[data-theme="notion"] .ttallq{background:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0;color:#111827;box-shadow:none}
+html[data-theme="notion"] .ttallsort{background:#F3F4F6;border:0;border-radius:8px}
+html[data-theme="notion"] .ttasb{color:#4B5563;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .ttasb:hover{color:#111827}
+html[data-theme="notion"] .ttasb.on{background:#FFFFFF;color:#111827;font-weight:600 !important;box-shadow:none}
+html[data-theme="notion"] .ttallby{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .ttallby:hover{background:#E5E7EB;color:#111827}
+html[data-theme="notion"] .ttallby.on{background:#111827;border-color:#111827;color:#FFFFFF}
+html[data-theme="notion"] .ttallwon{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .ttallgrp{background:#F9FAFB;border-top:1px solid #E5E7EB;border-bottom:1px solid #E5E7EB;color:#4B5563;font-size:12px}
+html[data-theme="notion"] .ttallgrp .ttallgn{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#4B5563;font-family:inherit;font-size:11.5px}
+html[data-theme="notion"] .ttallrow{border-top:1px solid #E5E7EB}
+html[data-theme="notion"] .ttallrow:hover{background:#F9FAFB}
+html[data-theme="notion"] .ttallrow .nm{color:#111827}
+html[data-theme="notion"] .ttallrow .meta{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .ttallrow .meta i{color:#4B5563}
+html[data-theme="notion"] .ttallrow .tb,html[data-theme="notion"] .ttallrow .sb{border-radius:6px;font-size:11.5px;font-weight:500 !important}
+html[data-theme="notion"] .ttallrow .tb.tc0{background:#F3F4F6;border:0;color:#111827;font-weight:500 !important}
+html[data-theme="notion"] .ttallrow .tb.tc1,html[data-theme="notion"] .ttallrow .tb.tc2{background:#F3F4F6;border:0;color:#4B5563}
+html[data-theme="notion"] .ttallrow .tb.tc3{background:#B45309;border-color:#B45309;color:#FFFFFF}
+html[data-theme="notion"] .ttallrow .sb.new{background:#111827;border-color:#111827;color:#FFFFFF}
+html[data-theme="notion"] .ttallrow .sb.won{background:#F3F4F6;border:0;color:#4B5563}
+html[data-theme="notion"] .ttallrow.won .nm{color:#4B5563}
+html[data-theme="notion"] .ttallrow .ttallcp{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563}
+html[data-theme="notion"] .ttallempty{color:#4B5563;font-size:12.5px}
+
+/* ───────────────────────── 11. 📅 학사일정 ───────────────────────── */
+html[data-theme="notion"] .exnote{background:#F9FAFB;border:1px dashed #E5E7EB;border-radius:10px;color:#4B5563;font-size:12px}
+html[data-theme="notion"] .exnote b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .exnote .hint{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .exTbl{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none}
+html[data-theme="notion"] .exHead{background:#FFFFFF;border-bottom:1px solid #E5E7EB;color:#4B5563;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .exHead .hd.on{color:#111827}
+html[data-theme="notion"] .exHead .hd.off{color:#4B5563}
+html[data-theme="notion"] .exHead .hbook{color:#111827}
+html[data-theme="notion"] .exRow{border-bottom:1px solid #E5E7EB}
+html[data-theme="notion"] .exRow.dim{opacity:.5}
+html[data-theme="notion"] .exSum{color:#111827}
+html[data-theme="notion"] .exSum:hover,html[data-theme="notion"] .exRow.open .exSum{background:#F9FAFB}
+html[data-theme="notion"] .exSum .cSch b{color:#111827}
+html[data-theme="notion"] .exSum .cSch .sNum,html[data-theme="notion"] .exSum .cSch .sGrd{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .exSum .cell{color:#111827;font-size:12.5px}
+html[data-theme="notion"] .exSum .gl{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .exSum .dt{color:#111827;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] .exSum .dp{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .exSum em{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .exSum .sepdot{color:#E5E7EB}
+html[data-theme="notion"] .exSum .none{color:#4B5563}
+html[data-theme="notion"] .exSum .cell.cMok .mm{color:#111827;font-weight:500 !important}
+html[data-theme="notion"] .exSum .cell.cMok .mo,html[data-theme="notion"] .exSum .cell.cMok .mo .yr{color:#4B5563;font-size:11.5px;font-weight:400 !important}
+html[data-theme="notion"] .exSum .cell.cMok .mnote{color:#4B5563;font-size:11.5px}
+html[data-theme="notion"] .exSum .cell.cMok .mi,html[data-theme="notion"] .exSum .cell.cMok .mi.t2,html[data-theme="notion"] .exSum .cell.cMok .mi.t3{background:#F3F4F6;border:0;border-radius:6px}
+html[data-theme="notion"] .exSum .cell.cMok .mi b{color:#111827;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] .exSum .cell.cMok .mi i{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .exSum .cell.cMok .mi.t1{background:#111827}
+html[data-theme="notion"] .exSum .cell.cMok .mi.t1 b,html[data-theme="notion"] .exSum .cell.cMok .mi.t1 i{color:#FFFFFF}
+html[data-theme="notion"] .exSum .cMore{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .exSum .cell.cBook{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:6px}
+html[data-theme="notion"] .exSum .cell.cBook:hover{background:#F3F4F6}
+html[data-theme="notion"] .exSum .cell.cBook.bnone{background:#FFFFFF;border-style:dashed}
+html[data-theme="notion"] .exSum .cell.cBook .bk{color:#111827;font-size:12px}
+html[data-theme="notion"] .exSum .cell.cBook .pen{color:#4B5563}
+html[data-theme="notion"] .exSum .cell.cBook .bkEdit{color:#111827;font-size:12px}
+html[data-theme="notion"] .exDet{background:#F9FAFB;border-top:1px solid #E5E7EB}
+html[data-theme="notion"] .detH{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .detH .n{background:#FFFFFF;border-radius:6px;color:#111827;font-family:inherit;font-size:11.5px}
+html[data-theme="notion"] .detH .dgr{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .drow{border-top:1px solid #E5E7EB;color:#111827;font-size:12px}
+html[data-theme="notion"] .drow .dg{background:#F3F4F6;border-radius:4px;color:#4B5563;font-size:11.5px}
+html[data-theme="notion"] .drow .dk,html[data-theme="notion"] .drow .dk.k1,html[data-theme="notion"] .drow .dk.k2,html[data-theme="notion"] .drow .dk.k3,html[data-theme="notion"] .drow .dk.k4{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .drow .dti{color:#111827;font-size:13px}
+html[data-theme="notion"] .drow .dsp{color:#4B5563;font-family:inherit;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] .drow .dm{background:#F3F4F6;border-radius:4px;color:#4B5563;font-size:11.5px}
+html[data-theme="notion"] .drow .dmemo{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .drow .dact button{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#111827;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .drow .dact button:hover{background:#F3F4F6}
+html[data-theme="notion"] .drow .dact button.del:hover,html[data-theme="notion"] .drow .dact button.confirm{background:#DC2626;border-color:#DC2626;color:#FFFFFF}
+html[data-theme="notion"] .detSec.booksec{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px}
+html[data-theme="notion"] .bookrow{color:#111827;font-size:12.5px}
+html[data-theme="notion"] .bookrow .bl,html[data-theme="notion"] .bmemo{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .bookrow b{color:#111827;font-size:13px;font-weight:600 !important}
+html[data-theme="notion"] .exstu{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#111827;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .exstu:hover{background:#F3F4F6}
+html[data-theme="notion"] .exstu.other{border-style:dashed;color:#4B5563}
+html[data-theme="notion"] .exstu i{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .exstu i.gr{background:#F3F4F6;border:0;border-radius:4px;color:#4B5563}
+html[data-theme="notion"] .detEmpty{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .st.hot{color:#FFFFFF;background:#DC2626;border-radius:4px;padding:0 5px}
+html[data-theme="notion"] .st.soon{color:#FFFFFF;background:#B45309;border-radius:4px;padding:0 5px}
+html[data-theme="notion"] .st.exam{color:#FFFFFF;background:#111827;border-radius:4px;padding:0 5px}
+html[data-theme="notion"] .st.before,html[data-theme="notion"] .st.vac,html[data-theme="notion"] .st.open,html[data-theme="notion"] .st.off,html[data-theme="notion"] .st.grad{color:#4B5563}
+html[data-theme="notion"] .exSec{background:#F9FAFB;border-top:1px solid #E5E7EB;border-bottom:1px solid #E5E7EB;color:#111827}
+html[data-theme="notion"] .exSec.lv-m,html[data-theme="notion"] .exSec.lv-n{background:#FFFFFF;border-color:#E5E7EB}
+html[data-theme="notion"] .exSec b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .exSec .n{color:#4B5563;font-family:inherit;font-size:12px}
+html[data-theme="notion"] .exSec .ln{background:#E5E7EB}
+
+/* ───────────────────────── 12. 📝 할일 ───────────────────────── */
+html[data-theme="notion"] #view-todo .tviewsw{background:transparent;border:0;border-radius:0;padding:0;gap:4px}
+html[data-theme="notion"] #view-todo .tviewsw .tvbtn{background:#F3F4F6;color:#4B5563;border-radius:6px;font-size:12px;font-weight:500 !important;height:28px;padding:0 10px}
+html[data-theme="notion"] #view-todo .tviewsw .tvbtn:hover{color:#111827;background:#E5E7EB}
+html[data-theme="notion"] #view-todo .tviewsw .tvbtn.on{background:#111827;color:#FFFFFF;font-weight:600 !important;box-shadow:none}
+html[data-theme="notion"] #view-todo .todosum{color:#4B5563;font-size:12px}
+html[data-theme="notion"] #view-todo .todosum b{color:#111827;font-family:inherit;font-weight:600 !important;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] #view-todo .todosumd{color:#B45309}
+html[data-theme="notion"] .todoadd{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none;padding:9px 12px}
+html[data-theme="notion"] .todoadd input.tinput{background:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0;color:#111827;box-shadow:none;font-weight:400 !important;font-size:14px;height:36px;padding:0 4px}
+html[data-theme="notion"] .todoadd input.tinput:focus{outline:none;border-bottom:1.5px solid #2563EB;box-shadow:none}
+html[data-theme="notion"] .tstar{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#4B5563;font-size:12.5px;font-weight:500 !important;box-shadow:none;height:40px}
+html[data-theme="notion"] .tstar:hover{border-color:#E5E7EB;color:#B45309;background:#F9FAFB}
+html[data-theme="notion"] .tstar.on{background:#FFFFFF;border-color:#B45309;color:#B45309}
+html[data-theme="notion"] .todoempty{background:#FFFFFF;border:1px dashed #E5E7EB;border-radius:10px;color:#4B5563;font-size:12.5px;font-weight:400 !important}
+html[data-theme="notion"] .todoempty b{color:#111827}
+html[data-theme="notion"] .tlink{color:#2563EB;font-weight:500 !important;font-size:12.5px}
+html[data-theme="notion"] .todogroup{color:#4B5563;font-size:11.5px;letter-spacing:0;font-weight:500 !important}
+html[data-theme="notion"] .tdonehead{color:#4B5563}
+html[data-theme="notion"] .tdonehead::after{background:#E5E7EB}
+html[data-theme="notion"] .titem{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none}
+html[data-theme="notion"] .titem.star{border-color:#B45309;box-shadow:none}
+html[data-theme="notion"] .titem.done{background:#F9FAFB;border-color:#E5E7EB;box-shadow:none}
+html[data-theme="notion"] .titem .tchk{background:#FFFFFF;border:1.5px solid #4B5563;border-radius:4px;color:#FFFFFF}
+html[data-theme="notion"] .titem .tchk:hover{background:#F3F4F6;border-color:#111827}
+html[data-theme="notion"] .titem .tchk.on{background:#15803D;border-color:#15803D;color:#FFFFFF}
+html[data-theme="notion"] .titem .tsc,html[data-theme="notion"] .tcard .tsc{background:#F3F4F6;border:0;border-radius:6px;font-size:11.5px;font-weight:500 !important;padding:2px 7px}
+html[data-theme="notion"] .titem .tsc.c,html[data-theme="notion"] .tcard .tsc.c,html[data-theme="notion"] .titem .tsc.p,html[data-theme="notion"] .tcard .tsc.p{background:#F3F4F6;border:0;color:#4B5563}
+html[data-theme="notion"] .titem .tsc.c:hover,html[data-theme="notion"] .tcard .tsc.c:hover,html[data-theme="notion"] .titem .tsc.p:hover,html[data-theme="notion"] .tcard .tsc.p:hover{background:#E5E7EB;border:0}
+html[data-theme="notion"] button.tscbtn:hover{border-color:transparent;box-shadow:none}
+html[data-theme="notion"] .titem .tttl{color:#111827;font-size:14px;font-weight:500 !important;letter-spacing:-.01em}
+html[data-theme="notion"] .titem.done .tttl{color:#4B5563}
+html[data-theme="notion"] .tcard .tcTtl{color:#111827;font-size:14px;font-weight:500 !important;letter-spacing:-.01em}
+html[data-theme="notion"] .tcard.done .tcTtl{color:#4B5563}
+html[data-theme="notion"] .titem .tdue,html[data-theme="notion"] .tcard .tdue{background:#F3F4F6;border:1px solid transparent;border-radius:6px;color:#4B5563;font-family:inherit;font-size:11.5px;font-weight:500 !important;font-variant-numeric:tabular-nums;padding:2px 7px}
+html[data-theme="notion"] .titem .tdue.none,html[data-theme="notion"] .tcard .tdue.none,html[data-theme="notion"] .tdue-wrap .tdue.none{background:transparent;border:1px dashed #E5E7EB;color:#4B5563;font-family:inherit;font-weight:400 !important}
+html[data-theme="notion"] .tdue-wrap .tdue.none:hover{background:#F3F4F6;border-color:#9CA3AF;color:#111827}
+html[data-theme="notion"] .tdue-wrap .dtp-wrap{background:transparent;border-radius:0;box-shadow:none;border:0}
+html[data-theme="notion"] .tdue-wrap .dtp-wrap > input[type=date]{background-color:transparent;border:0;border-bottom:0;box-shadow:none;background-image:none}
+html[data-theme="notion"] .titem .tdue.soon,html[data-theme="notion"] .tcard .tdue.soon{background:#FFFFFF;border-color:#B45309;color:#B45309}
+html[data-theme="notion"] .titem .tdue.today,html[data-theme="notion"] .tcard .tdue.today,html[data-theme="notion"] .titem .tdue.over,html[data-theme="notion"] .tcard .tdue.over{background:#DC2626;border-color:#DC2626;color:#FFFFFF}
+html[data-theme="notion"] .titem.done .tdue,html[data-theme="notion"] .tcard.done .tdue{opacity:.55}
+html[data-theme="notion"] .titem.overdue{border-color:#DC2626;background:#FFFFFF;box-shadow:none}
+html[data-theme="notion"] .titem.overdue .tttl{color:#111827}
+html[data-theme="notion"] .tcard.overdue{border-color:#DC2626;background:#FFFFFF}
+html[data-theme="notion"] .tcard.overdue .tcTtl{color:#111827}
+html[data-theme="notion"] .titem .tedit{background:#FFFFFF;border:0;border-bottom:1.5px solid #2563EB;border-radius:0;color:#111827}
+html[data-theme="notion"] .titem .tmemo,html[data-theme="notion"] .tmemo{color:#4B5563}
+html[data-theme="notion"] .titem .tmemo:hover,html[data-theme="notion"] .tmemo:hover{background:#F3F4F6}
+html[data-theme="notion"] .titem .tmemoAdd,html[data-theme="notion"] .tmemoAdd{background:transparent;border:1px dashed #E5E7EB;border-radius:6px;color:#4B5563;font-size:12px;font-weight:400 !important}
+html[data-theme="notion"] .titem .tmemoAdd:hover,html[data-theme="notion"] .tmemoAdd:hover{border-color:#9CA3AF;color:#111827}
+html[data-theme="notion"] .titem .tmemoedit,html[data-theme="notion"] .tmemoedit{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#111827;box-shadow:none}
+html[data-theme="notion"] .titem .tbtn2{color:#4B5563;border-radius:6px;font-size:13px;font-weight:400 !important}
+html[data-theme="notion"] .titem .tbtn2:hover{background:#F3F4F6;color:#111827}
+html[data-theme="notion"] .titem .tbtn2.on{color:#B45309}
+html[data-theme="notion"] .titem .tbtn2.del:hover{background:#DC2626;color:#FFFFFF}
+html[data-theme="notion"] .titem .tbtn2.del.armed{background:#DC2626;color:#FFFFFF;font-size:11.5px}
+html[data-theme="notion"] .tbcol{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:10px}
+html[data-theme="notion"] .tbcol.c-todo,html[data-theme="notion"] .tbcol.c-doing,html[data-theme="notion"] .tbcol.c-done{background:#F9FAFB;border-top:1px solid #E5E7EB}
+html[data-theme="notion"] .tbcol.c-todo .tdot,html[data-theme="notion"] .tbcol.c-doing .tdot,html[data-theme="notion"] .tbcol.c-done .tdot{background:#4B5563}
+html[data-theme="notion"] .tbcol.c-doing .tdot{background:#B45309}
+html[data-theme="notion"] .tbcol.c-done .tdot{background:#15803D}
+html[data-theme="notion"] .tbcol .tbname{color:#111827;font-size:13px;letter-spacing:-.01em}
+html[data-theme="notion"] .tbcol .tbcount,html[data-theme="notion"] .tbcol.c-todo .tbcount,html[data-theme="notion"] .tbcol.c-doing .tbcount,html[data-theme="notion"] .tbcol.c-done .tbcount{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#4B5563;font-family:inherit;font-size:11.5px;font-weight:500 !important;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] .tbcol.over .tbbody{background:#F3F4F6;box-shadow:inset 0 0 0 1.5px #111827}
+html[data-theme="notion"] .tbempty{background:transparent;border:1px dashed #E5E7EB;border-radius:8px;color:#4B5563;font-size:12px;font-weight:400 !important}
+html[data-theme="notion"] .tcard{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;box-shadow:none;color:#111827}
+html[data-theme="notion"] .tcard.star{border-color:#B45309}
+html[data-theme="notion"] .tcard.done{background:#F9FAFB;border-color:#E5E7EB}
+html[data-theme="notion"] .titem .tstat,html[data-theme="notion"] .tcard .tstat{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:11.5px;font-weight:500 !important}
+html[data-theme="notion"] .tmv{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#111827;font-size:11.5px;font-weight:500 !important;height:24px;padding:0 8px}
+html[data-theme="notion"] .tmv:hover{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] .tmv.go,html[data-theme="notion"] .tmv.end{background:#FFFFFF;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] .fncard{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none}
+html[data-theme="notion"] .fnstate{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .fnstate.ok{color:#15803D}
+html[data-theme="notion"] .fnstate.bad{color:#DC2626}
+html[data-theme="notion"] #fnText{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px;color:#111827;font-size:13.5px;box-shadow:none}
+html[data-theme="notion"] #fnText:focus{outline:none;background:#FFFFFF;border:1.5px solid #2563EB;box-shadow:none}
+html[data-theme="notion"] .fnhint{color:#4B5563;font-size:12px}
+
+/* ───────────────────────── 13. 모달 · 상세 시트 · 팝오버 ───────────────────────── */
+html[data-theme="notion"] .modal,html[data-theme="notion"] #mobPick,html[data-theme="notion"] #noteModal{background:rgba(17,24,39,.24)}
+html[data-theme="notion"] .modal .sheet{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;color:#111827;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+html[data-theme="notion"] .mhead{background:#FFFFFF;border-bottom:1px solid #E5E7EB}
+html[data-theme="notion"] .mhead b{color:#111827}
+html[data-theme="notion"] .mhint{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .mhead .mcount{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-family:inherit;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .mhead .mcount b{color:#111827;font-size:12px;font-weight:600 !important}
+html[data-theme="notion"] .mclose{color:#4B5563;font-size:18px}
+html[data-theme="notion"] .mclose:hover{color:#111827}
+html[data-theme="notion"] .mbody{color:#111827}
+html[data-theme="notion"] .mfoot{background:#F9FAFB;border-top:1px solid #E5E7EB;color:#4B5563;font-size:12px}
+html[data-theme="notion"] .mtline{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .efield > span{color:#4B5563;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .efield > span i{color:#4B5563}
+html[data-theme="notion"] .erow2 .ehint{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .mpempty,html[data-theme="notion"] .phempty{color:#4B5563;font-size:12.5px}
+html[data-theme="notion"] .phempty.bad{color:#DC2626}
+html[data-theme="notion"] .rtabs{background:#FFFFFF;border-bottom:1px solid #E5E7EB}
+html[data-theme="notion"] .rtab{color:#4B5563;border-radius:0;font-size:13px;border-bottom:2px solid transparent}
+html[data-theme="notion"] .rtab:hover{color:#111827;background:transparent}
+html[data-theme="notion"] .rtab.on{background:transparent;border-color:transparent;border-bottom:2px solid #111827;color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .rtab .rtabn{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-family:inherit;font-size:11.5px}
+html[data-theme="notion"] .rtab.on .rtabn{background:#111827;border-color:#111827;color:#FFFFFF}
+html[data-theme="notion"] .sptop{background:#F9FAFB;border-bottom:1px solid #E5E7EB;color:#111827;font-size:12px}
+html[data-theme="notion"] .sptop .splab{color:#111827}
+html[data-theme="notion"] .sptop .spstate,html[data-theme="notion"] .sptop .sphint,html[data-theme="notion"] .sptop .spdirty{color:#4B5563;font-family:inherit;font-size:12px}
+html[data-theme="notion"] .sptop .sphint b{color:#111827}
+html[data-theme="notion"] .sw{border-radius:4px;background:#E5E7EB;border:1px solid #E5E7EB}
+html[data-theme="notion"] .sw i{background:#FFFFFF;box-shadow:none}
+html[data-theme="notion"] .sw.on{background:#111827;border-color:#111827}
+html[data-theme="notion"] .mhead .gschip,html[data-theme="notion"] .gbcolh .gschip{background:#F3F4F6;border-color:transparent;color:#4B5563}
+html[data-theme="notion"] .mhead .gschip.on,html[data-theme="notion"] .gbcolh .gschip.on{background:#111827;border-color:#111827;color:#FFFFFF}
+html[data-theme="notion"] .addbox{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px}
+html[data-theme="notion"] .rrow select.scsel.on,html[data-theme="notion"] .rrow select.grsel.on{background:#F3F4F6 !important;border-bottom-color:#111827 !important;color:#111827 !important;font-weight:600 !important}
+html[data-theme="notion"] .mlist{border-top:1px solid #E5E7EB}
+html[data-theme="notion"] .rrow{border-bottom:1px solid #E5E7EB;color:#111827}
+html[data-theme="notion"] .rrow .rno{color:#4B5563;font-family:inherit;font-size:12px}
+html[data-theme="notion"] .rrow .rn{color:#111827;font-weight:500 !important}
+html[data-theme="notion"] .rrow .rstat{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .rrow .rm{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#4B5563;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .rrow .rm:hover{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] .rrow .rm.confirm{background:#DC2626;border-color:#DC2626;color:#FFFFFF}
+html[data-theme="notion"] .rrow.out-row .rn{color:#4B5563}
+html[data-theme="notion"] .rout-note{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .chipst{background:#111827;border:1px solid #111827;border-radius:6px;color:#FFFFFF;font-size:11.5px;height:24px;font-weight:500 !important}
+html[data-theme="notion"] .chipst.won{background:#F3F4F6;border-color:transparent;color:#4B5563}
+html[data-theme="notion"] .dchip{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#4B5563;font-size:12px;height:28px;font-weight:500 !important}
+html[data-theme="notion"] .dchip:hover{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+html[data-theme="notion"] .dchip.on{background:#111827;border-color:#111827;color:#FFFFFF}
+html[data-theme="notion"] .dchip.on.s5,html[data-theme="notion"] .dchip.on.s7,html[data-theme="notion"] .dchip.on.spd{background:#111827;border-color:#111827;color:#FFFFFF}
+html[data-theme="notion"] .rrow .spset{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px}
+html[data-theme="notion"] .rrow .spset.on{background:#FFFFFF;border-color:#111827}
+html[data-theme="notion"] .sptog{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:12px}
+html[data-theme="notion"] .sptog.on{background:#111827;border-color:#111827;color:#FFFFFF}
+html[data-theme="notion"] .spsumb,html[data-theme="notion"] .rrow .spset.on .spsumb{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .schinbox .schok{background:#111827;border:1px solid #111827;border-radius:6px;color:#FFFFFF}
+html[data-theme="notion"] .schinbox .schno{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563}
+html[data-theme="notion"] .spimpbar .spimpbtn{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#111827;height:36px;font-size:12.5px;font-weight:500 !important;box-shadow:none}
+html[data-theme="notion"] .spimpbar .spimpbtn:hover{background:#F3F4F6}
+html[data-theme="notion"] .spimpbar .spimphint{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .spimpbar .spimphint b{color:#111827}
+html[data-theme="notion"] .prform{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px}
+html[data-theme="notion"] .prform.edit{border-color:#111827;background:#FFFFFF}
+html[data-theme="notion"] .prfh b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .prfnote,html[data-theme="notion"] .prf>span{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .prf>span{font-weight:500 !important}
+html[data-theme="notion"] .prchip{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#4B5563;font-size:12px;height:28px;font-weight:500 !important}
+html[data-theme="notion"] .prchip:hover{background:#F3F4F6;color:#111827}
+html[data-theme="notion"] .prchip.on{background:#111827;border-color:#111827;color:#FFFFFF}
+html[data-theme="notion"] .prcard{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;box-shadow:none}
+html[data-theme="notion"] .prcard.editing{border-color:#111827;box-shadow:none}
+html[data-theme="notion"] .prmeta{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .prdate{background:#F3F4F6;border-radius:6px;color:#4B5563;font-family:inherit;font-size:12px}
+html[data-theme="notion"] .prbadge{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:11.5px;height:24px;font-weight:500 !important}
+html[data-theme="notion"] .prbadge.wait{background:#111827;color:#FFFFFF}
+html[data-theme="notion"] .prbadge.done{background:#F3F4F6;color:#4B5563}
+html[data-theme="notion"] .prbadge.reg{background:#FFFFFF;border:1px solid #15803D;color:#15803D}
+html[data-theme="notion"] .prbadge.hold{background:#B45309;color:#FFFFFF}
+html[data-theme="notion"] .prline{color:#111827;font-size:12.5px}
+html[data-theme="notion"] .prline .lb{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .prstatrow{border-top:1px dashed #E5E7EB}
+html[data-theme="notion"] .prstatrow .lb{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .prstchip{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:12px;height:26px;font-weight:500 !important}
+html[data-theme="notion"] .prstchip:hover{background:#E5E7EB;color:#111827}
+html[data-theme="notion"] .prstchip.on.wait{background:#111827;color:#FFFFFF}
+html[data-theme="notion"] .prstchip.on.done{background:#111827;color:#FFFFFF}
+html[data-theme="notion"] .prstchip.on.reg{background:#FFFFFF;border:1px solid #15803D;color:#15803D}
+html[data-theme="notion"] .prstchip.on.hold{background:#B45309;color:#FFFFFF}
+html[data-theme="notion"] .prbtn{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#111827;font-size:12px;height:28px;font-weight:500 !important}
+html[data-theme="notion"] .prbtn:hover{background:#F3F4F6}
+html[data-theme="notion"] .prbtn.conv{background:#FFFFFF;border-color:#111827;color:#111827}
+html[data-theme="notion"] .prbtn.del{color:#4B5563}
+html[data-theme="notion"] .prbtn.del:hover,html[data-theme="notion"] .prbtn.del.confirm{background:#DC2626;border-color:#DC2626;color:#FFFFFF}
+html[data-theme="notion"] .gbcol{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px}
+html[data-theme="notion"] .gbcolh{background:#F9FAFB;border-bottom:1px solid #E5E7EB;color:#111827;font-size:12.5px}
+html[data-theme="notion"] .gbcolh .n{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#4B5563;font-family:inherit;font-size:12px}
+html[data-theme="notion"] .gbrow{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px}
+html[data-theme="notion"] .gbrow .btn.primary{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#111827;font-size:13px;font-weight:500 !important;height:32px;padding:0 12px}
+html[data-theme="notion"] .gbrow .btn.primary:hover{background:#F3F4F6}
+html[data-theme="notion"] .gbrow .gbwho b{color:#111827;font-weight:600 !important}
+html[data-theme="notion"] .gbrow .gbabs{background:#DC2626;border:1px solid #DC2626;border-radius:6px;color:#FFFFFF;font-size:11.5px}
+html[data-theme="notion"] .gbrow .gbwhen{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .gbrow .gbwhen .d{color:#111827;font-variant-numeric:tabular-nums}
+html[data-theme="notion"] .gbrow select.gbslot{background:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0;color:#111827;font-weight:500 !important}
+html[data-theme="notion"] .gbempty{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .gbmiss .gbmng{color:#111827;border-color:#E5E7EB;background:#FFFFFF}
+html[data-theme="notion"] #mobPick .mpslot .mcount{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-family:inherit;font-size:12px}
+html[data-theme="notion"] .mpqclear{color:#4B5563}
+html[data-theme="notion"] .mpsec{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .pbtn{background:#F3F4F6;border:0;border-radius:8px;color:#4B5563;font-size:13px;font-weight:500 !important}
+html[data-theme="notion"] .pbtn:hover{background:#E5E7EB}
+html[data-theme="notion"] .pbtn.on{background:#111827;border-color:#111827;color:#FFFFFF;font-weight:600 !important}
+html[data-theme="notion"] .pbtn em,html[data-theme="notion"] .pbtn.on em{color:#FFFFFF;font-size:11.5px;opacity:.85}
+html[data-theme="notion"] .pbtn em{color:#4B5563}
+html[data-theme="notion"] .pbtn.dis{background:transparent;border:1px dashed #E5E7EB;color:#4B5563}
+html[data-theme="notion"] .mpmore{background:#FFFFFF;border:1px dashed #E5E7EB;border-radius:6px;color:#111827;font-size:12.5px}
+html[data-theme="notion"] .mpmore:hover{background:#F3F4F6}
+html[data-theme="notion"] .prnhead .prnwho{color:#111827}
+html[data-theme="notion"] .prnbody .prnstate{color:#111827;font-size:12.5px}
+html[data-theme="notion"] .prnbody .prnstate.cont{color:#B45309}
+html[data-theme="notion"] .prnbody .prnlab{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .prnbody .prninput{background:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0;color:#111827;font-weight:400 !important;box-shadow:none}
+html[data-theme="notion"] .prnbody .prninput:focus{outline:none;border-bottom:1.5px solid #2563EB;box-shadow:none}
+html[data-theme="notion"] .prnbody .prninput:disabled{background:#F9FAFB;border-color:#E5E7EB;color:#4B5563}
+html[data-theme="notion"] .prnbody .prnhint{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .prnfoot .btn.prnrel{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#111827}
+html[data-theme="notion"] .prnfoot .btn.prnrel:hover{background:#F3F4F6}
+html[data-theme="notion"] .prnfoot .btn.prnrel.cont{background:#FFFFFF;border-color:#B45309;color:#B45309}
+html[data-theme="notion"] #rowMenu.rmenu{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+html[data-theme="notion"] #rowMenu .rmhead{color:#111827;font-size:12px}
+html[data-theme="notion"] #rowMenu .rmhead span{color:#4B5563;font-size:11.5px}
+html[data-theme="notion"] #rowMenu .rmitem{background:#FFFFFF;border:1px solid transparent;border-radius:8px}
+html[data-theme="notion"] #rowMenu .rmitem:hover,html[data-theme="notion"] #rowMenu .rmitem:focus-visible{background:#F3F4F6;border-color:transparent}
+html[data-theme="notion"] #rowMenu .rmitem .rmttl{color:#111827;font-weight:500 !important}
+html[data-theme="notion"] #rowMenu .rmitem .rmsub,html[data-theme="notion"] #rowMenu .rmhint{color:#4B5563;font-size:11.5px}
+html[data-theme="notion"] #rowMenu .rmitem .rmck{background:#F3F4F6;border:0;border-radius:4px;color:#15803D;font-weight:500 !important}
+html[data-theme="notion"] #rowMenu .rmitem.on{background:#F9FAFB}
+html[data-theme="notion"] #rowMenu .rmitem.cont.on{background:#F9FAFB}
+html[data-theme="notion"] .notehead .who{color:#111827}
+html[data-theme="notion"] .nsub{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;height:30px;font-size:12px;font-weight:500 !important}
+html[data-theme="notion"] .nsub:hover{background:#E5E7EB}
+html[data-theme="notion"] .nsub.on{background:#111827;border-color:#111827;color:#FFFFFF;font-weight:600 !important}
+html[data-theme="notion"] .nrate{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .nrate b{color:#111827;font-family:inherit;font-weight:600 !important}
+html[data-theme="notion"] .nprog .bar{background:#F3F4F6;border:1px solid #E5E7EB;border-radius:4px}
+html[data-theme="notion"] .nprog .bar i{background:#111827;border-radius:4px}
+html[data-theme="notion"] .ntog{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#4B5563;font-size:12px;height:32px;font-weight:500 !important}
+html[data-theme="notion"] .ntog:hover{background:#F3F4F6}
+html[data-theme="notion"] .ntog .sw{background:#E5E7EB}
+html[data-theme="notion"] .ntog .sw i{background:#FFFFFF}
+html[data-theme="notion"] .ntog.on{background:#111827;border-color:#111827;color:#FFFFFF}
+html[data-theme="notion"] .ntog.on .sw{background:#374151}
+html[data-theme="notion"] .ntog.amber.on{background:#B45309;border-color:#B45309;color:#FFFFFF}
+html[data-theme="notion"] .noptmsg{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .noptmsg b{color:#111827}
+html[data-theme="notion"] .noptmsg.amber,html[data-theme="notion"] .noptmsg.amber b{color:#B45309}
+html[data-theme="notion"] .nsec{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .nrow{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#111827}
+html[data-theme="notion"] .nrow:hover{background:#F9FAFB;border-color:#E5E7EB}
+html[data-theme="notion"] .nrow .nno{color:#4B5563;font-family:inherit;font-size:12px}
+html[data-theme="notion"] .nrow .nnm{color:#111827}
+html[data-theme="notion"] .nrow .npg,html[data-theme="notion"] .nrow .nst,html[data-theme="notion"] .nrow .nmk{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .nrow.done{background:#F9FAFB;border-color:#15803D}
+html[data-theme="notion"] .nrowwrap .nprep{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;color:#111827;font-size:12px}
+html[data-theme="notion"] .nprepbar{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px;color:#111827;font-size:12px}
+html[data-theme="notion"] .nprepbar.ok{background:#FFFFFF;border-color:#15803D}
+html[data-theme="notion"] .nprepbar.bad{background:#FFFFFF;border-color:#DC2626}
+html[data-theme="notion"] .nprepbar .nprepmiss{color:#B45309}
+html[data-theme="notion"] .nprepbar .npreplinks a{color:#2563EB}
+html[data-theme="notion"] .nprepbar .nprepout{background:#F3F4F6;border:0;border-radius:6px;color:#15803D}
+html[data-theme="notion"] .nquick .nqchip{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:11.5px;font-weight:500 !important}
+html[data-theme="notion"] .nquick .nqchip:hover{background:#E5E7EB}
+html[data-theme="notion"] .nquick .nqchip .nqsubj{background:#E5E7EB;color:#4B5563;border-radius:4px;font-size:11px}
+html[data-theme="notion"] .nquick .nqchip.next{background:#FFFFFF;border:1px solid #15803D;color:#15803D}
+html[data-theme="notion"] .nquick .nqchip.next .nqsubj{background:#F3F4F6;color:#15803D}
+html[data-theme="notion"] #noteCanvas{border:1px solid #E5E7EB;border-radius:8px;background:#FFFFFF}
+html[data-theme="notion"] .nfoot{background:#F9FAFB;border-top:1px solid #E5E7EB}
+html[data-theme="notion"] .nfoot .nhint{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .nfoot .nhint .nfillhint{color:#111827}
+html[data-theme="notion"] .nfoot .nhint .nopthint{color:#B45309}
+html[data-theme="notion"] .nfoot .nsave{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .nfoot .nsave.on,html[data-theme="notion"] .nfoot .nsave.ok{color:#15803D}
+html[data-theme="notion"] .nfoot .nsave.busy{color:#B45309}
+html[data-theme="notion"] .nfoot .nsave.bad{color:#DC2626}
+html[data-theme="notion"] .spcard{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;box-shadow:none}
+html[data-theme="notion"] .spcard:hover{background:#F9FAFB;border-color:#E5E7EB}
+html[data-theme="notion"] .spcard.on{background:#F9FAFB;border-color:#111827;box-shadow:none}
+html[data-theme="notion"] .spcard.already{background:#F9FAFB;border-color:#E5E7EB}
+html[data-theme="notion"] .spcard .spmeta{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .spcard .spwhen{background:#F3F4F6;border-radius:6px;color:#4B5563;font-size:11.5px}
+html[data-theme="notion"] .spcard .spline{color:#111827;font-size:12.5px}
+html[data-theme="notion"] .spcard .spline i{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .spbadge{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:11.5px;height:24px;font-weight:500 !important}
+html[data-theme="notion"] .spbadge.roster{background:#FFFFFF;border:1px solid #15803D;color:#15803D}
+html[data-theme="notion"] .spbadge.pros{background:#111827;color:#FFFFFF}
+html[data-theme="notion"] .spmfoot .spmfootnote{color:#4B5563;font-size:12px}
+html[data-theme="notion"] .spmfoot .spmfootnote b{color:#111827}
+html[data-theme="notion"] .spmtools .spmnote{color:#4B5563;font-size:12px}
+
+/* ───────────────────────── 14. 토스트 · 설치 안내 · 기타 ───────────────────────── */
+html[data-theme="notion"] .toast{background:#111827;border:1px solid #111827;border-radius:8px;color:#FFFFFF;font-size:13.5px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+html[data-theme="notion"] .toast.err{background:#DC2626;border-color:#DC2626;color:#FFFFFF}
+html[data-theme="notion"] #tip{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;color:#111827;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+html[data-theme="notion"] #tip button{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#111827}
+html[data-theme="notion"] #tip .hint{color:#4B5563}
+html[data-theme="notion"] #dndLine{background:#111827;box-shadow:none}
+
+/* 숫자 — tabular-nums */
+html[data-theme="notion"] .wno,html[data-theme="notion"] .tbadge,html[data-theme="notion"] .mcount,
+html[data-theme="notion"] .todosum b,html[data-theme="notion"] .prdate,html[data-theme="notion"] .ttalln,
+html[data-theme="notion"] .ttallgn,html[data-theme="notion"] .tbcount,html[data-theme="notion"] .ttdh .d,
+html[data-theme="notion"] .ttdh .n,html[data-theme="notion"] .grprow .gin .cnt,html[data-theme="notion"] .dtp-d,
+html[data-theme="notion"] .dtp-sum,html[data-theme="notion"] .mchip .mc,html[data-theme="notion"] .tscore,
+html[data-theme="notion"] .exSum .dt,html[data-theme="notion"] .gbrow .gbwhen .d,html[data-theme="notion"] .dtp-disp,
+html[data-theme="notion"] #syncInfo,html[data-theme="notion"] .tdue,html[data-theme="notion"] .last .ld{font-variant-numeric:tabular-nums}
+
+/* 모션 — 150ms ease-out · 호버 80ms · prefers-reduced-motion 80ms */
+html[data-theme="notion"] .dtp-d,html[data-theme="notion"] .dtp-nav,html[data-theme="notion"] .dtp-btn,html[data-theme="notion"] .dchip,
+html[data-theme="notion"] .mfchip,html[data-theme="notion"] .seg button,html[data-theme="notion"] nav.tabs button,
+html[data-theme="notion"] .gschip,html[data-theme="notion"] .mchip,html[data-theme="notion"] .chipstyle,html[data-theme="notion"] .testchip,
+html[data-theme="notion"] .prbtn,html[data-theme="notion"] .prstchip,html[data-theme="notion"] .prchip,html[data-theme="notion"] .pbtn,
+html[data-theme="notion"] .tmv,html[data-theme="notion"] .btn,html[data-theme="notion"] .tbtn,html[data-theme="notion"] .btn-head,
+html[data-theme="notion"] .kbdchip,html[data-theme="notion"] .mclose,html[data-theme="notion"] .tadd,html[data-theme="notion"] .tstar,
+html[data-theme="notion"] .tvbtn,html[data-theme="notion"] .rtab,html[data-theme="notion"] .tviewsw .tvbtn{
+  transition:background 150ms ease-out,border-color 150ms ease-out,color 150ms ease-out,box-shadow 150ms ease-out,transform 150ms ease-out}
+@media (prefers-reduced-motion: reduce){
+  html[data-theme="notion"] *,html[data-theme="notion"] *::before,html[data-theme="notion"] *::after{
+    animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:80ms !important;scroll-behavior:auto !important}
+}
+
+/* ───────────────────────── 15. PC(≥769px) 표 규칙 보정 — v104 열 너비·v89h 구분선 위에 ───────────────────────── */
+@media (min-width:769px){
+  html[data-theme="notion"] table.grid thead th{border-bottom:1px solid #E5E7EB}
+  html[data-theme="notion"] table.grid tbody tr:not(.grprow) > td{border-bottom:1px solid #E5E7EB}
+  html[data-theme="notion"] table.grid tbody tr.absent-saved > td{border-bottom-color:#E5E7EB}
+  html[data-theme="notion"] tr.grprow .gin .ln{height:1px;background:#E5E7EB}
+  html[data-theme="notion"] table.grid tbody tr.alt:not(.checked):not(.absent-saved){background:#FFFFFF}
+  html[data-theme="notion"] table.grid tbody tr:not(.grprow):not(.absent-saved):focus-within{background:#F9FAFB;box-shadow:inset 2px 0 0 #111827}
+  html[data-theme="notion"] table.grid tbody tr.absent-saved{background:#FFFFFF;box-shadow:none}
+  html[data-theme="notion"] table.grid tbody tr.absent-saved.checked{background:#F3F4F6}
+  html[data-theme="notion"] table.grid tbody tr.absent-saved:focus-within{background:#F9FAFB;box-shadow:inset 2px 0 0 #DC2626}
+  html[data-theme="notion"] table.grid tbody td.today textarea,html[data-theme="notion"] table.grid tbody td.note textarea,
+  html[data-theme="notion"] table.grid tbody td.test .ttp input,html[data-theme="notion"] table.grid tbody td.memo textarea{
+    border:0;border-bottom:1px solid #E5E7EB;background:transparent;border-radius:0;box-shadow:none;
+    font-size:14px;font-weight:400 !important;line-height:1.55;padding:4px 0 6px}
+  html[data-theme="notion"] table.grid tbody td.today textarea:focus,html[data-theme="notion"] table.grid tbody td.note textarea:focus,
+  html[data-theme="notion"] table.grid tbody td.test .ttp input:focus,html[data-theme="notion"] table.grid tbody td.memo textarea:focus{
+    outline:none;border-bottom:1.5px solid #2563EB;background:transparent;box-shadow:none}
+  html[data-theme="notion"] #inputGrid textarea::placeholder,html[data-theme="notion"] #inputGrid input::placeholder{color:#9CA3AF;opacity:1;font-weight:400 !important}
+  html[data-theme="notion"] table.grid tbody td.memo textarea{color:#111827}
+  html[data-theme="notion"] table.grid tbody td.test .ttp input.tp-s{font-weight:500 !important;color:#111827}
+  html[data-theme="notion"] td.today .qb,html[data-theme="notion"] td.today .qb.note{background:#F3F4F6;border:0;color:#4B5563;font-weight:500 !important}
+  html[data-theme="notion"] td.today .qb:hover,html[data-theme="notion"] td.today .qb.note:hover{background:#E5E7EB;border:0;color:#111827}
+  html[data-theme="notion"] table.grid tbody tr:focus-within td.today .qb,html[data-theme="notion"] table.grid tbody tr:focus-within td.today .qb.note{background:#111827;border:0;color:#FFFFFF;font-weight:500 !important}
+  html[data-theme="notion"] td.act .btnrow{min-height:36px;padding:7px 10px;font-size:12.5px;font-weight:500 !important;border:1px solid #E5E7EB;background:#FFFFFF}
+  html[data-theme="notion"] td.act .btnrow:hover{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+  html[data-theme="notion"] td.act .btnrow.on{background:#F3F4F6;border-color:#E5E7EB;color:#111827;font-weight:600 !important}
+  html[data-theme="notion"] table.grid tbody tr:not(.grprow) .who .nm{font-size:15px;font-weight:600 !important;color:#111827;letter-spacing:-.02em}
+  html[data-theme="notion"] table.grid tbody tr:not(.grprow) .who .row2 .sqbtn.icon{opacity:.8;filter:none}
+  html[data-theme="notion"] table.grid tbody tr:not(.grprow) .who .whohead .dh{display:none}
+  html[data-theme="notion"] .last .lc{font-size:13px;line-height:1.6;color:#4B5563}
+  html[data-theme="notion"] .last .ld{font-size:11.5px;color:#4B5563}
+  html[data-theme="notion"] .last .lm,html[data-theme="notion"] .last .lt{font-size:11.5px}
+  html[data-theme="notion"] #topBars{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none}
+  html[data-theme="notion"] #topBars .todayconsult:not(.hidden) + .topsum:not(.hidden){border-left:1px solid #E5E7EB}
+  html[data-theme="notion"] #view-input .bar{gap:8px 9px}
+}
+
+/* ───────────────────────── 16. 모바일 (≤768px) — v103 상단 2줄 · 하단 고정 저장 바 ───────────────────────── */
+@media (max-width:768px){
+  html[data-theme="notion"] header.top{background:#FFFFFF;border-bottom:1px solid #E5E7EB}
+  html[data-theme="notion"] nav.tabs{gap:0;padding:0;align-self:auto;border-bottom:0}
+  html[data-theme="notion"] nav.tabs button{flex:1 1 0;min-width:0;height:38px;padding:0 2px;font-size:12px;letter-spacing:-.03em;border-bottom:2px solid transparent;margin-bottom:0}
+  html[data-theme="notion"] nav.tabs .tic{display:none}
+  html[data-theme="notion"] nav.tabs .tbadge{margin-left:3px;padding:0 4px;min-width:16px;height:16px;font-size:11px}
+  html[data-theme="notion"] header.top .right .btn-head{background:#FFFFFF;border:1px solid #E5E7EB;color:#111827;font-size:11.5px;letter-spacing:-.02em}
+  html[data-theme="notion"] .tbar{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px}
+  html[data-theme="notion"] .tbar select{font-size:14px}
+  html[data-theme="notion"] .tbar .tadd{font-size:11.5px;height:28px;padding:0 8px}
+
+  /* 전화면 공통 카드/버튼 */
+  html[data-theme="notion"] .btn{height:40px;font-size:13.5px}
+  html[data-theme="notion"] .btn.mini{height:40px}
+  html[data-theme="notion"] #view-input .bar .tbtn{height:38px;font-size:13px;border-radius:8px}
+  html[data-theme="notion"] #view-input .bar #daySeg button,html[data-theme="notion"] #view-msg .bar .seg button{height:36px;font-size:13px}
+  html[data-theme="notion"] #view-input .bar #slotF .mfchip{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:12px}
+  html[data-theme="notion"] #view-input .bar #slotF .mfchip.on{background:#111827;color:#FFFFFF}
+  html[data-theme="notion"] #view-input .bar .search input{height:38px;font-size:14px;background:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0}
+
+  /* v103 상단 1줄 도구 (🔍 · 필터 ▾) */
+  html[data-theme="notion"] #mobSearchBtn,html[data-theme="notion"] #mobFilterBtn{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#4B5563;font-weight:500 !important}
+  html[data-theme="notion"] #mobFilterBtn .ar{color:inherit}
+  html[data-theme="notion"] #mobFilterBtn.has,html[data-theme="notion"] #view-input.mob-open #mobFilterBtn{background:#111827;border-color:#111827;color:#FFFFFF}
+  html[data-theme="notion"] #mobFilterBtn.has::before{background:#FFFFFF}
+  html[data-theme="notion"] #mobFilterBtn.has .ar,html[data-theme="notion"] #view-input.mob-open #mobFilterBtn .ar{color:#FFFFFF}
+
+  /* v103 하단 고정 저장 바 — 흰 솔리드 · 구분선만 */
+  html[data-theme="notion"] #view-input .bar::after{background:#FFFFFF;border-top:1px solid #E5E7EB;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  html[data-theme="notion"] #view-input .bar #btnSel{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;color:#111827;font-size:15px;font-weight:500 !important;box-shadow:none}
+  html[data-theme="notion"] #view-input .bar #btnSel:active{background:#F3F4F6;border-color:#E5E7EB}
+  html[data-theme="notion"] #view-input .bar #btnAll{background:#111827;border:1px solid #111827;border-radius:8px;color:#FFFFFF;font-size:15px;font-weight:600 !important;box-shadow:none}
+  html[data-theme="notion"] #view-input .bar #btnAll:active{background:#374151;border-color:#374151}
+
+  /* 모바일 학생 카드 — 흰 카드 · 1px 선 · 라운드 10 */
+  html[data-theme="notion"] .tablewrap{background:transparent;border:0;box-shadow:none}
+  html[data-theme="notion"] table.grid tbody tr{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;box-shadow:none}
+  html[data-theme="notion"] table.grid tbody tr.has-rec{box-shadow:inset 2px 0 0 #15803D}
+  html[data-theme="notion"] table.grid tbody tr.checked{background:#F3F4F6;border-color:#E5E7EB}
+  html[data-theme="notion"] table.grid tbody tr.absent-saved,html[data-theme="notion"] table.grid tbody tr.absent-saved.checked{background:#FFFFFF;border-color:#E5E7EB;box-shadow:none}
+  html[data-theme="notion"] table.grid tbody tr.absent-saved:focus-within{background:#F9FAFB;border-color:#DC2626}
+  html[data-theme="notion"] table.grid tbody tr:not(.grprow):not(.absent-saved):focus-within{background:#F9FAFB;border-color:#E5E7EB;box-shadow:inset 2px 0 0 #111827}
+  html[data-theme="notion"] table.grid tbody tr.absent-saved td.last{background:#F9FAFB;border-color:#E5E7EB}
+  html[data-theme="notion"] td.last{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px}
+  html[data-theme="notion"] td.today::before,html[data-theme="notion"] td.note::before,html[data-theme="notion"] td.test::before,html[data-theme="notion"] td.memo::before{color:#4B5563;font-weight:500 !important;font-size:11.5px;letter-spacing:0}
+  html[data-theme="notion"] table.grid tbody td.today textarea,html[data-theme="notion"] table.grid tbody td.note textarea,
+  html[data-theme="notion"] table.grid tbody td.test .ttp input,html[data-theme="notion"] table.grid tbody td.memo textarea{
+    background:transparent;border:0;border-bottom:1px solid #E5E7EB;border-radius:0;box-shadow:none;font-size:14px;line-height:1.55;padding:4px 0 6px}
+  html[data-theme="notion"] table.grid tbody td.today textarea:focus,html[data-theme="notion"] table.grid tbody td.note textarea:focus,
+  html[data-theme="notion"] table.grid tbody td.test .ttp input:focus,html[data-theme="notion"] table.grid tbody td.memo textarea:focus{border-bottom:1.5px solid #2563EB;box-shadow:none;outline:none}
+  html[data-theme="notion"] td.act .btnrow{height:36px;padding:0 14px;font-size:12.5px;border-radius:8px;background:#FFFFFF;border:1px solid #E5E7EB;color:#111827}
+  html[data-theme="notion"] .who .nm,html[data-theme="notion"] td.who .nm{color:#111827;font-size:16px;font-weight:600 !important;letter-spacing:-.02em}
+  html[data-theme="notion"] tr.absent .nm{color:#4B5563}
+  html[data-theme="notion"] td.who .abs{font-size:11.5px;padding:3px 8px}
+  html[data-theme="notion"] td.who .sbadge{font-size:11.5px;padding:2px 7px}
+  html[data-theme="notion"] td.who .wno{font-size:11.5px}
+  html[data-theme="notion"] td.today .qb{height:27px;font-size:11.5px;padding:0 10px;border-radius:6px;background:#F3F4F6;border:0;color:#4B5563}
+  html[data-theme="notion"] .who .row2 .rmbtn{background:#FFFFFF;border:1px solid #E5E7EB;color:#4B5563}
+  html[data-theme="notion"] .who .row2 .rmbtn:hover,html[data-theme="notion"] .who .row2 .rmbtn.on{background:#F3F4F6;border-color:#E5E7EB;color:#111827}
+  html[data-theme="notion"] td.last .ld,html[data-theme="notion"] td.last .lc,html[data-theme="notion"] td.last .ln{color:#4B5563}
+  html[data-theme="notion"] td.last .ln{color:#B45309}
+
+  /* 모바일 상단 요약 바 (가로 스크롤) */
+  html[data-theme="notion"] #topBars{background:transparent;border:0;border-radius:0;padding:0}
+  html[data-theme="notion"] #topBars .todayconsult button,html[data-theme="notion"] #topBars .topsum .tschip,html[data-theme="notion"] #topBars .topsum .tstog{background:#F3F4F6;border:0;border-radius:6px;color:#4B5563;font-size:12px;height:30px}
+  html[data-theme="notion"] #topBars .topsum .tstog{background:#FFFFFF;border:1px solid #E5E7EB}
+  html[data-theme="notion"] #topBars .topsum .tschip b{color:#111827}
+
+  /* 모바일 달력 카드 */
+  html[data-theme="notion"] .dtp-pop{width:min(348px,calc(100vw - 20px));border-radius:10px}
+  html[data-theme="notion"] .dtp-nav{border-radius:8px}
+  html[data-theme="notion"] .dtp-d{border-radius:8px;font-size:15px}
+  html[data-theme="notion"] .dtp-btn{border-radius:8px;font-size:13px}
+  html[data-theme="notion"] .dtp-info{font-size:12px}
+
+  /* 모바일 모달 시트 */
+  html[data-theme="notion"] .modal .sheet,html[data-theme="notion"] .modal .sheet.small{border-radius:10px}
+  html[data-theme="notion"] #mobPick .sheet.mpick{border-radius:10px 10px 0 0}
+  html[data-theme="notion"] .todoadd{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px}
+  html[data-theme="notion"] .todoadd input.tinput{height:38px;font-size:14px}
+  html[data-theme="notion"] .todoadd .tstar,html[data-theme="notion"] .todoadd .btn{height:38px}
+  html[data-theme="notion"] #view-todo .bar .tviewsw .tvbtn{height:32px;font-size:12.5px}
+  html[data-theme="notion"] #view-todo .bar .mfchips .mfchip{height:32px;font-size:12.5px}
+  html[data-theme="notion"] .tbcol{background:#F9FAFB}
+  html[data-theme="notion"] .tcard{background:#FFFFFF}
+  html[data-theme="notion"] .fncard{background:#FFFFFF}
+}

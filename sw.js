@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v106)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v107)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -41,32 +41,39 @@
  *        #2C2D30 → 밝은 매트 #F7F6F2 (짝수 줄 #F0EFEA · 그룹 머리줄 #E3E2DC) · 잉크 #1C1C1E / 보조 #5B5B57 · 입력칸 #FFFFFF + 1px #C8C7C1
  *        · 결석 저장 줄 #F8ECEA + #C43D2F 포인트 선 · 수정 저장 #3F7A4E(흰 글자) — 상단 헤더 · 네비 탭 · LCD 날짜(.dtp-wrap) · 자체 한글 달력(.dtp-pop)
  *        · 입력 표 머리글(thead) · 모바일 하단 도크 는 다크 하드웨어 계기판으로 유지. 앱 표기 v106 · 에셋 ?v=106 · SW 캐시 mj-shell-v42
+ * v107 — 🗂️ 노션 클린 워크스페이스 테마 추가(3번째 테마 · 화면 전용 · 서버 139 그대로 · 시트 변경 0): css/theme-notion.css 신규 —
+ *        모든 규칙은 html[data-theme="notion"] 아래로만 스코프(기본·브라운 테마 100% 보존) · 상단 #btnTheme 한 번 누르면
+ *        기본 → 브라운 → 노션 → 기본 3단 순환(localStorage['mj_theme'] 기억 · <head> 인라인 복원 · meta theme-color #FFFFFF)
+ *        · 흰 캔버스 #FFFFFF · 중첩 #F9FAFB · 호버 #F3F4F6 · 구분선 #E5E7EB · 잉크 #111827/#4B5563 · 액센트 #111827
+ *        · Pretendard Notion 400/500/600/700 · 굵기 800+ 0 · 컬러 카드 0 · 그라데이션 0 · 강한 그림자 0 · 라운드 20+ 0
+ *        · 앱 표기 v107 · 에셋 ?v=107 · SW 캐시 mj-shell-v43
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v42';
+const CACHE_NAME = 'mj-shell-v43';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=106',
-  './css/theme-braun.css?v=106',
-  './js/00-api.js?v=106',
-  './js/08-datepicker.js?v=106',
-  './js/10-core.js?v=106',
-  './js/20-cache.js?v=106',
-  './js/30-queue.js?v=106',
-  './js/40-exams.js?v=106',
-  './js/45-common.js?v=106',
-  './js/50-input.js?v=106',
-  './js/55-roster.js?v=106',
-  './js/60-lookup.js?v=106',
-  './js/65-files.js?v=106',
-  './js/70-note.js?v=106',
-  './js/80-todo.js?v=106',
-  './js/90-events.js?v=106',
-  './js/99-boot.js?v=106',
+  './css/app.css?v=107',
+  './css/theme-braun.css?v=107',
+  './css/theme-notion.css?v=107',
+  './js/00-api.js?v=107',
+  './js/08-datepicker.js?v=107',
+  './js/10-core.js?v=107',
+  './js/20-cache.js?v=107',
+  './js/30-queue.js?v=107',
+  './js/40-exams.js?v=107',
+  './js/45-common.js?v=107',
+  './js/50-input.js?v=107',
+  './js/55-roster.js?v=107',
+  './js/60-lookup.js?v=107',
+  './js/65-files.js?v=107',
+  './js/70-note.js?v=107',
+  './js/80-todo.js?v=107',
+  './js/90-events.js?v=107',
+  './js/99-boot.js?v=107',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',
