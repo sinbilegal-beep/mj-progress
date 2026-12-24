@@ -184,7 +184,7 @@ function tokClear(){
  * 저장·동기화 뒤에는 메모리·저장본을 함께 고치고, 🔒 잠금·세션만료면 즉시 지웁니다.
  */
 /** v34 — 지금 앱 표기 버전. 서버 응답(version)과 맞을 때만 저장본을 씁니다. */
-var APPVER = 'v110';   // v110 — ❄️ 특강 일정표(날짜별 방학특강 일정 · 월~토 주별 그리드 · 날짜 칸 ＋/빠른 입력 · 칩 팝오버 · 지난주 복사) + 오늘의 수업 입력 날짜별 특강 자동 연동 (서버 배포 140 · 특강일정 탭)
+var APPVER = 'v111';   // v111 — 📝 할일 목록 카드(.titem) 1안 · 상단 배지 고정 4줄 정렬 통일 + 🗂️ 노션 클린 테마 제거(기본 ↔ 브라운 2종 순환 · 화면 전용 · 서버 배포 140 그대로)
 /** v33~v57 저장본도 그대로 받아 줍니다 — 부팅 응답 모양이 같은 동안은 한 번 더 기다리지 않게. (v58) */
 /* 부팅 캐시(기기에 남아 있는 마지막 화면 데이터)의 버전 검사 —
  * 지금 버전과, 모양이 같은 예전 버전(v33~v71)의 저장본까지 받아 새로고침 없이 바로 열립니다. */
@@ -250,14 +250,14 @@ function draftOf(date, name){ return S.drafts[k2(date, name)]; }
 function k2(date, name){ return S.t + '|' + date + '|' + name; }
 function k3(teacher, date, name){ return teacher + '|' + date + '|' + name; }
 
-/* ───────────────────────── v107 — 🎛️ 화면 테마 (기본 default → 브라운 braun → 노션 notion → 기본) ─────────────────────────
- * 기본값은 기존 네이비/화이트(default) — localStorage['mj_theme'] 가 'braun' 이면 브라운(css/theme-braun.css),
- * 'notion' 이면 노션(css/theme-notion.css) 테마가 켜집니다.
+/* ───────────────────────── v107 — 🎛️ 화면 테마 (기본 default ↔ 브라운 braun · v111 노션 테마 제거) ─────────────────────────
+ * 기본값은 기존 네이비/화이트(default) — localStorage['mj_theme'] 가 'braun' 이면 브라운(css/theme-braun.css) 테마가 켜집니다.
+ * v111 — 노션 클린 테마를 없애 2종(기본 ↔ 브라운)만 씁니다. 기기에 예전 값 'notion' 이 남아 있어도 default 로 안전하게 돌립니다.
  * <head> 인라인 스크립트가 paint 전에 html[data-theme] 를 먼저 복원하고, 여기서는 상태(THEME)와
  * 상단 #btnTheme 버튼(글자·aria-pressed·title) · meta theme-color 를 맞춥니다. */
 var THEME_KEY = 'mj_theme';
 var THEME = 'default';
-function themeNorm(v){ return v === 'braun' ? 'braun' : (v === 'notion' ? 'notion' : 'default'); }
+function themeNorm(v){ return v === 'braun' ? 'braun' : 'default'; }
 function themeStored(){
   try { return themeNorm(localStorage.getItem(THEME_KEY)); } catch(e){ return 'default'; }
 }
@@ -265,29 +265,27 @@ function themeApply(v){
   THEME = themeNorm(v);
   try { if (document.documentElement && document.documentElement.setAttribute) document.documentElement.setAttribute('data-theme', THEME); } catch(e){}
   var lbl = document.getElementById('btnThemeLbl');
-  if (lbl) lbl.textContent = (THEME === 'braun') ? '브라운' : (THEME === 'notion' ? '노션' : '기본');
+  if (lbl) lbl.textContent = (THEME === 'braun') ? '브라운' : '기본';
   var btn = document.getElementById('btnTheme');
   if (btn) {
-    try { btn.setAttribute('aria-pressed', (THEME === 'braun' || THEME === 'notion') ? 'true' : 'false'); } catch(e){}
+    try { btn.setAttribute('aria-pressed', (THEME === 'braun') ? 'true' : 'false'); } catch(e){}
     btn.title = (THEME === 'braun')
-      ? '화면 테마: 브라운 — 누르면 노션(클린 워크스페이스)으로 바뀝니다'
-      : (THEME === 'notion'
-        ? '화면 테마: 노션 — 누르면 기본(네이비/화이트)으로 바뀝니다'
-        : '화면 테마: 기본 — 누르면 브라운(인더스트리얼)으로 바뀝니다');
+      ? '화면 테마: 브라운 — 누르면 기본(네이비/화이트)으로 바뀝니다'
+      : '화면 테마: 기본 — 누르면 브라운(인더스트리얼)으로 바뀝니다';
   }
   var mt = document.getElementById('metaThemeColor');
-  if (mt) { try { mt.setAttribute('content', THEME === 'braun' ? '#1C1C1E' : (THEME === 'notion' ? '#FFFFFF' : '#17324d')); } catch(e){} }
+  if (mt) { try { mt.setAttribute('content', THEME === 'braun' ? '#1C1C1E' : '#17324d'); } catch(e){} }
   return THEME;
 }
-/** 테마를 정하고(기본값) 기기에 기억합니다 — themeSet('braun') / themeSet('notion') / themeSet('default') */
+/** 테마를 정하고(기본값) 기기에 기억합니다 — themeSet('braun') / themeSet('default') (예전 값 'notion' 등은 default 로) */
 function themeSet(v, save){
   var t = themeApply(v);
   if (save !== false) { try { localStorage.setItem(THEME_KEY, t); } catch(e){} }
   return t;
 }
-/** 상단 #btnTheme — 한 번 누르면 기본 → 브라운 → 노션 → 기본 */
-function themeToggle(){ return themeSet(THEME === 'braun' ? 'notion' : (THEME === 'notion' ? 'default' : 'braun'), true); }
-/** 시작 시 기기에 저장된 테마 복원 (없으면 default = 기존 네이비/화이트) */
+/** 상단 #btnTheme — 한 번 누르면 기본 → 브라운 → 기본 (2종 순환) */
+function themeToggle(){ return themeSet(THEME === 'braun' ? 'default' : 'braun', true); }
+/** 시작 시 기기에 저장된 테마 복원 (없으면 default = 기존 네이비/화이트 · 'notion' 같은 옛 값도 default) */
 function themeInit(){ return themeApply(themeStored()); }
 themeInit();
 (function wireTheme(){

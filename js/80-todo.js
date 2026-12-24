@@ -190,6 +190,10 @@ if (typeof dtpCanClear === 'function'){
   };
 }
 
+/* v111 — 목록 카드(.titem) 1안 · 상단 배지 고정 4줄 구조
+ *   1줄 .tline : 구분(공통⇄/개인⇄) · ⏳ 진행 중 · ⭐ · 마감일 배지 — 한 줄 고정
+ *   2줄 .tttl  : 제목 단독 행(전체 너비) · 3줄 메모 · 4줄 이동 버튼
+ *   제목을 .tline 밖으로 내려 제목 길이와 무관하게 1줄 배지와 2줄 제목 시작선이 모든 카드에서 같습니다. */
 function todoItemHtml(x){
   var st = todoStatusOf(x);
   var isDone = (st === 'done');
@@ -202,9 +206,9 @@ function todoItemHtml(x){
     + todoScopeChip(x)
     + (st === 'doing' ? '<span class="tstat">⏳ 진행 중</span>' : '')
     + (x.star ? '<span class="tstar1" title="중요">⭐</span>' : '')
-    + '<span class="tttl" data-act="edit" title="누르면 고칩니다">' + esc(x.title) + '</span>'
     + todoDueBtnHtml(x)
     + '</div>'
+    + '<span class="tttl" data-act="edit" title="누르면 고칩니다">' + esc(x.title) + '</span>'
     + (open
         ? '<textarea class="tmemoedit" data-act="memo" rows="2" maxlength="1000" placeholder="메모를 적어 두세요 (Ctrl+Enter 저장 · Esc 닫기)">' + esc(x.memo || '') + '</textarea>'
         : (memoOn
@@ -639,7 +643,9 @@ function onTodoMemoBlur(e){
   if (!ta || !ta.closest || !ta.closest('.tmemoedit')) return;
   var host = ta.closest('.titem') || ta.closest('.tcard');
   var id = host ? String(host.getAttribute('data-id') || '') : '';
-  if (id) todoMemoSave(id, ta);
+  /* v111 — Ctrl+Enter·Esc 로 이미 닫힌 메모칸(S.todoMemoOpen[id] 가 꺼진 상태)이 목록을 다시 그리는 중 blur 로 다시 들어와
+     같은 innerHTML 을 두 번 바꾸지 않게 합니다. (바깥을 눌러 나갈 때만 blur 저장) */
+  if (id && S.todoMemoOpen[id]) todoMemoSave(id, ta);
 }
 /** 제목 누르면 그 자리에서 고침 — Enter·바깥 클릭 저장, Esc 취소 */
 function todoEditTitle(id, el){
