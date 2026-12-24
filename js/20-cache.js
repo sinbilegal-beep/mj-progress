@@ -491,6 +491,48 @@ function rosterHas(teacher, name, day){
   return (m[day] || []).indexOf(name) >= 0;
 }
 
+/* ───── v116 · 같은 날 정규 수업 + 보강 ─────────────────────────────────────
+ * 보강이 정규 수업과 같은 날에 잡힐 수 있습니다(현님: "보강하는 날짜가 정규수업날이랑 같이 할 수도 있어").
+ *  · 보강예약(보강예약 시트 · S.extra/S.extras)은 그 요일 정규 명단에 있는 학생도 받습니다.
+ *  · 화면은 정규 1줄 그대로 두고 그 줄에 `+ 보강` 배지를 붙입니다(진도·테스트·숙제·출결·학부모 문자를 한 칸에 함께 기록).
+ *  · 그 정규 줄을 출석으로 저장하면(누적기록에 출석 기록이 생기면) 그 보강은 자동으로 `보강완료` — 잡혀 있는 보강(미처리)에서 빠집니다.
+ *  · 정규 명단에 없는 날짜의 보강은 예전 그대로 독립 보강 줄입니다(rec 기반 보강도 예전처럼 정규 명단 학생은 제외).
+ */
+/** v116 — 그 선생님·그 날짜·그 학생에게 직접 잡아 둔 보강예약이 있는가 (정규 수업일 포함) */
+function extraReservedOn(teacher, date, name){
+  teacher = teacher || S.t;
+  if (!date || !name) return false;
+  if (isXdOf(teacher, date, name)) return false;
+  var hit = false;
+  (S.extra[teacher + '|' + date] || []).forEach(function(e){ if (e && e.n === name) hit = true; });
+  if (!hit) (S.extras || []).forEach(function(e){
+    if (e && e.teacher === teacher && e.date === date && e.name === name) hit = true;
+  });
+  return !!hit;
+}
+/** v116 — 같은 날 정규 수업일 보강이 출석으로 저장되어 끝났는가 — 그 날짜 정규 기록이 있고 결석이 아님 */
+function extraDoneFor(teacher, date, name){
+  teacher = teacher || S.t;
+  var list = (S.byT || {})[teacher] || [];
+  for (var i = 0; i < list.length; i++){
+    var r = list[i];
+    if (!r || r.date !== date || r.name !== name || (r.kind || '') !== '') continue;
+    return !(/결석/.test(r.note || '') || /결석/.test(r.content || ''));
+  }
+  return false;
+}
+/** v116 — 그 날짜 보강이 「그 요일 정규 수업이 있는 학생」의 보강인지 */
+function extraSameDayReg(teacher, date, name){
+  var wd = dayOfDate(date) || '';
+  return !!wd && rosterHas(teacher || S.t, name, wd);
+}
+/** v116 — 보강예약이 잡혀 있는데 아직 보강완료가 아닌(처리할) 보강인지 */
+function extraPendingMk(teacher, date, name){
+  if (!extraReservedOn(teacher, date, name)) return false;
+  if (extraSameDayReg(teacher, date, name) && extraDoneFor(teacher, date, name)) return false;
+  return true;
+}
+
 /* ───── ❄️ 방학특강 (v55) ───────────────────────────────────────
  * 정규 수업(5시·7시 / 토 10시·12시)과 별개로, 신청한 학생만 정규 요일과 다른 요일에 오는
  * 방학특강(13:00~16:00)을 기록합니다. 학생DB M열(특강 Y/빈칸)·N열(특강요일 '월수금')에 저장되고,
@@ -577,7 +619,9 @@ function viewEntries(day, date){
   specialEntries(day, date).forEach(function(e){ if (!seen[e.n]) out.push(e); });
   return out;
 }
-/** 그 선생님·그 날짜의 보강 — [{n, s, x:true, src:'res'|'rec'}] · 정규 명단 학생은 뺍니다 */
+/** 그 선생님·그 날짜의 보강 — [{n, s, x:true, src:'res'|'rec', inReg, done}]
+ *  v116 — 정규 명단 학생의 「같은 날 정규 수업 + 보강」도 포함합니다(inReg:true · rowFor 는 독립 줄 대신 + 보강 배지).
+ *         누적기록(rec) 기반 보강은 예전처럼 그 요일 정규 명단에 없는 학생만입니다. */
 function extraEntriesOn(date, day, teacher){
   teacher = teacher || S.t;
   day = day || dayOfDate(date) || '';
@@ -586,9 +630,11 @@ function extraEntriesOn(date, day, teacher){
     name = String(name == null ? '' : name).trim();
     if (!name || seen[name]) return;
     if (date && isXdOf(teacher, date, name)) return;
-    if (rosterHas(teacher, name, day)) return;      // 그 요일 정규 명단에 있으면 보강으로 넣지 않습니다
+    var inReg = rosterHas(teacher, name, day);
+    if (src === 'rec' && inReg) return;             // 누적기록 기반 보강은 그 요일 정규 명단에 없는 학생만 (기존 그대로)
     seen[name] = 1;
-    out.push({ n: name, s: (String(slot) === '특강' ? '특강' : slotForDay(slot || '', day)), x: true, src: src });
+    out.push({ n: name, s: (String(slot) === '특강' ? '특강' : slotForDay(slot || '', day)), x: true, src: src,
+      inReg: inReg, done: (inReg && src === 'res') ? extraDoneFor(teacher, date, name) : false });
   }
   // ① 이 화면에서 넣은 보강 + 보강예약에서 합쳐 둔 목록
   (S.extra[teacher + '|' + date] || []).forEach(function(e){ add(e.n, e.s, 'res'); });
@@ -613,10 +659,11 @@ function dayEntries(day, date){
     out.push({ n: n, s: slotOf(n, day), x: false });
   });
   // v28 — 보강예약·누적기록의 보강도 같은 목록에 (정규 명단에 있으면 넣지 않으니 중복 줄이 없습니다)
+  // v116 — 같은 날 정규 수업 + 보강(inReg)은 이미 정규 줄이 있으므로 여기서 건너뜁니다(1줄 유지 + rowFor 가 + 보강 배지).
   extraEntriesOn(date, day).forEach(function(e){
     if (seen[e.n]) return;
     seen[e.n] = 1;
-    out.push(e);
+    out.push(e);      // 같은 날 정규 줄이 이미 있으면 seen 에서 걸러 1줄 유지 · 시작일 전 등으로 정규 줄을 숨긴 날은 독립 보강 줄로 남습니다
   });
   out.sort(function(a, b){
     var d = slotRank(a.s) - slotRank(b.s);

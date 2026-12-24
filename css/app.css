@@ -3433,3 +3433,34 @@ table.grid tbody tr.sp-abs td.who .nm{color:#8794a6}
   .spimpbar .calimpbtn{height:38px;width:100%;font-size:13.5px;justify-content:center}
   .spimpbar .calimphint{font-size:11px}
 }
+
+/* ═══════════════ v116 — 🔁 같은 날 정규 수업 + 보강: 정규 1줄 + `+ 보강` 배지 (기본 테마 · 네이비/화이트)
+   · 브라운 색은 css/theme-braun.css 끝의 v116 블록. */
+.mkgrp{display:inline-flex;align-items:center;gap:2px;max-width:100%;white-space:nowrap}
+.tag-mk{display:inline-flex;align-items:center;gap:3px;background:#eef5ff;color:#1d4fd7;border:1px solid #b9d0f5;
+  font-size:10.5px;font-weight:800;border-radius:20px;padding:2px 7px;white-space:nowrap;line-height:1.25}
+.tag-mk.done{background:#e7f6ec;border-color:#b7e1c4;color:#0b7a3e}
+.rmx.mkrx{color:#8aa0c0}
+.rmx.mkrx:hover{color:var(--red)}
+.tr-mk{}
+.ttstu em.bx.mk{background:#eef5ff;border-color:#b9d0f5;color:#1d4fd7}
+.ttstu.has-mk b{color:#1d4fd7}
+.ttstu.has-mk.done b{color:#22304a}
+.mpregnote{margin:-2px 0 7px;font-size:11px;font-weight:700;color:#a2603c;background:#fff4e5;border:1px solid #f3d9b8;
+  border-radius:7px;padding:4px 8px;line-height:1.4}
+.pbtn.reg{border-color:#b9d0f5;background:#f7fbff}
+.pbtn.reg em{color:#1d4fd7;font-weight:800}
+.pbtn.reg:hover{background:#e8f1ff;border-color:#8fb8ee}
+.gbrow .gbnote{flex:1 1 100%;font-size:10.5px;font-weight:700;color:#a2603c;background:#fff4e5;border:1px solid #f3d9b8;
+  border-radius:6px;padding:2px 6px;line-height:1.45}
+.gbrow .gbnote.hidden{display:none}
+.gbrow .gbmk{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#1d4fd7;background:#eef5ff;border:1px solid #c9dcff;
+  border-radius:20px;padding:1px 7px;white-space:nowrap;line-height:1.45}
+.gbrow.gbex .gbmk{margin-left:auto}
+.gbrow.gbex .gbmk + .gbcancel{margin-left:4px}
+.gbrow.gbex.done{background:#f6fbf7;border-color:#cfe8d6}
+.gbrow .gbdone{flex:0 0 auto;margin-left:auto;font-size:10.5px;font-weight:800;color:#0b7a3e;background:#e7f6ec;
+  border:1px solid #b7e1c4;border-radius:20px;padding:1px 7px;white-space:nowrap;line-height:1.45}
+.gbdoneh{display:flex;align-items:center;gap:6px;margin:7px 2px 1px;font-size:11px;font-weight:800;color:#0b7a3e}
+.gbdoneh .n{font-size:10.5px;font-weight:800;color:#0b7a3e;background:#fff;border:1px solid #b7e1c4;border-radius:20px;
+  padding:0 6px;line-height:16px}

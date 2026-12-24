@@ -757,9 +757,12 @@ function msgSrcOf(name, date){
   // v39 — 전달 한 줄이나 일정 포함 여부가 바뀌면 고친 문구도 다시 만듭니다.
   // v43 — 진도율 포함 여부·진도 내용이 바뀌어도 다시 만듭니다.
   // v45 — 상세 진도표 링크 칩을 켜고 꾸어도 다시 만듭니다.
+  // v116 — 같은 날 정규 수업 + 보강(정규 줄에 + 보강 배지) 여부가 바뀌면 문구도 다시 만듭니다.
+  var wd0 = dayOfDate(date) || '';
+  var mk0 = (MSGK !== '특강' && wd0 && inRoster(name, wd0) && extraOf(name, date, wd0)) ? '1' : '0';
   return base + '\u0002' + msgNoteOf(name, date) + '\u0002' + (msgSchOn(name, date) ? '1' : '0') +
     '\u0002' + (msgRateOn(name, date) ? noteRateLine(name) : '') +
-    '\u0002' + (msgLinkOn(name, date) ? noteLinkUrl(name) : '');
+    '\u0002' + (msgLinkOn(name, date) ? noteLinkUrl(name) : '') + '\u0002' + mk0;
 }
 /** 문자 탭의 학생 줄 — 입력 탭과 같은 목록 (보강예약·누적기록 보강 + v55 특강 포함) */
 function msgEntries(date, day){ return viewEntries(day, date); }
@@ -1140,6 +1143,9 @@ function buildMsgAt(name, date, shift){
   L.push(who + lead);
   L.push('');
   if (rec && rec.kind === '특강') L.push('• 구분 : 방학특강');   // v55 — 특강 수업 기록은 문자에서도 구분
+  // v116 — 같은 날 정규 수업 + 보강이면 출석 문자에 한 줄로 간결하게 알립니다(정규 카드 1건 · 중복 2건 없음)
+  var mkDay = dayOfDate(date) || '';
+  if (st === 'present' && MSGK !== '특강' && mkDay && inRoster(name, mkDay) && extraOf(name, date, mkDay)) L.push('• 구분 : 정규 수업 + 보강');
   if (st === 'absent'){
     L.push('• 내용 : ' + msgAbsentBody(content, note));
     if (rateLine) L.push(rateLine);
@@ -1289,7 +1295,10 @@ function msgCardHtml(name, date, rec, kind){
   var text = msgTextOf(name, date);
   var edited = text !== buildMsg(name, date);
   var copied = !!S.copied[msgKeyOf(date, name)];
-  var isExtra = isSp ? false : !!extraOf(name, date, M.day);
+  // v116 — 같은 날 정규 수업 + 보강: 정규 카드 1장 그대로 두고 + 보강 배지만 붙입니다(중복 2건 없음).
+  var mkDay = dayOfDate(date) || M.day || '';
+  var mkOn = !isSp && !!mkDay && inRoster(name, mkDay) && !!extraOf(name, date, mkDay);
+  var isExtra = isSp ? false : (!!extraOf(name, date, M.day) && !mkOn);
   var slot = isSp ? '특강' : (isExtra ? extraSlotOf(name, date) : slotOf(name, M.day));
   var tip = rec
     ? dshort(date) + ' 기록' + (absent ? ' · 결석' : '') + (rec.test ? ' · 📝 일일테스트 포함' : '') + (rec.memo ? ' · 🔒 내부메모 있음(문자 제외)' : '')
@@ -1301,6 +1310,7 @@ function msgCardHtml(name, date, rec, kind){
       '<span class="sbadge ' + (isSp ? 'sp' : slotClass(slot)) + '">' + esc(slotName(slot)) + '</span>' +
       '<span class="mstate ' + state + '">' + stateLabel + '</span>' +
       (isSp ? '<span class="tag-sp">[특강]</span>' : '') +
+      (mkOn ? '<span class="tag-mk" title="정규 수업일 · 이 날 정규 줄에 보강 포함 — 출결·진도·과제를 한 건으로 보냅니다">+ 보강</span>' : '') +
       (isExtra ? '<span class="tag-extra">보강</span>' : '') +
       '<span class="medited' + (edited ? '' : ' hidden') + '">수정함</span>' +
       '<button type="button" class="mchk" data-mact="unsent" title="누르면 이 학생의 「발송 완료」 표시를 지웁니다 (문자 내용은 그대로)">✓ 발송 완료</button>' +

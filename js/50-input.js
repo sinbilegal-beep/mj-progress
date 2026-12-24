@@ -321,22 +321,24 @@ function groupRowSp(cnt){
  */
 function exJumpList(curDate){
   var today = todayYmd(), byDate = {}, order = [];
-  function push(date, name, slot){
+  function push(date, name, slot, explicit){
     if (!date || date < today) return;
     var nm = String(name == null ? '' : name).trim();
     if (!nm || isXdOf(S.t, date, nm)) return;
     var wd = dayOfDate(date) || '';
-    if (rosterHas(S.t, nm, wd)) return;        // 그 요일 정규 명단 학생은 보강이 아닙니다
+    var inReg = rosterHas(S.t, nm, wd);
+    if (inReg && !explicit) return;            // 누적기록 기반 보강은 그 요일 정규 명단 학생이면 제외 (기존 그대로)
+    if (inReg && extraDoneFor(S.t, date, nm)) return;   // v116 — 같은 날 정규 수업 + 보강이 출석 저장으로 보강완료면 보강 예정에서 뺌
     var arr = byDate[date] || (byDate[date] = []);
-    if (!arr.some(function(x){ return x.n === nm; })) arr.push({ n: nm, s: slotForDay(slot || '', wd) });
+    if (!arr.some(function(x){ return x.n === nm; })) arr.push({ n: nm, s: slotForDay(slot || '', wd), mk: inReg });
   }
   Object.keys(S.extra || {}).forEach(function(k){
     var p = k.split('|');
     if (p[0] !== S.t || !p[1]) return;
-    (S.extra[k] || []).forEach(function(x){ push(p[1], x.n, x.s); });
+    (S.extra[k] || []).forEach(function(x){ push(p[1], x.n, x.s, true); });
   });
-  (S.extras || []).forEach(function(e){ if (e.teacher === S.t) push(e.date, e.name, e.slot); });
-  (S.byT[S.t] || []).forEach(function(r){ push(r.date, r.name, ''); });
+  (S.extras || []).forEach(function(e){ if (e.teacher === S.t) push(e.date, e.name, e.slot, true); });
+  (S.byT[S.t] || []).forEach(function(r){ push(r.date, r.name, '', false); });
   Object.keys(byDate).sort().forEach(function(d){
     if (d === curDate) return;                 // 지금 보고 있는 날짜는 빼고
     order.push({ date: d, names: byDate[d] });
@@ -550,10 +552,19 @@ function gbMissSorted(){
   list.forEach(function(x){ map[x.n] = x; order.push(x.n); });
   return gradeSortedList(order, dir, function(n){ return stuGrade(n); }).map(function(n){ return map[n]; });
 }
-/** 지금 잡혀 있는 보강 일정 (오늘 이후 · 지금 선생님 반) — 날짜 → 시간대 → 이름 순 */
-function gbExtrasSorted(){
+/** v116 — 그 학생·그 날짜가 정규 수업일인지 — 「보강 관리」 예약 줄에 안내 문구를 붙입니다 */
+function gbNoteFor(name, date){
+  var day = dayOfDate(date) || '';
+  return (day && rosterHas(S.t, name, day)) ? '정규 수업일 · 이 날 줄에 보강 배지 표시' : '';
+}
+/** v116 — 같은 날 정규 수업일 보강이 출석 저장으로 끝났는지(보강완료) */
+function gbExtraDone(e){
+  return extraSameDayReg(S.t, e.date, e.name) && extraDoneFor(S.t, e.date, e.name);
+}
+/** 지금 잡혀 있는 보강 일정 (오늘 이후 · 지금 선생님 반) — 날짜 → 시간대 → 이름 순 · all=true 면 보강완료 포함 */
+function gbExtrasSorted(all){
   var today = todayYmd();
-  return (S.extras || []).filter(function(e){
+  var out = (S.extras || []).filter(function(e){
     return e && e.teacher === S.t && e.date && e.date >= today;
   }).slice().sort(function(a, b){
     if (a.date !== b.date) return a.date < b.date ? -1 : 1;
@@ -561,31 +572,48 @@ function gbExtrasSorted(){
     if (sa !== sb) return sa - sb;
     return String(a.name) < String(b.name) ? -1 : (String(a.name) > String(b.name) ? 1 : 0);
   });
+  if (!all) out = out.filter(function(e){ return !gbExtraDone(e); });   // v116 — 미처리(잡혀 있는 보강)에서 보강완료는 뺍니다
+  return out;
 }
 function gbRowHtml(x){
   var d = GB.date || gbDefaultDate(x.d);
+  var note = gbNoteFor(x.n, d);
   return '<div class="gbrow" data-name="' + esc(x.n) + '">' +
     '<div class="gbwho"><b>' + esc(x.n) + '</b><span class="gbabs">' + esc(mdDot(x.d)) + ' 결석</span></div>' +
+    '<div class="gbnote' + (note ? '' : ' hidden') + '">' + esc(note) + '</div>' +
     '<input type="date" class="gbdate" value="' + esc(d) + '" aria-label="' + esc(x.n + ' 보강 날짜') + '" title="보강 날짜 (오늘 이후 · 일요일 제외)">' +
     '<select class="gbslot" aria-label="' + esc(x.n + ' 보강 시간') + '" title="보강 시간대 (고른 날짜 요일 기준)">' + gbSlotOptionsHtml(d) + '</select>' +
-    '<button type="button" class="btn primary mini gbbook" data-gbbook="1" title="' + esc(x.n + ' 님의 보강을 이 날짜·시간에 예약합니다') + '">예약</button>' +
+    '<button type="button" class="btn primary mini gbbook" data-gbbook="1" title="' + esc(x.n + ' 님의 보강을 이 날짜·시간에 예약합니다' + (note ? ' — 정규 수업일이면 그 정규 줄에 + 보강 배지로 표시됩니다' : '')) + '">예약</button>' +
   '</div>';
 }
-function gbExRowHtml(e){
+function gbExRowHtml(e, done){
   var wd = dayOfDate(e.date) || e.day || '';
   var when = mdDot(e.date) + (wd ? '(' + wd + ')' : '') + ' · ' + (e.slot ? e.slot : '시간 미지정');
+  if (done){
+    return '<div class="gbrow gbex done" data-name="' + esc(e.name) + '" data-date="' + esc(e.date) + '"' +
+      ' title="' + esc(e.name + ' 님 ' + mdDot(e.date) + ' 보강 — 그 날 정규 줄을 출석으로 저장해 보강완료되었습니다') + '">' +
+      '<div class="gbwho"><b>' + esc(e.name) + '</b><span class="gbwhen"><span class="d">' + esc(when) + '</span></span></div>' +
+      '<span class="gbdone">보강완료</span>' +
+    '</div>';
+  }
   return '<div class="gbrow gbex" data-name="' + esc(e.name) + '" data-date="' + esc(e.date) + '">' +
     '<div class="gbwho"><b>' + esc(e.name) + '</b><span class="gbwhen"><span class="d">' + esc(when) + '</span></span></div>' +
+    (extraSameDayReg(S.t, e.date, e.name) ? '<span class="gbmk">정규 수업일 · + 보강</span>' : '') +
     '<button type="button" class="btn ghost mini gbcancel" data-gbcancel="1" title="' + esc(e.name + ' 님의 ' + mdDot(e.date) + ' 보강 예약을 취소합니다') + '">취소</button>' +
   '</div>';
 }
 function gbBodyHtml(){
-  var miss = gbMissSorted(), exs = gbExtrasSorted();
+  var miss = gbMissSorted();
+  var allEx = gbExtrasSorted(true);
+  var exs = allEx.filter(function(e){ return !gbExtraDone(e); });
+  var dones = allEx.filter(gbExtraDone);
   var left = miss.length
     ? miss.map(gbRowHtml).join('')
     : '<div class="gbempty">이번 달 결석 중 보강이 아직 없는 학생이 없습니다.</div>';
-  var right = exs.length
-    ? exs.map(gbExRowHtml).join('')
+  var right = (exs.length || dones.length)
+    ? exs.map(function(e){ return gbExRowHtml(e, false); }).join('') +
+      (dones.length ? '<div class="gbdoneh">보강완료 <span class="n">' + dones.length + '건</span></div>' +
+        dones.map(function(e){ return gbExRowHtml(e, true); }).join('') : '')
     : '<div class="gbempty">잡혀 있는 보강 일정이 없습니다.<br>보강을 잡으면 여기에 나옵니다.</div>';
   return '<div class="gbcols">' +
     '<section class="gbcol" aria-label="보강 미정">' +
@@ -603,7 +631,7 @@ function renderGbModal(){
   if (!body) return;
   body.innerHTML = gbBodyHtml();
   var foot = $('#gbFoot');
-  if (foot) foot.textContent = S.t + ' 선생님 반 · 이번 달(' + todayYmd().slice(0, 4) + '.' + todayYmd().slice(5, 7) + ') 결석 기준 — 왼쪽 학생 옆에서 날짜·시간을 고르고 「예약」을 누르면 보강예약에 바로 저장됩니다. 오른쪽 「취소」는 그 보강예약을 뺍니다(누적기록은 그대로).';
+  if (foot) foot.textContent = S.t + ' 선생님 반 · 이번 달(' + todayYmd().slice(0, 4) + '.' + todayYmd().slice(5, 7) + ') 결석 기준 — 왼쪽 학생 옆에서 날짜·시간을 고르고 「예약」을 누르면 보강예약에 바로 저장됩니다. 같은 날 정규 수업일에도 보강을 잡을 수 있고(그 정규 줄에 + 보강 배지), 그 날 정규 줄을 출석으로 저장하면 아래 「보강완료」로 넘어갑니다. 오른쪽 「취소」는 그 보강예약을 뺍니다(누적기록은 그대로).';
   paintGsChips();
 }
 function openGbModal(){
@@ -632,6 +660,12 @@ function gbFillSlot(row){
     return '<option value="' + esc(s) + '"' + (s === has ? ' selected' : '') + '>' + esc(s || '미지정') + '</option>';
   }).join('');
   se.value = has;
+  var note = row.querySelector('.gbnote');
+  if (note){
+    var txt = gbNoteFor(row.dataset.name || '', di.value);
+    note.textContent = txt;
+    note.classList.toggle('hidden', !txt);
+  }
 }
 /** 「예약」 — 그 학생 옆에서 바로 보강 날짜·시간을 잡아 보강예약(apiExtraAdd)에 저장 */
 function gbBookRow(btn){
@@ -645,9 +679,11 @@ function gbBookRow(btn){
   var day = dayOfDate(date);
   if (!day){ toast('일요일은 수업이 없습니다. 다른 날짜를 골라 주세요.', true); return; }
   var slot = se ? slotForDay(se.value || '', day) : '';
+  var sameDayReg = rosterHas(S.t, name, day);          // v116 — 정규 수업일에도 보강 예약 가능
   addExtraFor(S.t, date, name, slot, function(){
     renderGbModal();
-    toast(name + ' 님을 ' + mdDot(date) + '(' + day + ')' + (slot ? ' ' + slot : '') + ' 보강으로 예약했습니다.');
+    toast(name + ' 님을 ' + mdDot(date) + '(' + day + ')' + (slot ? ' ' + slot : '') + ' 보강으로 예약했습니다.' +
+      (sameDayReg ? ' 정규 줄에 + 보강 배지로 표시됩니다.' : ''));
   });
   renderGbModal();     // 화면 먼저 — 보강 미정에서 빠지고 잡혀 있는 보강으로 올라갑니다
   paintGangboMiss();
@@ -1517,7 +1553,12 @@ function rowFor(name, idx, total, isSpRow, entry){
   var test = draft ? (draft.test || '') : (rec ? (rec.test || '') : '');
   var tp = testSplit(test);
   var exOn = isSp ? null : extraOf(name, S.date, S.day);
-  var isExtra = isSp ? !!(entry && entry.x) : !!exOn;
+  // v116 — 독립 보강 줄(entry.x)과 같은 날 정규 수업 + 보강(exOn)을 구분합니다.
+  //   정규 줄(entry.x=false)에 같은 날 보강예약이 있으면 mk — 정규 1줄 그대로 + `+ 보강` 배지(진도·테스트·과제·출결·문자를 한 칸에 기록)
+  var isExtra = !!(entry && entry.x);
+  var mk = (!isSp && !isExtra && exOn) ? exOn : null;
+  var mkTip = mk ? ('정규 수업일 · 이 날 줄에 보강 배지 표시' + (mk.s ? ' (' + mk.s + ' 보강)' : ' (보강 시간 미지정)') +
+    (mk.done ? ' — 출석으로 저장되어 보강완료' : '') + '. 진도·테스트·과제·출결은 이 줄에 함께 기록됩니다. ✕를 누르면 이 날 보강만 뺍니다.') : '';
   var pending = !!S.tx[k2(S.date, name)];
   var absState = absentStateOf(rec, draft);      // v60 — 결석 표시(지금 화면 / 저장됨)
   // 🕙 시간대 배지 — 이 요일 시간(1부/2부, 토요일은 10시/12시). 누르면 1부 ↔ 2부 (v22)
@@ -1535,6 +1576,7 @@ function rowFor(name, idx, total, isSpRow, entry){
   if (absState.live) tr.classList.add('absent');                  // v60 — 이름 취소선·흐린 톤
   if (absState.saved) tr.classList.add('absent-saved');            // v60 — 연한 빨강 줄 + 붉은 강조선
   if (S.sel[k2(S.date, name)]) tr.classList.add('checked');
+  if (mk) tr.classList.add('has-mk');                             // v116 — 같은 날 정규 수업 + 보강(+ 보강 배지)
   if (String(memo || '').trim()) tr.classList.add('has-memo');   // v98 — 값이 있는 교사 메모(모바일 접힘에선 이것만 표시 · 펼침 높이 재기)
   tr.innerHTML =
     '<td class="c-chk">' +
@@ -1565,6 +1607,8 @@ function rowFor(name, idx, total, isSpRow, entry){
           '<span class="badge-saved' + (absState.saved ? ' abs-saved' : '') + (rec ? '' : ' hidden') + '" title="' +
             (absState.saved ? '결석으로 저장된 줄입니다' : '오늘 진도가 저장되어 있습니다') + '">' +
             (absState.saved ? '✕ 결석 저장됨' : '저장됨') + '</span>' +
+          (mk ? '<span class="mkgrp"><span class="tag-mk' + (mk.done ? ' done' : '') + '" title="' + esc(mkTip) + '">' + (mk.done ? '보강완료' : '+ 보강') + '</span>' +
+            '<button type="button" class="rmx mkrx" data-act="rmmk" title="이 날 보강만 빼기 — 정규 수업 줄은 그대로 둡니다">✕</button></span>' : '') +
           (isSp ? '<span class="tag-sp">[특강]</span>' : '') +
           (sched && sched.skind === '보강' ? '<span class="tag-spkind">보강</span>' : '') +
           (sched && sched.sstatus === '결석' ? '<span class="tag-spabs">특강 결석</span>' : '') +
@@ -1635,6 +1679,12 @@ function patchRow(tr){
   }
   var mta = tr.querySelector('td.memo textarea');
   tr.classList.toggle('has-memo', !!(mta && String(mta.value || '').trim()));   // v98 — 메모 값 유무
+  var mkTag = tr.querySelector('.tag-mk');      // v116 — 같은 날 정규 수업 + 보강: 출석 저장으로 끝났으면 「보강완료」
+  if (mkTag){
+    var mkDoneNow = extraDoneFor(S.t, S.date, name);
+    mkTag.classList.toggle('done', mkDoneNow);
+    mkTag.textContent = mkDoneNow ? '보강완료' : '+ 보강';
+  }
   prnPaintRow(tr);   // v91 — 🖨️ 출력됨 보관 배지도 지금 상태로
 }
 function refreshLastCells(){
@@ -1728,10 +1778,13 @@ function saveRows(rows, label){
   if (!recs.length){ toast('저장할 내용이 없습니다. (바뀐 칸이 없습니다)'); return; }
   var date = S.date;
   var teacher = S.t;
+  var mkDone = [];     // v116 — 같은 날 정규 수업 + 보강: 출석으로 저장해 보강완료가 된 학생
   recs.forEach(function(r){
+    var wasDone = extraDoneFor(teacher, date, r.name);
     applyLocalRec(teacher, date, r.name, r.content, r.note, r.memo, r.test, r.kind);   // 화면·카운트 즉시 갱신
     dropDraft(date, r.name);
     S.tx[k3(teacher, date, r.name)] = true;
+    if (!wasDone && extraSameDayReg(teacher, date, r.name) && extraReservedOn(teacher, date, r.name) && extraDoneFor(teacher, date, r.name)) mkDone.push(r.name);
   });
   rows.forEach(function(tr){
     var chk = tr.querySelector('.rowchk');
@@ -1744,12 +1797,14 @@ function saveRows(rows, label){
   refreshLastCells();
   updateLookupCounts();
   paintTT();      // v26 — 저장된 기록이 보강 줄로 올라올 수 있음
+  paintExJump();  // v116 — 보강 예정 칩·보강 미정 줄도 함께 (같은 날 정규 보강은 출석 저장으로 보강완료)
   paintGangboMiss();   // v51 — 결석으로 저장하면 「보강 미정」 줄에도 바로 반영
+  try { if (GB.open) renderGbModal(); } catch (eGB0) {}   // v116 — 보강 관리가 열려 있으면 보강완료로 바로 갱신
   try { paintSlotF(); } catch (ePS1) {}   // v91 · 1안 — 저장(결석 저장됨 등) 뒤 🖨️ 미출력 N 숫자도 바로 맞춥니다
   if (S.current) renderStudent(S.current, true);
   updateHeader();
   toast(label + ' ' + recs.length + '명 저장됨' + (recs.length > 1 ? ' — 저장 중…' : ''));
-  SQ.items.push({ teacher: teacher, date: date, records: recs });
+  SQ.items.push({ teacher: teacher, date: date, records: recs, mkDone: mkDone });
   pumpSave();
 }
 
@@ -1776,6 +1831,11 @@ function pumpSave(){
     if (S.current) renderStudent(S.current, true);
     updateHeader();
     histRefreshSoon(job.teacher);      // v33 — 저장한 그 선생님 이력만 조용히 맞춥니다
+    if (job.mkDone && job.mkDone.length && job.teacher === S.t && job.date === S.date){
+      try { if (GB.open) renderGbModal(); } catch (eGB1) {}
+      paintTT(); paintExJump();
+      toast(job.mkDone.join(', ') + ' 님 보강완료 처리했습니다.');   // v116 — 같은 날 정규 줄 출석 저장 → 그 날 보강예약 완료
+    }
     pumpSave();
   }, function(err){
     SQ.busy = false;
@@ -1866,6 +1926,11 @@ function onRowAction(e){
     removeExtra(S.t, S.date, nm, true);        // v26 — 보강예약에서도 함께 뺍니다
     renderRows();
     toast(nm + ' 님을 오늘 목록에서 뺐습니다.' + (hadRec ? ' (저장된 기록은 누적기록에 남아 있습니다)' : ''));
+  } else if (act === 'rmmk'){
+    // v116 — 같은 날 정규 수업 + 보강: 그 날 보강만 뺍니다 (정규 수업 줄은 그대로 · 기록도 그대로)
+    var nmMk = tr.dataset.name;
+    removeExtra(S.t, S.date, nmMk, true);
+    toast(nmMk + ' 님의 이 날 보강만 뺐습니다. (정규 수업 줄은 그대로)');
   }
 }
 
@@ -1938,19 +2003,17 @@ function addExtraToday(nm, slot){
   nm = String(nm == null ? '' : nm).trim();
   if (!nm){ toast('학생 이름을 입력해 주세요.'); return false; }
   var isSp = (slot === '특강');                      // v55 — 특강은 정규 명단 학생도 오늘만 넣을 수 있습니다
-  if (!isSp && inRoster(nm, S.day)){
-    toast(nm + ' 님은 이미 ' + S.day + '요일 명단에 있습니다.');
-    focusRow(nm);
-    return false;
-  }
-  if (extraNames(S.date).indexOf(nm) >= 0){ toast('이미 오늘 목록에 있습니다.'); focusRow(nm); return false; }
+  if (extraEntriesOn(S.date, S.day, S.t).some(function(e){ return e.n === nm; })){ toast(nm + ' 님은 이미 이 날 보강으로 잡혀 있습니다.'); focusRow(nm); return false; }
+  var inReg = inRoster(nm, S.day);                   // v116 — 같은 날 정규 수업이 있어도 보강 추가 가능 (정규 줄에 + 보강 배지)
   slot = slot || '';
   var arr = extraList(S.date);
   arr.push({ n: nm, s: slot });
   S.extra[S.t + '|' + S.date] = arr;
   renderRows();
   fillDatalist();
-  toast(nm + ' 님을 오늘만 추가했습니다.' + (slot ? ' (' + slot + ')' : ''));
+  toast(isSp ? (nm + ' 님을 오늘만 추가했습니다. (특강)')
+    : (inReg ? nm + ' 님을 ' + S.day + '요일 정규 줄에 + 보강 배지로 표시했습니다.' + (slot ? ' (' + slot + ')' : '')
+             : nm + ' 님을 오늘만 추가했습니다.' + (slot ? ' (' + slot + ')' : '')));
   focusRow(nm);
   // v26 — 보강예약에 남겨 새로고침해도 시간표에 그대로 보이게 (지난 날짜는 서버가 정리)
   if (S.date >= todayYmd()) addExtraFor(S.t, S.date, nm, slot);
@@ -2031,14 +2094,15 @@ function mpState(){
   (day ? rosterOfDay(MP.teacher, day) : []).forEach(function(n){ regular[n] = 1; });
   return { day: day, added: added, regular: regular };
 }
-/** 검색어에 맞는 후보 — [{n, t:'same'|'other', teacher, state:'ok'|'reg'|'added'}] */
+/** 검색어에 맞는 후보 — [{n, t:'same'|'other', teacher, state:'ok'|'added', reg}]
+ *  v116 — 같은 날 정규 수업이 있는 학생(reg:true)도 보강으로 선택 가능합니다(정규 줄에 + 보강 배지). */
 function mpCandidates(){
   var st = mpState(), out = [], seen = {};
   mpClassList(MP.teacher).forEach(function(n){
     if (!mpMatch(n, MP.q)) return;
     seen[n] = 1;
     out.push({ n: n, t: 'same', teacher: MP.teacher,
-      state: st.added[n] ? 'added' : (st.regular[n] ? 'reg' : 'ok') });
+      state: st.added[n] ? 'added' : 'ok', reg: !st.added[n] && !!st.regular[n] });
   });
   ttTeacherList().forEach(function(t){
     if (!t || t === MP.teacher) return;
@@ -2083,11 +2147,12 @@ function mpSec(label, n){
   return '<div class="mpsec">' + esc(label) + '<span class="n">' + n + '명</span></div>';
 }
 function mpBtn(c){
-  var tg = c.state === 'added' ? '추가됨' : (c.state === 'reg' ? '정규 수업' : '');
-  var tip = c.n + (c.state === 'ok' ? ' — 보강으로 추가'
-    : (c.state === 'added' ? ' — 이미 이 날 목록에 있습니다' : ' — 이 날 정규 수업이 있습니다'));
-  return '<button type="button" class="pbtn' + (c.state === 'ok' ? '' : ' dis') + '"' +
-    (c.state === 'ok' ? '' : ' disabled') + ' data-mpname="' + esc(c.n) + '"' +
+  var isAdded = c.state === 'added';
+  var tg = isAdded ? '추가됨' : (c.reg ? '정규 수업일' : '');
+  var tip = c.n + (isAdded ? ' — 이미 이 날 보강으로 잡혀 있습니다'
+    : (c.reg ? ' — 정규 수업일 · 이 날 줄에 보강 배지 표시 (누르면 이 날 보강으로 추가)' : ' — 보강으로 추가'));
+  return '<button type="button" class="pbtn' + (isAdded ? ' dis' : '') + (c.reg ? ' reg' : '') + '"' +
+    (isAdded ? ' disabled' : '') + ' data-mpname="' + esc(c.n) + '"' +
     ' title="' + esc(tip) + '">' + esc(c.n) + (tg ? '<em>' + tg + '</em>' : '') + '</button>';
 }
 function mpGrid(list){
@@ -2118,7 +2183,11 @@ function mpBodyHtml(){
   var okOwn = own.filter(function(c){ return c.state === 'ok'; });
   var rest = own.filter(function(c){ return c.state !== 'ok'; });
   var html = '';
-  if (okOwn.length) html += mpSec('이 반 · 보강 가능', okOwn.length) + mpGrid(okOwn);
+  if (okOwn.length){
+    html += mpSec('이 반 · 보강 가능', okOwn.length);
+    if (okOwn.some(function(c){ return c.reg; })) html += '<div class="mpregnote">정규 수업일 · 이 날 줄에 보강 배지 표시</div>';
+    html += mpGrid(okOwn);
+  }
   if (rest.length) html += mpSec('이 날 이미 있음', rest.length) + mpGrid(rest);
   if (other.length){
     if (MP.q || MP.more){
@@ -2154,8 +2223,8 @@ function renderMobPick(){
   paintGsChips();   // v71 — 학년순 칩 글자
   var foot = $('#mpFoot');
   if (foot) foot.textContent = !st.day ? '일요일은 수업이 없습니다.'
-    : (MP.mode === 'tt' ? '누르면 그 날짜·시간대 보강으로 바로 들어갑니다. 명단은 그대로입니다.'
-                        : '누르면 아래 목록에 한 줄 들어갑니다. 명단에는 남지 않습니다.');
+    : (MP.mode === 'tt' ? '누르면 그 날짜·시간대 보강으로 바로 들어갑니다. 정규 수업일이면 그 정규 줄에 + 보강 배지가 붙습니다.'
+                        : '누르면 보강으로 들어갑니다. 정규 수업일이면 아래 목록의 그 정규 줄에 + 보강 배지가 붙습니다. 명단에는 남지 않습니다.');
 }
 function openMobPick(mode){
   MP.open = true; MP.mode = mode; MP.q = ''; MP.more = false;
@@ -2200,17 +2269,16 @@ function mpAdd(name){
   if (MP.date < todayYmd()){ toast('지난 날짜에는 보강을 넣을 수 없습니다.', true); return; }
   var slot = slotForDay(MP.slot, day);
   if (extraEntriesOn(MP.date, day, MP.teacher).some(function(e){ return e.n === name; })){
-    toast(name + ' 님은 이미 그 날 목록에 있습니다.');
+    toast(name + ' 님은 이미 이 날 보강으로 잡혀 있습니다.');
     return;
   }
   if (MP.mode === 'tt'){
-    if (inRosterOf(MP.teacher, name, day)){
-      toast(name + ' 님은 ' + day + '요일 정규 명단에 이미 있습니다.');
-      return;
-    }
+    var sameDayReg = inRosterOf(MP.teacher, name, day);   // v116 — 같은 날 정규 수업이 있어도 보강으로 넣습니다 (정규 줄에 + 보강 배지)
+    var dt = MP.date;
     closeMobPick();                        // 화면 먼저 반영(addExtraFor)하고 바로 닫힙니다
-    addExtraFor(MP.teacher, MP.date, name, slot, function(){
-      toast(name + ' 님을 ' + mdDot(MP.date) + '(' + day + ') ' + (slot || '시간 미지정') + ' 보강으로 넣었습니다.');
+    addExtraFor(MP.teacher, dt, name, slot, function(){
+      toast(name + ' 님을 ' + mdDot(dt) + '(' + day + ') ' + (slot || '시간 미지정') + ' 보강으로 넣었습니다.' +
+        (sameDayReg ? ' 정규 줄에 + 보강 배지로 표시됩니다.' : ''));
     });
     return;
   }

@@ -693,8 +693,10 @@ function ttPrefixOf(teacher, name){
   return gr;
 }
 /**
- * 그 선생님·그 요일의 보강 — [{date, name, slot, day, res, rec}]
+ * 그 선생님·그 요일의 보강 — [{date, name, slot, day, res, rec, inReg, done}]
  *   res = 보강예약(＋ 보강 추가·오늘만 추가), rec = 누적기록에 저장된 보강
+ * v116 — 그 요일 정규 명단에 있는 학생의 보강(같은 날 정규 수업 + 보강)도 포함합니다(inReg:true → 정규 칸 이름 옆 +보강 배지).
+ *         정규 명단에 없는 학생은 예전 그대로 독립 보강 항목(ex · ✕)입니다.
  * 오늘(Asia/Seoul) 이전 날짜는 넣지 않습니다.
  */
 function ttExtrasOf(teacher, day){
@@ -706,6 +708,10 @@ function ttExtrasOf(teacher, day){
     var k = x.date + '|' + x.name;
     if (seen[k]) return;
     seen[k] = 1;
+    var wd = x.day || dayOfDate(x.date) || day || '';
+    var inReg = inRosterOf(teacher, x.name, wd);
+    x.inReg = inReg;
+    x.done = (inReg && x.res) ? extraDoneFor(teacher, x.date, x.name) : false;
     out.push(x);
   }
   // ① 이번 화면에서 방금 추가한 보강 (아직 서버에 저장되기 전일 수 있음)
@@ -717,14 +723,13 @@ function ttExtrasOf(teacher, day){
       add({ date: d, name: x.n, slot: slotForDay(x.s || '', day), day: day, res: true });
     });
   });
-  // ② 보강예약 시트 (새로고침해도 남는 보강)
+  // ② 보강예약 시트 (새로고침해도 남는 보강) — v116 같은 날 정규 수업일 학생도 포함
   (S.extras || []).forEach(function(e){
     if (e.teacher !== teacher || !e.date || e.date < today) return;
     if ((e.day || dayOfDate(e.date)) !== day) return;
-    if (inRosterOf(teacher, e.name, day)) return;      // 그 요일 정규 명단에 있으면 위 칸에 이미 나옵니다
     add({ date: e.date, name: e.name, slot: slotForDay(e.slot || '', day), day: day, res: true });
   });
-  // ③ 누적기록에 이미 저장된 보강 — 그 날짜 요일이 정규 요일에 없는 학생
+  // ③ 누적기록에 이미 저장된 보강 — 그 날짜 요일이 정규 요일에 없는 학생 (기존 그대로)
   (S.byT[teacher] || []).forEach(function(r){
     if (!r.date || r.date < today) return;
     var wd = dayOfDate(r.date);
@@ -735,7 +740,8 @@ function ttExtrasOf(teacher, day){
   out.sort(function(a, b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
   return out;
 }
-/** 한 칸(선생님 · 요일 · 부)에 들어갈 사람 — rank 0=1부, 1=2부, 2=시간 미지정 */
+/** 한 칸(선생님 · 요일 · 부)에 들어갈 사람 — rank 0=1부, 1=2부, 2=시간 미지정
+ *  v116 — exIn: 같은 날 정규 수업일 학생의 보강(정규 칸의 이름 옆 +보강 배지로 그립니다 · 중복 2줄 없음) */
 function ttCell(teacher, day, rank){
   var order = ttOrderRank(teacher);
   var reg = rosterOfDay(teacher, day).filter(function(n){
@@ -746,20 +752,29 @@ function ttCell(teacher, day, rank){
     if (ra !== rb) return ra - rb;
     return a < b ? -1 : (a > b ? 1 : 0);
   });
-  var ex = ttExtrasOf(teacher, day).filter(function(e){ return slotRank(e.slot) === rank; });
-  return { reg: reg, ex: ex };
+  var exIn = {}, ex = [];
+  ttExtrasOf(teacher, day).forEach(function(e){
+    if (e.inReg) exIn[e.name] = e;
+    else if (slotRank(e.slot) === rank) ex.push(e);
+  });
+  return { reg: reg, ex: ex, exIn: exIn };
 }
 function ttRowLabel(rank){
   if (rank === 0) return { t: '1부', a: '5시 · 17:00~20:00', b: '토 10시 · 10:00~13:00' };
   if (rank === 1) return { t: '2부', a: '7시 · 19:00~22:00', b: '토 12시 · 12:00~15:00' };
   return { t: '시간 미지정', a: '요일만 정해진 학생', b: '' };
 }
-/** 학생 한 명 — 학교학년 이름 (누르면 진도 조회) */
-function ttStuHtml(teacher, name){
+/** 학생 한 명 — 학교학년 이름 (누르면 진도 조회) · v116 mk: 같은 날 정규 수업 + 보강이면 이름 옆에 작은 +보강 배지 */
+function ttStuHtml(teacher, name, mk){
   var pre = ttPrefixOf(teacher, name);
-  return '<div class="ttstu" data-name="' + esc(name) + '" data-teacher="' + esc(teacher) + '" role="button" tabindex="0"' +
-    ' title="' + esc(name + (pre ? ' · ' + pre : ' · 학교·학년 미지정') + ' — 누르면 진도 조회로 이동') + '">' +
-    (pre ? '<i class="sc">' + esc(pre) + '</i> ' : '') + '<b>' + esc(name) + '</b></div>';
+  var tip = name + (pre ? ' · ' + pre : ' · 학교·학년 미지정') +
+    (mk ? ' · ' + (mk.slot ? mk.slot + ' ' : '') + '보강 포함' + (mk.done ? ' (보강완료)' : '') + ' — 정규 칸에 +보강 배지로 표시' : '') +
+    ' — 누르면 진도 조회로 이동';
+  return '<div class="ttstu' + (mk ? ' has-mk' + (mk.done ? ' done' : '') : '') + '" data-name="' + esc(name) + '" data-teacher="' + esc(teacher) + '" role="button" tabindex="0"' +
+    ' title="' + esc(tip) + '">' +
+    (pre ? '<i class="sc">' + esc(pre) + '</i> ' : '') + '<b>' + esc(name) + '</b>' +
+    (mk ? '<em class="bx mk">+보강</em>' + (mk.res ? '<button class="ttx" data-ttrm="' + esc(mk.date) + '" data-name="' + esc(name) + '" title="이 날 보강만 빼기 (정규 칸은 그대로)">✕</button>' : '') : '') +
+  '</div>';
 }
 /** 보강 한 명 — 이름 + `보강` 배지 + (오늘이 아니면) 날짜 + 예약이면 ✕ */
 function ttExHtml(teacher, e){
@@ -779,7 +794,7 @@ function ttExHtml(teacher, e){
 }
 function ttCellHtml(teacher, day, rank){
   var c = ttCell(teacher, day, rank);
-  return c.reg.map(function(n){ return ttStuHtml(teacher, n); }).join('') +
+  return c.reg.map(function(n){ return ttStuHtml(teacher, n, c.exIn[n]); }).join('') +
     c.ex.map(function(e){ return ttExHtml(teacher, e); }).join('');
 }
 /** 그 선생님 반 — 서로 다른 재원생 수 + 이번 주 보강 수 */
@@ -796,7 +811,8 @@ function ttBlockHtml(teacher){
   var today = todayYmd(), td = dayOfDate(today);
   var cnt = ttBlockCounts(teacher), regN = cnt.reg, exN = cnt.ex;
   var head = '<tr><th class="ttc0">시간</th>' + DAYS.map(function(d){
-    var n = rosterOfDay(teacher, d).length + ttExtrasOf(teacher, d).length;
+    // v116 — 같은 날 정규 수업일 보강은 정규 명단에 이미 들어 있으므로 인원에 두 번 세지 않습니다
+    var n = rosterOfDay(teacher, d).length + ttExtrasOf(teacher, d).filter(function(e){ return !e.inReg; }).length;
     return '<th class="ttd' + (d === td ? ' today' : '') + '">' + d + '<span class="n">' + n + '</span></th>';
   }).join('') + '</tr>';
   function row(rank){
@@ -837,7 +853,7 @@ function ttCardsBlockHtml(teacher){
   var cnt = ttBlockCounts(teacher), regN = cnt.reg, exN = cnt.ex;
   var cards = DAYS.map(function(d){
     var spList = spMode() ? ttSpecialOf(teacher, d) : [];
-    var n = rosterOfDay(teacher, d).length + ttExtrasOf(teacher, d).length + spList.length;
+    var n = rosterOfDay(teacher, d).length + ttExtrasOf(teacher, d).filter(function(e){ return !e.inReg; }).length + spList.length;   // v116 — 같은 날 정규 수업일 보강은 두 번 세지 않음
     var parts = '';
     [0, 1, 2].forEach(function(rank){
       var c = ttCell(teacher, d, rank);
@@ -1307,14 +1323,15 @@ function addExtraFromModal(){
   if (!dayOfDate(date)){ toast('날짜를 골라 주세요. (일요일은 수업이 없습니다)'); return; }
   if (date < todayYmd()){ toast('지난 날짜에는 보강을 넣을 수 없습니다.', true); return; }
   var day = dayOfDate(date);
-  if (inRosterOf(teacher, name, day)){ toast(name + ' 님은 ' + day + '요일 정규 명단에 이미 있습니다.'); return; }
+  var sameDayReg = inRosterOf(teacher, name, day);   // v116 — 같은 날 정규 수업이 있어도 보강으로 넣을 수 있습니다 (정규 줄에 + 보강 배지)
   var slot = slotForDay(ttSlotSel, day);
   var btn = $('#ttAdd');
   if (btn){ btn.disabled = true; btn.textContent = '추가 중…'; }
   addExtraFor(teacher, date, name, slot, function(){
     if (btn){ btn.disabled = false; btn.textContent = '추가'; }
     closeTTModal();
-    toast(name + ' 님을 ' + mdDot(date) + '(' + day + ') ' + (slot || '시간 미지정') + ' 보강으로 넣었습니다.');
+    toast(name + ' 님을 ' + mdDot(date) + '(' + day + ') ' + (slot || '시간 미지정') + ' 보강으로 넣었습니다.' +
+      (sameDayReg ? ' 정규 줄에 + 보강 배지로 표시됩니다.' : ''));
   });
 }
 function onTTClick(e){
