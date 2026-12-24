@@ -362,6 +362,7 @@ function isWonStudent(name, teacher){
 function hasRosterRow(name){
   if (daysOf(name).length) return true;
   if (((S.statuses || {})[S.t] || {})[name]) return true;
+  if (((S.startDates || {})[S.t] || {})[name]) return true;   // v114
   var st = statOf(name);
   return !!(st && st.count);
 }
@@ -686,6 +687,8 @@ function mergeBootTeacher(res, t){
   S.slots[t] = (res.slots || {})[t] || {};
   S.orders[t] = (res.orders || {})[t] || [];
   S.schools[t] = (res.schools || {})[t] || {};
+  S.startDates = S.startDates || {};
+  S.startDates[t] = (res.startDates || {})[t] || S.startDates[t] || {};   // v114 — 📅 수업시작일
   if (res.sum){ S.sum = S.sum || {}; S.sum[t] = res.sum[t] || {}; S.adj[t] = {}; }
   if (res.extras){
     S.extras = (S.extras || []).filter(function(e){ return e.teacher !== t; })

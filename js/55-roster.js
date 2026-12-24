@@ -61,9 +61,11 @@ function openRoster(){
   if (S.day && !newDaySelOf(S.day)) newDaysSel = [{ d: S.day, s: partLabel(S.day, 1) }];
   paintNewDayChips();
   $('#newName').value = '';
+  if ($('#newStart')) $('#newStart').value = '';   // v114 — 📅 새 학생 수업 시작일 (선택)
   paintNewSchoolSel();
   S.rosterNewOpen = true;    // v37 — 모달을 열면 🌱 신입생은 펼치고 ⏸️ 휴원생은 접습니다
   S.rosterWonOpen = false;
+  RSM.open = false;          // v114 — ⇄ 선생님 반 이동 섹션은 열 때마다 기본 접힘
   renderRoster();
   paintSpMode();             // v55 — ❄️ 방학특강 모드 스위치 상태
   spPaintDirty();            // v56 — «변경 N명 · 닫으면 저장»
@@ -324,6 +326,8 @@ function rosterOrder(){
   Object.keys(S.stat).forEach(function(n){ if (!seen[n]) { seen[n] = 1; order.push(n); } });
   // v37 — 상태만 잡힌(요일·기록 없는) 신입생·휴원생도 목록에
   Object.keys((S.statuses || {})[S.t] || {}).forEach(function(n){ if (!seen[n]) { seen[n] = 1; order.push(n); } });
+  // v114 — 수업시작일만 적힌 학생도
+  Object.keys((S.startDates || {})[S.t] || {}).forEach(function(n){ if (!seen[n]) { seen[n] = 1; order.push(n); } });
   // 반 순서(순서 열)대로 — 요일 배정 학생이 먼저, 명단 밖 학생은 뒤에 (v20)
   var rank = orderRank();
   order.sort(function(a, b){
@@ -334,13 +338,24 @@ function rosterOrder(){
   return order;
 }
 
+/** v114 — 📅 수업 시작일 배지 (명단 관리 이름 옆 · 누르면 그 자리에서 바꾸기/지우기)
+ *  미래 시작일은 연보라(.fut) · 이미 시작한 날짜는 차분한 회색(.past). */
+function startDateBadgeHtml(name){
+  var sd = startDateOf(name);
+  if (!sd) return '';
+  var fut = !!S.today && sd > S.today;
+  return '<button type="button" class="rsd' + (fut ? ' fut' : ' past') + '" data-rsd="' + esc(name) + '" title="📅 수업 시작일 ' + esc(sd) + ' — 누르면 바꾸거나 지우기">📅 ' + esc(startDateLbl(sd)) + ' 시작</button>';
+}
+
 /** 명단 관리 한 줄 — 번호 · 이름 · 요일 칩(요일+시간) · 기록 수 · (비배정이면) 신입/휴원 칩 · 제외
- *  v55 — 방학특강 모드가 켜져 있으면 이름 아래에 ❄️ 특강 설정 한 줄을 더 그립니다. */
+ *  v55 — 방학특강 모드가 켜져 있으면 이름 아래에 ❄️ 특강 설정 한 줄을 더 그립니다.
+ *  v114 — 📅 수업 시작일이 있으면 오른쪽 .rsp 칸에 배지를 붙입니다. */
 function rosterRowEl(name, no){
   var days = daysOf(name);
   var st = statOf(name);
+  var sdB = startDateBadgeHtml(name);
   var row = document.createElement('div');
-  row.className = 'rrow';
+  row.className = 'rrow' + (sdB ? ' has-sd' : '');
   row.dataset.name = name;
   row.innerHTML =
     '<span class="rno' + (no ? '' : ' off') + '">' + (no || '–') + '</span>' +
@@ -352,7 +367,7 @@ function rosterRowEl(name, no){
       return '<button class="' + dchipClass(on, s) + '" data-day="' + d + '" title="' + dchipTip(on, d, s) + '">' + dchipInner(d, s, on) + '</button>';
     }).join('') + '</div>' +
     '<span class="rstat">' + (st && st.count ? st.count + '회' : '기록없음') + '</span>' +
-    '<span class="rsp">' + (days.length ? '' : statusChipHtml(name)) + '</span>' +
+    '<span class="rsp">' + sdB + (days.length ? '' : statusChipHtml(name)) + '</span>' +
     '<button class="rm" data-act="rm">제외</button>' +
     (spMode() ? specialSetHtml(name) : '');
   return row;
@@ -406,6 +421,7 @@ function paintSpecialRow(row, name){
   wrap.innerHTML = '';
   paintGsChips();   // v71 — 학년순 칩 글자
   paintSpMode();                                                // v55 — 모드 스위치 상태도 함께
+  try { rsmPaint(); } catch(eRsm) {}                          // v114 — ⇄ 선생님 반 이동 섹션(학생·선생님 목록)
   var cnt = $('#rosterCount');
   if (!order.length){
     if (cnt) cnt.innerHTML = '총 <b>0</b>명';
@@ -551,6 +567,7 @@ function queueRoster(name, days, info){
     job.school = info.school || ''; job.grade = info.grade || '';
     if (info.status) job.status = info.status;      // v37 — 요일 없이 추가한 신입생
     if (info.purge) job.purge = true;                // v37 — 제외 버튼(줄까지 지움)
+    if (info.startDate !== undefined) job.startDate = info.startDate;   // v114 — 📅 수업 시작일
   }
   RQ.pend[teacher + '|' + name] = job;
   updateHeader();
@@ -568,7 +585,7 @@ function pumpRoster(){
   RQ.busy = true;
   updateHeader();
   call('apiRosterSet', [{ teacher: job.teacher, name: job.name, days: job.days, slots: job.slots || {},
-      school: job.school, grade: job.grade, status: job.status, purge: job.purge }], function(res){
+      school: job.school, grade: job.grade, status: job.status, purge: job.purge, startDate: job.startDate }], function(res){
     RQ.busy = false;
     if (!res || !res.ok){
       toast('명단 저장 실패: ' + ((res && res.message) || '알 수 없는 오류') + ' — 시트에서 다시 불러옵니다.', true);
@@ -587,6 +604,7 @@ function pumpRoster(){
         if (res.slots) S.slots[S.t] = res.slots;
         if (res.schools) S.schools = res.schools;
         if (res.statuses) S.statuses = res.statuses;      // v37
+        if (res.startDates) S.startDates = res.startDates;   // v114 — 📅 수업 시작일
         if (res.orders) S.orders[S.t] = res.orders;       // v37 — 줄을 새로 만든 경우
         rebuildStudents();
         sortDaysByOrder();
@@ -609,6 +627,21 @@ function pumpRoster(){
 }
 
 function onRosterClick(e){
+  // v114 — 📅 수업 시작일 배지 → 그 자리에서 바꾸기/지우기 편집칸
+  var rsd = e.target.closest('[data-rsd]');
+  if (rsd){
+    var rRow = rsd.closest('.rrow');
+    if (rRow) rsdOpenEdit(rRow, rRow.dataset.name || rsd.dataset.rsd);
+    return;
+  }
+  // v114 — 편집칸 버튼(저장 · 지우기 · 취소)
+  var rsdAct = e.target.closest('[data-rsdact]');
+  if (rsdAct){
+    var edBox = rsdAct.closest('.rsdedit');
+    var edRow = rsdAct.closest('.rrow');
+    if (edBox && edRow) rsdActClick(edBox, edRow, rsdAct.dataset.rsdact);
+    return;
+  }
   // ❄️ 방학특강 모드 스위치 (v55)
   if (e.target.closest('#spModeTog')){
     setSpecialMode(!spMode());
@@ -737,33 +770,38 @@ function addNewStudent(){
     .sort(function(a, b){ return DAYS.indexOf(a) - DAYS.indexOf(b); });
   var nSch = newSchoolVal();      // v40 — 등록 학교 또는 '✏️ 직접 입력...'으로 적은 학교
   var nGr = $('#newGr') ? ($('#newGr').value || '') : '';
+  var nSd = ($('#newStart') && $('#newStart').value) ? String($('#newStart').value).trim() : '';   // v114 — 📅 수업 시작일 (선택)
   // v37 — 요일을 고르지 않고 추가하면 🌱 신입생으로 (나중에 요일을 넣으면 재원생으로 올라갑니다)
   if (!days.length){
     setStatusLocal(nm, '신입');
     if (nSch || nGr) setSchoolLocal(nm, nSch, nGr);
+    if (nSd) setStartDateLocal(nm, nSd);
     S.orders[S.t] = (S.orders[S.t] || []).filter(function(x){ return x !== nm; }).concat([nm]);
     renderRoster();
-    queueRoster(nm, [], { school: nSch, grade: nGr, status: '신입' });
+    queueRoster(nm, [], { school: nSch, grade: nGr, status: '신입', startDate: nSd });
     scheduleRowsRefresh();
     $('#newName').value = '';
+    if ($('#newStart')) $('#newStart').value = '';
     resetNewSchool();
     fillDatalist();
-    toast(nm + ' 님을 🌱 신입생으로 추가했습니다. 요일은 나중에 정할 수 있습니다.');
+    toast(nm + ' 님을 🌱 신입생으로 추가했습니다.' + (nSd ? ' 📅 ' + startDateLbl(nSd) + '부터 수업 목록에 나옵니다.' : ' 요일은 나중에 정할 수 있습니다.'));
     return;
   }
   setRosterLocal(nm, days, sm);
   if (nSch || nGr) setSchoolLocal(nm, nSch, nGr);   // v24 — 학교·학년도 함께
+  if (nSd) setStartDateLocal(nm, nSd);              // v114 — 📅 수업 시작일
   S.orders[S.t] = (S.orders[S.t] || []).filter(function(x){ return x !== nm; }).concat([nm]);   // 새 학생은 맨 뒤 번호 (v20)
   renderRoster();
-  queueRoster(nm, days, { school: nSch, grade: nGr });
+  queueRoster(nm, days, { school: nSch, grade: nGr, startDate: nSd });
   scheduleRowsRefresh();
   $('#newName').value = '';
+  if ($('#newStart')) $('#newStart').value = '';
   resetNewSchool();
   fillDatalist();
   var row2 = $$('.rrow').filter(function(r){ return r.dataset.name === nm; })[0];
   if (row2) row2.scrollIntoView({block:'center'});
   var label = days.map(function(d){ return d + (sm[d] ? sm[d] : ''); }).join('·');
-  toast(nm + ' 님을 명단에 추가했습니다. (' + label + ')');
+  toast(nm + ' 님을 명단에 추가했습니다. (' + label + ')' + (nSd ? ' 📅 ' + startDateLbl(nSd) + '부터 수업 목록에 나옵니다.' : ''));
 }
 
 /* ───────────────────────── 선생님 추가 ───────────────────────── */
@@ -858,6 +896,7 @@ function applyRenameLocal(old, nm, res){
   if (S.orders[old]){ S.orders[nm] = S.orders[old]; delete S.orders[old]; }
   if (S.slots[old]){ S.slots[nm] = S.slots[old]; delete S.slots[old]; }
   if (S.statuses && S.statuses[old]){ S.statuses[nm] = S.statuses[old]; delete S.statuses[old]; }   // v37
+  if (S.startDates && S.startDates[old]){ S.startDates[nm] = S.startDates[old]; delete S.startDates[old]; }   // v114 — 📅 수업 시작일
 
   // v32 요약·보정
   if (S.sum && S.sum[old]){ S.sum[nm] = S.sum[old]; delete S.sum[old]; }
@@ -1459,6 +1498,7 @@ function applyRosterSnapshot(t, res){
   if (res.statuses) S.statuses = res.statuses;
   if (res.schools) S.schools = res.schools;
   if (res.specials) S.special = res.specials;
+  if (res.startDates) S.startDates = res.startDates;   // v114 — 📅 수업 대작일
   if (t === S.t){
     if (res.days){
       S.allDays[S.t] = res.days;
@@ -1486,16 +1526,17 @@ function applyRosterSnapshot(t, res){
  *  v113 — targetTeacher(카드의 선생님 select) 를 받아 apiProspectConvert([target, id]) 로 보냄.
  *  · 같은 선생님이면 기존 동작 그대로(재원생 명단 탭 전환 + 신입생 줄로 스크롤).
  *  · 다른 선생님이면 res.teacher 기준으로 캐시를 맞춘 뒤 그 선생님으로 전환하고 토스트로 분명히 안내. */
-function prospectConvert(id, targetTeacher){
+function prospectConvert(id, targetTeacher, startDate){
   var it = null;
   prospectListOf().forEach(function(x){ if (x.id === id) it = x; });
   if (!it){ toast('예비생·상담 기록을 찾지 못했습니다.', true); return; }
   var target = targetTeacher || S.t;
   if (S.teachers && S.teachers.length && S.teachers.indexOf(target) < 0) target = S.t;
+  var sd = String(startDate == null ? '' : startDate).trim();   // v114 — 📅 수업 시작일 (선택 · 빈 값이면 바로 시작)
   var key = 'conv|' + id;
   if (PR.busy[key]) return;
   PR.busy[key] = true;
-  call('apiProspectConvert', [target, id], function(res){
+  call('apiProspectConvert', [target, id, sd], function(res){
     delete PR.busy[key];
     if (!res || !res.ok){
       toast('재원생 등록 실패: ' + ((res && res.message) || '알 수 없는 오류'), true);
@@ -1529,6 +1570,7 @@ function prospectConvert(id, targetTeacher){
       : ('✅ ' + it.name + ' 님을 ' + t + ' 선생님 반에 재원생으로 등록했습니다. 🌱 신입생으로 들어갔으니 요일·시간을 정해 주세요.');
     var convTodo = prospectTodoIn(res, id);
     if (convTodo && todoStatusOf(convTodo) === 'done') convMsg += ' 📝 할일도 완료 처리했습니다.';
+    if (sd) convMsg += ' 📅 ' + startDateLbl(sd) + '부터 수업 목록에 나옵니다.';   // v114
     toast(convMsg);
     setTimeout(function(){
       var row = null;
@@ -1730,6 +1772,11 @@ function prospectCardHtml(it){
     return '<option value="' + esc(tc) + '"' + (tc === S.t ? ' selected' : '') + '>' + esc(tc) + ' 선생님</option>';
   }).join('');
   h += '</select>';
+  // v114 — 📅 수업 시작일 (선택 · 비우면 등록하자마자 수업 목록에 나옴)
+  h += '<label class="prstartlab" title="📅 수업 시작일 (선택) — 비우면 등록하자마자 수업 목록에 나오고, 날짜를 고르면 그날부터 나옵니다">';
+  h += '<span>📅 수업 시작일</span>';
+  h += '<input type="date" class="prstartin" aria-label="수업 시작일 (선택 — 비우면 바로 시작)">';
+  h += '</label>';
   h += '<button type="button" class="prbtn conv" data-pact="conv">✅ 재원생 등록</button>';
   h += '</div>';
   h += '</div>';
@@ -1801,7 +1848,10 @@ function onProspectClick(e){
     // v113 — 같은 카드의 선생님 select 값을 읽어 그 선생님 반으로 등록 (없으면 지금 선생님 S.t)
     var tsel = card ? card.querySelector('select.prconvt') : null;
     var convT = (tsel && tsel.value) ? tsel.value : S.t;
-    prospectConvert(id, convT);
+    // v114 — 📅 수업 시작일 (선택 · 비어 있으면 바로 시작)
+    var sdin = card ? card.querySelector('input.prstartin') : null;
+    var convSd = (sdin && sdin.value) ? String(sdin.value).trim() : '';
+    prospectConvert(id, convT, convSd);
     return;
   }
   if (kind === 'del'){
@@ -2027,4 +2077,247 @@ function onSpListClick(e){
   var tgt = e && e.target;
   if (!tgt || !tgt.closest) return;
   if (tgt.closest('#spmRetry')) loadSpecialApplicants();
+}
+
+/* ═══════════════ v114 — 📅 수업 시작일 + ⇄ 선생님 반 이동 (명단 관리) ═══════════════
+ * ① 📅 수업 시작일: 학생DB O열(수업시작일 'YYYY-MM-DD'). 비면 바로 시작.
+ *    · 명단 관리 이름 옆 배지(📅 1/4 시작) → 누르면 그 자리에서 바꾸기/지우기
+ *    · 예비생 → 재원생 등록 카드의 📅 수업 시작일(date) · 새 학생 추가 줄의 📅 수업 시작일(date)
+ *    · 시작일 이전 날짜의 「오늘의 수업 입력 · 학부모 문자」 목록에서는 자동으로 숨김(20-cache.js startBefore)
+ * ② ⇄ 선생님 반 이동(명단 관리 하단 · 기본 접힘): 학생 1명을 다른 선생님 반으로 옮김(apiMoveStudentTeacher).
+ */
+function setStartDateLocal(name, sd){
+  var m = S.startDates[S.t] || (S.startDates[S.t] = {});
+  if (sd) m[name] = sd; else delete m[name];
+  rebuildStudents();
+}
+
+/** 📅 시작일 저장 — 화면 먼저(낙관적), 서버 apiStudentStartDate, 실패면 되돌림 */
+function saveStudentStartDate(name, sd, done){
+  var t = S.t;
+  var prev = startDateOf(name, t);
+  var val = String(sd == null ? '' : sd).trim();
+  setStartDateLocal(name, val);
+  if (!$('#rosterModal').classList.contains('hidden')) renderRoster();
+  try { renderRows(); } catch(eR) {}
+  call('apiStudentStartDate', [{ teacher: t, name: name, startDate: val }], function(res){
+    if (!res || !res.ok){
+      setStartDateLocal(name, prev);
+      if (!$('#rosterModal').classList.contains('hidden')) renderRoster();
+      try { renderRows(); } catch(eR2) {}
+      toast('수업 시작일 저장 실패: ' + ((res && res.message) || '알 수 없는 오류'), true);
+      if (done) done(false);
+      return;
+    }
+    if (res.startDates) S.startDates = res.startDates;
+    else setStartDateLocal(name, res.startDate || '');
+    if (!$('#rosterModal').classList.contains('hidden')) renderRoster();
+    try { renderRows(); } catch(eR3) {}
+    toast(val ? ('📅 ' + name + ' 학생 수업 시작일을 ' + startDateLbl(val) + '로 정했습니다. 그 전 날짜의 수업 목록에는 나오지 않습니다.')
+              : ('📅 ' + name + ' 학생 수업 시작일을 지웠습니다. 이제 모든 날짜에 나옵니다.'));
+    if (done) done(true);
+  }, function(err){
+    setStartDateLocal(name, prev);
+    if (!$('#rosterModal').classList.contains('hidden')) renderRoster();
+    try { renderRows(); } catch(eR4) {}
+    toast('수업 시작일 저장 실패: ' + (err && err.message ? err.message : err), true);
+    if (done) done(false);
+  });
+}
+
+/** 📅 시작일 배지를 누르면 그 줄 안에 편집칸(input type=date + 저장·지우기·취소)을 펼칩니다 */
+function rsdCloseEdit(){
+  $$('.rsdedit').forEach(function(b){ if (b.parentNode) b.parentNode.removeChild(b); });
+  $$('.rrow.sd-editing').forEach(function(r){ r.classList.remove('sd-editing'); });
+}
+function rsdOpenEdit(row, name){
+  var wasOpen = !!(row && row.querySelector('.rsdedit'));
+  rsdCloseEdit();
+  if (wasOpen) return;   // 같은 배지를 다시 누르면 접기
+  var sd = startDateOf(name);
+  var box = document.createElement('div');
+  box.className = 'rsdedit';
+  box.dataset.rsdname = name;
+  box.innerHTML =
+    '<span class="lbl">📅 ' + esc(name) + ' 수업 시작일</span>' +
+    '<input type="date" class="rsdin" value="' + esc(sd) + '" aria-label="' + esc(name) + ' 수업 시작일">' +
+    '<button type="button" class="rsdbtn ok" data-rsdact="save">저장</button>' +
+    '<button type="button" class="rsdbtn clr" data-rsdact="clear">지우기</button>' +
+    '<button type="button" class="rsdbtn" data-rsdact="cancel">취소</button>' +
+    '<span class="rsdhint">비우고 저장하면 시작일을 지웁니다</span>';
+  row.appendChild(box);
+  row.classList.add('sd-editing');
+  try { if (typeof dtpSyncAll === 'function') dtpSyncAll(); } catch(eD) {}
+}
+function rsdActClick(box, row, act){
+  var name = (box && box.dataset.rsdname) || (row && row.dataset.name) || '';
+  if (!name) return;
+  if (act === 'cancel'){ rsdCloseEdit(); return; }
+  var inp = box ? box.querySelector('input.rsdin') : null;
+  if (act === 'clear'){ saveStudentStartDate(name, '', function(ok){ if (ok) rsdCloseEdit(); }); return; }
+  if (act === 'save'){
+    var v = inp ? String(inp.value || '').trim() : '';
+    saveStudentStartDate(name, v, function(ok){ if (ok) rsdCloseEdit(); });
+  }
+}
+
+/* ───── ⇄ 선생님 반 이동 (명단 관리 하단 접힘 섹션) ───── */
+var RSM = { open: false, busy: false, confirmName: '', confirmTo: '', timer: null };
+
+function rsmEligible(){ return rosterOrder(); }
+function rsmTargets(){
+  var ts = (S.teachers && S.teachers.length) ? S.teachers : ((typeof ttTeacherList === 'function') ? ttTeacherList() : []);
+  return (ts || []).filter(function(t){ return t && t !== S.t; });
+}
+function rsmSelName(){ var s = $('#rtmStu'); return s ? String(s.value || '') : ''; }
+function rsmSelTo(){ var s = $('#rtmTo'); return s ? String(s.value || '') : ''; }
+function rsmMsg(html, cls){
+  var el = $('#rtmMsg');
+  if (!el) return;
+  el.className = 'rtmmsg' + (cls ? ' ' + cls : '');
+  el.innerHTML = html || '';
+}
+function rsmPaintGo(){
+  var b = $('#rtmGo');
+  if (!b) return;
+  var nm = rsmSelName(), to = rsmSelTo();
+  var conf = !!RSM.confirmName && RSM.confirmName === nm && RSM.confirmTo === to;
+  b.disabled = RSM.busy || !nm || !to;
+  b.classList.toggle('confirm', conf);
+  b.textContent = conf ? '⇄ 정말 이동' : '⇄ 반 이동';
+}
+function rsmResetConfirm(){
+  RSM.confirmName = ''; RSM.confirmTo = '';
+  if (RSM.timer){ clearTimeout(RSM.timer); RSM.timer = null; }
+}
+/** ⇄ 반 이동 섹션 그리기 — 접힘/펼침 · 학생(검색 거름)·다른 선생님 목록 */
+function rsmPaint(){
+  var body = $('#rtmBody');
+  if (!body) return;
+  body.classList.toggle('hidden', !RSM.open);
+  var ar = $('#rtmAr');
+  if (ar) ar.textContent = RSM.open ? '▾' : '▸';
+  var tg = $('#rtmToggle');
+  if (tg) tg.setAttribute('aria-expanded', RSM.open ? 'true' : 'false');
+  var fromLbl = $('#rtmFromLbl');
+  if (fromLbl) fromLbl.textContent = '(' + (S.t || '') + ' 선생님 반)';
+  var sel = $('#rtmStu');
+  if (sel){
+    var q = ($('#rtmSearch') && $('#rtmSearch').value) || '';
+    var names = rsmEligible().filter(function(n){ return mpMatch(n, q); });
+    var cur = sel.value;
+    sel.innerHTML = names.length
+      ? names.map(function(n){ return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('')
+      : '<option value="">(맞는 학생 없음)</option>';
+    if (names.indexOf(cur) >= 0) sel.value = cur;
+    else if (names.length) sel.value = names[0];
+    else sel.value = '';
+  }
+  var to = $('#rtmTo');
+  if (to){
+    var ts = rsmTargets();
+    var curT = to.value;
+    to.innerHTML = ts.length
+      ? ts.map(function(t){ return '<option value="' + esc(t) + '">' + esc(t) + ' 선생님</option>'; }).join('')
+      : '<option value="">(다른 선생님이 없습니다)</option>';
+    if (ts.indexOf(curT) >= 0) to.value = curT;
+    else if (ts.length) to.value = ts[0];
+    else to.value = '';
+  }
+  rsmPaintGo();
+}
+function rsmToggleOpen(){
+  RSM.open = !RSM.open;
+  rsdCloseEdit();
+  rsmPaint();
+  if (!RSM.open) rsmResetConfirm();
+  rsmMsg('');
+  rsmPaintGo();
+}
+/** ⇄ 반 이동 — 첫 클릭은 확인(한 번 더), 두 번째 클릭에 apiMoveStudentTeacher 호출 */
+function rsmGo(){
+  if (RSM.busy) return;
+  var name = rsmSelName(), to = rsmSelTo();
+  var from = S.t;
+  if (!name){ rsmMsg('옮길 학생을 골라 주세요.', 'warn'); return; }
+  if (!to){ rsmMsg('이동할 선생님을 골라 주세요.', 'warn'); return; }
+  var recEl = $('#rtmRecords');
+  var moveRec = recEl ? !!recEl.checked : true;
+  var isConf = RSM.confirmName === name && RSM.confirmTo === to;
+  if (!isConf){
+    RSM.confirmName = name; RSM.confirmTo = to;
+    if (RSM.timer) clearTimeout(RSM.timer);
+    RSM.timer = setTimeout(function(){ rsmResetConfirm(); rsmPaintGo(); rsmMsg(''); }, 5000);
+    rsmPaintGo();
+    rsmMsg('⚠️ <b>' + esc(name) + '</b> 학생을 <b>' + esc(from) + ' → ' + esc(to) + '</b> 선생님 반으로 옮깁니다' +
+      (moveRec ? ' (누적기록·특강일정·보강예약·교재진도·자료함·출력보관도 함께)' : ' (학생 줄만 · 기존 기록은 ' + esc(from) + ' 선생님 반에 그대로)') +
+      ' — 한 번 더 누르면 실행됩니다.', 'warn');
+    return;
+  }
+  rsmResetConfirm();
+  RSM.busy = true;
+  rsmPaintGo();
+  rsmMsg('옮기는 중…');
+  call('apiMoveStudentTeacher', [{ teacher: from, name: name, toTeacher: to, moveRecords: moveRec }], function(res){
+    RSM.busy = false;
+    if (!res || !res.ok){
+      rsmPaintGo();
+      rsmMsg('반 이동 실패: ' + esc((res && res.message) || '알 수 없는 오류'), 'err');
+      toast('반 이동 실패: ' + ((res && res.message) || '알 수 없는 오류'), true);
+      return;
+    }
+    rsmApplySnapshot(res);
+    var mv = res.moved || {};
+    var parts = [];
+    if (mv.records) parts.push('누적기록 ' + mv.records + '건');
+    if (mv.sched) parts.push('특강일정 ' + mv.sched + '건');
+    if (mv.extras) parts.push('보강예약 ' + mv.extras + '건');
+    if (mv.noteProg) parts.push('교재진도 ' + mv.noteProg + '건');
+    if (mv.files) parts.push('자료함 ' + mv.files + '건');
+    if (mv.printed) parts.push('출력보관 ' + mv.printed + '건');
+    var recTxt = res.moveRecords
+      ? (parts.length ? ' · 함께 옮긴 기록: ' + parts.join(' · ') : ' · 함께 옮길 기록은 없었습니다')
+      : ' · 기록은 옮기지 않았습니다';
+    if (mv.schedSkipped) recTxt += ' · 특강일정 ' + mv.schedSkipped + '건은 ' + esc(to) + ' 선생님 반에 같은 날짜가 이미 있어 건너뛰었습니다';
+    rsmMsg('✅ <b>' + esc(name) + '</b> 학생을 <b>' + esc(from) + ' → ' + esc(to) + '</b> 선생님 반으로 옮겼습니다.' + recTxt, 'ok');
+    toast('✅ ' + name + ' 학생을 ' + to + ' 선생님 반으로 옮겼습니다.');
+    try {
+      if (typeof histRefreshQuiet === 'function'){
+        histRefreshQuiet(S.t, function(){
+          if (to !== S.t && typeof histRefreshQuiet === 'function'){ try { histRefreshQuiet(to); } catch(eH2) {} }
+        });
+      }
+    } catch(eH) {}
+  }, function(err){
+    RSM.busy = false;
+    rsmPaintGo();
+    rsmMsg('반 이동 실패: ' + esc((err && err.message) ? err.message : String(err)), 'err');
+    toast('반 이동 실패: ' + ((err && err.message) ? err.message : err), true);
+  });
+}
+/** ⇄ 반 이동 응답(모든 선생님 스냅샷)을 화면 상태에 반영 */
+function rsmApplySnapshot(res){
+  if (!res) return;
+  if (res.days) S.allDays = res.days;
+  if (res.slots) S.slots = res.slots;
+  if (res.orders) S.orders = res.orders;
+  if (res.schools) S.schools = res.schools;
+  if (res.statuses) S.statuses = res.statuses;
+  if (res.specials) S.special = res.specials;
+  if (res.startDates) S.startDates = res.startDates;
+  var d = S.allDays[S.t] || {};
+  DAYS.forEach(function(x){ S.days[x] = (d[x] || []).slice(); });
+  S.recs = (S.byT[S.t] || []).slice();
+  rebuildStudents();
+  sortDaysByOrder();
+  rebuildIndex();
+  fillDatalist();
+  try { paintSlotF(); } catch(e1) {}
+  try { renderRows(); } catch(e2) {}
+  try { paintTT(); } catch(e3) {}
+  try { if (!$('#view-msg').classList.contains('hidden')) renderMsg(); } catch(e4) {}
+  try { if (typeof paintTTAllList === 'function') paintTTAllList(); } catch(e5) {}
+  try { updateHeader(); } catch(e6) {}
+  if (!$('#rosterModal').classList.contains('hidden')) renderRoster();
+  scheduleRowsRefresh();
 }

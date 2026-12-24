@@ -1485,3 +1485,34 @@ html[data-theme="braun"] .prconvt:focus-visible{outline:2px solid #FF5500;outlin
   html[data-theme="braun"] .prconvt{height:32px;font-size:12px;max-width:130px;min-width:78px}
   html[data-theme="braun"] .prbtn.conv{flex:1 1 0;min-width:0}
 }
+
+/* ═══════════════ v114 — ⇄ 선생님 반 이동 · 📅 수업 시작일 (브라운 테마 · html[data-theme="braun"] 스코프만) ═══════════════ */
+html[data-theme="braun"] .rtmove{background:#E3E2DC;border-top:1px solid #CFCEC8}
+html[data-theme="braun"] .rtmhead{color:#1C1C1E}
+html[data-theme="braun"] .rtmhead .ar,html[data-theme="braun"] .rtmhead .rtmsub{color:#5B5B57}
+html[data-theme="braun"] .rtmhead:hover{background:#D8D7D1;color:#1C1C1E}
+html[data-theme="braun"] .rtmf > span,html[data-theme="braun"] .rtmf em{color:#5B5B57}
+html[data-theme="braun"] .rtmf input,html[data-theme="braun"] .rtmf select{background:#F7F6F2;border:1px solid #B9B8B2;border-radius:4px;color:#1C1C1E}
+html[data-theme="braun"] .rtmf input:focus,html[data-theme="braun"] .rtmf select:focus{outline:2px solid #FF5500;outline-offset:1px}
+html[data-theme="braun"] .rtmchk{background:#F7F6F2;border:1px solid #B9B8B2;border-radius:4px;color:#1C1C1E}
+html[data-theme="braun"] .rtmgo{border-radius:4px}
+html[data-theme="braun"] .rtmmsg.warn{background:#F7F6F2;border:1px solid #B9B8B2;color:#1C1C1E}
+html[data-theme="braun"] .rtmmsg.ok{background:#DCE6F0;border:1px solid #9DB7D3;color:#173C63}
+html[data-theme="braun"] .rtmmsg.err{background:#F8ECEA;border:1px solid #E2B9B3;color:#8A3B34}
+html[data-theme="braun"] .rsd{border:1px solid #B9B8B2;border-radius:4px;background:#F7F6F2;color:#1C1C1E}
+html[data-theme="braun"] .rsd.fut{background:#DCE6F0;border-color:#9DB7D3;color:#173C63}
+html[data-theme="braun"] .rsd.past{background:#E3E2DC;border-color:#CFCEC8;color:#5B5B57}
+html[data-theme="braun"] .rsd:hover{background:#D8D7D1;border-color:#8F8E88}
+html[data-theme="braun"] .rsdedit{background:#F7F6F2;border:1px solid #CFCEC8;border-radius:4px}
+html[data-theme="braun"] .rsdedit .lbl,html[data-theme="braun"] .rsdedit .rsdhint{color:#5B5B57}
+html[data-theme="braun"] .rsdedit .rsdin{background:#fff;border:1px solid #B9B8B2;border-radius:4px;color:#1C1C1E}
+html[data-theme="braun"] .rsdedit .rsdbtn{background:#EAE9E4;border:1px solid #B9B8B2;border-radius:4px;color:#1C1C1E}
+html[data-theme="braun"] .rsdedit .rsdbtn.ok{background:#3A6EA5;border-color:#3A6EA5;color:#fff}
+html[data-theme="braun"] .rsdedit .rsdbtn.clr{background:#F8ECEA;border-color:#E2B9B3;color:#8A3B34}
+html[data-theme="braun"] .addbox .newstart > span{color:#5B5B57}
+html[data-theme="braun"] .addbox .newstart .dtp-wrap{font-size:11.5px}
+html[data-theme="braun"] .prstartlab > span{color:#5B5B57}
+html[data-theme="braun"] .prstartlab .prstartin{background:#F7F6F2;border:1px solid #B9B8B2;border-radius:4px;color:#1C1C1E;font-weight:700}
+@media (max-width:768px){
+  html[data-theme="braun"] .practs .prbtn.conv{flex:1 1 100%}
+}

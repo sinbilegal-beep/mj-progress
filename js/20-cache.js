@@ -146,6 +146,7 @@ function applyBoot(res){
   S.orders = res.orders || {};
   S.schools = res.schools || {};        // v24
   S.statuses = res.statuses || {};      // v37 — {선생님: {이름: '신입'|'휴원'}}
+  S.startDates = res.startDates || {};  // v114 — 📅 {선생님: {이름: 'YYYY-MM-DD'}} 수업시작일
   S.specialMode = (res.specialMode === 'OFF') ? 'OFF' : 'ON';   // v55 — ❄️ 방학특강 모드
   S.special = res.special || {};                               // v55 — ❄️ {선생님: {이름: {on, days}}}
   S.specialSched = res.specialSched || {};                     // v110 — ❄️ 특강 일정표 {선생님: [{date, student, kind, status, memo}]}
@@ -354,6 +355,8 @@ function rebuildStudents(){
   Object.keys(S.stat).forEach(function(n){ if (!seen[n]) { seen[n] = 1; out.push(n); } });
   // v37 — 상태만 잡힌(요일·기록 없는) 신입생·휴원생도 목록에 들어오게
   Object.keys((S.statuses || {})[S.t] || {}).forEach(function(n){ if (!seen[n]) { seen[n] = 1; out.push(n); } });
+  // v114 — 시작일만 적힌 학생도
+  Object.keys((S.startDates || {})[S.t] || {}).forEach(function(n){ if (!seen[n]) { seen[n] = 1; out.push(n); } });
   // 반 순서(순서 열)대로 — 명단 관리 번호와 같은 순서로 보이게 (v20)
   var rank = orderRank();
   out.sort(function(a, b){
@@ -362,6 +365,26 @@ function rebuildStudents(){
     return ra - rb;
   });
   S.students = out;
+}
+
+/* ───── 📅 수업 시작일 (v114) ─────────────────────────────────────
+ * 학생DB O열(수업시작일 'YYYY-MM-DD') — 비면 바로 시작.
+ * 시작일이 있는 학생은 그 날짜 이전의 「오늘의 수업 입력 · 학부모 문자」 목록에서 숨습니다(시작일 당일부터 나옴).
+ * 명단 관리에는 그대로 남고 이름 옆에 📅 1/4 시작 배지가 붙습니다. */
+function startDateOf(name, teacher){
+  teacher = teacher || S.t;
+  return ((S.startDates || {})[teacher] || {})[name] || '';
+}
+/** '2027-01-04' → '1/4' */
+function startDateLbl(sd){
+  var m = String(sd || '').match(/^\d{4}-(\d{1,2})-(\d{1,2})$/);
+  return m ? (Number(m[1]) + '/' + Number(m[2])) : String(sd || '');
+}
+/** 그 날짜(date)에 이 학생이 아직 시작 전인가 — 시작일이 있고 date < 시작일 */
+function startBefore(name, date, teacher){
+  if (!date) return false;
+  var sd = startDateOf(name, teacher);
+  return !!sd && date < sd;
 }
 
 /* ───── 🔢 학생 순서 · 🕙 시간대 (v22) ─────
@@ -530,7 +553,7 @@ function specialEntries(day, date){
       return out;
     }
   }
-  var names = spNamesOf(S.t).filter(function(n){ return spOnDay(n, day) && !isWonStudent(n); });
+  var names = spNamesOf(S.t).filter(function(n){ return spOnDay(n, day) && !isWonStudent(n) && !startBefore(n, date); });
   names.sort(function(a, b){ var ra = rank[a] === undefined ? 1e9 : rank[a], rb = rank[b] === undefined ? 1e9 : rank[b]; return ra - rb; });
   names.forEach(function(n){ if (seen[n]) return; seen[n] = 1; out.push({ n: n, s: '특강', x: false, sp: true }); });
   function addEx(nm){
@@ -585,6 +608,7 @@ function dayEntries(day, date){
   var out = [], seen = {};
   (day && S.days[day] ? S.days[day] : []).forEach(function(n){
     if (seen[n]) return;
+    if (startBefore(n, date)) return;   // v114 — 📅 수업 시작일 전이면 이 날짜 목록에서 숨김
     seen[n] = 1;
     out.push({ n: n, s: slotOf(n, day), x: false });
   });

@@ -15,9 +15,9 @@
  */
 var DTP_DOW = ['일', '월', '화', '수', '목', '금', '토'];
 /* 날짜를 비울 수 있는 입력 — 선택 입력(#todoDue · #prDate · #exEnd)만 「지우기」 버튼을 보여 줍니다 */
-var DTP_CLEARABLE = { todoDue: 1, prDate: 1, exEnd: 1 };
+var DTP_CLEARABLE = { todoDue: 1, prDate: 1, exEnd: 1, newStart: 1 };   // v114 — 새 학생 수업 시작일
 /* v102 — 빈 값일 때 보여 줄 안내 문구 (칸 역할에 맞게) · 나머지 칸은 기본 문구 */
-var DTP_PH = { todoDue: '마감일', prDate: '상담일', exEnd: '종료일' };
+var DTP_PH = { todoDue: '마감일', prDate: '상담일', exEnd: '종료일', newStart: '수업 시작일' };
 var DTP_DEFAULT_PH = '날짜 선택';
 
 var DTP = {
@@ -137,6 +137,7 @@ function dtpDisabledFor(inp, iso){
 }
 /** 「지우기」 버튼 — 선택 입력(#todoDue · #prDate · #exEnd)만 */
 function dtpCanClear(inp){
+  if (inp && inp.classList && (inp.classList.contains('prstartin') || inp.classList.contains('rsdin'))) return true;   // v114 — 수업 시작일
   return !!(inp && inp.id && DTP_CLEARABLE[inp.id]);
 }
 function dtpIsTouch(){
@@ -245,6 +246,7 @@ function dtpFmt(iso){
 /** 빈 값일 때 보여 줄 문구 — #todoDue 마감일 · #prDate 상담일 · #exEnd 종료일 · 기본 날짜 선택 */
 function dtpPh(inp){
   if (inp && inp.id && DTP_PH[inp.id]) return DTP_PH[inp.id];
+  if (inp && inp.classList && (inp.classList.contains('prstartin') || inp.classList.contains('rsdin'))) return '수업 시작일';   // v114
   return DTP_DEFAULT_PH;
 }
 /** 날짜 칸 위 표시(.dtp-disp)를 값에 맞춰 갱신 — 바뀐 게 있으면 true */

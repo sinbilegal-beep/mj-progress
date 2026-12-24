@@ -850,6 +850,16 @@ function wire(){
   $('#rosterList').addEventListener('click', onRosterClick);
   $('#btnAddStu').addEventListener('click', addNewStudent);
   $('#newName').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); addNewStudent(); } });
+  // v114 — ⇄ 선생님 반 이동 (명단 관리 하단 접힘 섹션)
+  if ($('#rtmToggle')) $('#rtmToggle').addEventListener('click', rsmToggleOpen);
+  if ($('#rtmSearch')) $('#rtmSearch').addEventListener('input', function(){ rsmResetConfirm(); rsmPaint(); rsmMsg(''); });
+  if ($('#rtmStu')) $('#rtmStu').addEventListener('change', function(){ rsmResetConfirm(); rsmPaintGo(); rsmMsg(''); });
+  if ($('#rtmTo')) $('#rtmTo').addEventListener('change', function(){ rsmResetConfirm(); rsmPaintGo(); rsmMsg(''); });
+  if ($('#rtmRecords')) $('#rtmRecords').addEventListener('change', function(){ rsmResetConfirm(); rsmPaintGo(); rsmMsg(''); });
+  if ($('#rtmGo')) $('#rtmGo').addEventListener('click', rsmGo);
+  if ($('#rtmSearch')) $('#rtmSearch').addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); var s = $('#rtmStu'); if (s) s.focus(); }
+  });
   // v85 — 명단 관리 두 탭 (👥 재원생 명단 · 🎯 예비생·상담) · 예비생 폼/필터/카드
   if ($('#rosterTabs')) $('#rosterTabs').addEventListener('click', function(e){
     var tb = e.target.closest('[data-rtab]');
