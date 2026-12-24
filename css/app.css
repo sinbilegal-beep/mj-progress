@@ -505,6 +505,7 @@
   .mpempty .btn{margin-top:10px;height:40px;font-size:13px}
   .mhead{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
   .mhead b{font-size:15px;letter-spacing:-.2px}
+  .mhead > b{flex:0 0 auto;white-space:nowrap} /* v117 — 긴 .mhint 에 눌려 제목이 두 줄로 접히지 않게 (보강 관리 등) */
   .mhint{font-size:11.5px;color:var(--muted)}
   .mhead .mcount{margin-left:auto;font-size:11.5px;font-weight:800;color:#1d4fd7;background:#eef5ff;
     border:1px solid #cfe0f7;border-radius:999px;padding:2px 9px;white-space:nowrap}
@@ -2982,7 +2983,8 @@ table.grid tbody td.who{vertical-align:top}
 .spbh .st b{font-size:11.5px;font-weight:800;color:#3b5c86}
 .spbh .st.all b{color:#587a9a}
 .spweeks{display:flex;flex-direction:column}
-.spwrow{display:grid;grid-template-columns:96px repeat(6,minmax(0,1fr));border-bottom:1px solid #eef2f7}
+/* v117 — 첫 열 96→112px: PC 에서 `↺ 지난주 복사` 끝자가 잘리지 않도록 (Malgun Gothic 등 넓은 글꼴 포함) */
+.spwrow{display:grid;grid-template-columns:112px repeat(6,minmax(0,1fr));border-bottom:1px solid #eef2f7}
 .spwrow:last-child{border-bottom:0}
 .spwrow.spwhead{background:#fbfdff;border-bottom:1px solid #e6edf6}
 .spwhead .spwc0,.spwhead .spwd{padding:6px 10px;font-size:11.5px;font-weight:800;color:#5d6f88;letter-spacing:-.1px;text-align:center}
@@ -2990,8 +2992,9 @@ table.grid tbody td.who{vertical-align:top}
 .spwc0{display:flex;flex-direction:column;gap:3px;padding:8px 8px 8px 12px;background:#fafcff;border-right:1px solid #eef2f7;min-width:0}
 .spwc0 b{font-size:12px;font-weight:800;color:#2f4a6d}
 .spwc0 .r{font-size:10px;font-weight:700;color:#93a1b4;font-variant-numeric:tabular-nums;white-space:nowrap}
-.spcopy{margin-top:3px;border:1px solid #d8e2ef;background:#fff;color:#3f6fb0;border-radius:7px;height:26px;padding:0 6px;
-  font-size:10.5px;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
+.spcopy{margin-top:3px;border:1px solid #d8e2ef;background:#fff;color:#3f6fb0;border-radius:7px;height:26px;padding:0 4px;
+  font-size:11px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;line-height:1;width:100%;min-width:0;
+  display:inline-flex;align-items:center;justify-content:center;overflow:visible;text-overflow:clip;font-family:inherit}
 .spcopy:hover{background:#f2f7ff;border-color:#9fc2fb;color:#1d4fd7}
 .spday{display:flex;flex-direction:column;gap:4px;padding:6px 8px 7px;border-right:1px solid #eef2f7;min-width:0;min-height:92px}
 .spday:last-child{border-right:0}
@@ -3099,7 +3102,7 @@ table.grid tbody tr.sp-abs td.who .nm{color:#8794a6}
   .spwhead{display:none}
   .spwrow.spweek{display:block;padding:8px 9px 9px;background:#fbfdff;border-bottom:1px solid #e6edf6}
   .spwrow.spweek .spwc0{flex-direction:row;align-items:center;gap:6px;padding:0 0 6px;background:transparent;border-right:0}
-  .spwrow.spweek .spwc0 .spcopy{margin-top:0;margin-left:auto;height:28px}
+  .spwrow.spweek .spwc0 .spcopy{margin-top:0;margin-left:auto;height:28px;width:auto;padding:0 9px;font-size:11px}
   .spwrow.spweek .spday{display:grid;grid-template-columns:58px minmax(0,1fr);grid-template-areas:"h chips" ". qin";column-gap:7px;
     padding:6px 3px;border-right:0;border-top:1px solid #eef2f7;min-height:0;background:#fff}
   .spwrow.spweek .spday.today{background:#f7fbff}
@@ -3258,7 +3261,7 @@ table.grid tbody tr.sp-abs td.who .nm{color:#8794a6}
   .spqin{height:21px;font-size:10.5px}
   .spadd{width:20px;height:20px;font-size:13px}
   .spdh .d{font-size:11px}
-  .spcopy{height:24px;font-size:10px}
+  .spcopy{height:26px;font-size:11px;padding:0 4px}
   .spwc0{padding:6px 6px 6px 10px}
 }
 @media (min-width:1281px){

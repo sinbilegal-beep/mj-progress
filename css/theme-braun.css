@@ -1547,3 +1547,119 @@ html[data-theme="braun"] .gbrow.gbex.done{background:#EEF5EE;border-color:#B9D3B
 html[data-theme="braun"] .gbrow .gbdone{background:#3F7A4E;border:1px solid #3F7A4E;border-radius:4px;color:#fff;font-size:12px;font-weight:700}
 html[data-theme="braun"] .gbdoneh{color:#1F4D2A;font-size:12px;font-weight:700}
 html[data-theme="braun"] .gbdoneh .n{background:#fff;border:1px solid #9CC4A2;color:#1F4D2A;border-radius:4px;font-size:12px}
+
+/* ═══════════════ v117 — 🎨 브라운 마감: ↺ 지난주 복사 잘림 0 · 작은 배지·보조 라벨·휴강일 숫자 대비 (브라운 테마 · html[data-theme="braun"] 스코프만) ═══════════════
+   · 작은 보조 글씨(9~12.5px) 잉크 #5B5B57(5.2~6.3:1) → #33332F(9.8~12.7:1) · 9~11px 한글은 10.5~12px 로 살짝 키움
+   · 상태 배지(흰 글자: #C43D2F 5.18 · #3A6EA5 5.31 · #3F7A4E 5.12:1)·#FF5500 주요 버튼은 디자인 토큰 그대로
+   · 모바일 특강 일정표: 기본 테마의 흰/옅은 파랑 배경이 브라운 위로 새던 것 차단 */
+/* ① ↺ 지난주 복사 — 어떤 글꼴에서도 잘리지 않게 (열 폭 112px · 가운데 정렬 · padding 4px 는 app.css v117) */
+html[data-theme="braun"] .spcopy{font-weight:800;font-size:11px;letter-spacing:-.2px;color:#1C1C1E;overflow:visible}
+
+/* ② 공통 소형 라벨 · 필터 칩 · 화살표 */
+html[data-theme="braun"] .lbl,html[data-theme="braun"] .kbdhint{color:#33332F}
+html[data-theme="braun"] .extra-bar .lbl,html[data-theme="braun"] .extra-bar .hint{color:#33332F}
+html[data-theme="braun"] .exjump .lab,html[data-theme="braun"] .gbmiss .lab{color:#33332F}
+html[data-theme="braun"] .dday .ddt,html[data-theme="braun"] .ddchip .exm{color:#33332F}
+html[data-theme="braun"] .dday .ar,html[data-theme="braun"] .gbmiss .gbtog .ar,html[data-theme="braun"] .topsum .tstog .ar{color:#33332F}
+html[data-theme="braun"] .otoggle .hint,html[data-theme="braun"] .otoggle .ar{color:#33332F}
+html[data-theme="braun"] .mfchip,html[data-theme="braun"] .seg button{color:#33332F}
+html[data-theme="braun"] .mfchip .n{opacity:1}
+html[data-theme="braun"] .dday .ddtxt .hot{color:#6E4B06}
+
+/* ③ 오늘의 수업 입력 — 작은 보조 글씨 */
+html[data-theme="braun"] .who .wno{color:#33332F}
+html[data-theme="braun"] .who .row2 .rmbtn{color:#33332F}
+html[data-theme="braun"] .last .ld{color:#33332F;font-weight:600}
+html[data-theme="braun"] .last .lrec.older .lc{color:#3F3F3B}
+html[data-theme="braun"] .last .lrec .ld .old{color:#33332F}
+html[data-theme="braun"] .last .none{color:#33332F}
+html[data-theme="braun"] tr.grprow .gin .hint{color:#33332F}
+html[data-theme="braun"] tr.grprow .gin .cnt{color:#1C1C1E}
+/* 평소 옅게(42~45%) 두던 줄 아이콘(🔍 📁 🔗 · ⋮ 줄 메뉴)은 브라운 밝은 매트에서도 보이게 72% (포커스·hover 때는 기존처럼 100%) */
+html[data-theme="braun"] .who .row2 .sqacts.rowqa .sqbtn.icon{opacity:.72;color:#1C1C1E}
+html[data-theme="braun"] table.grid tbody tr:not(.grprow) .who .row2 .rmbtn{opacity:.72}
+html[data-theme="braun"] #inputGrid textarea::placeholder,html[data-theme="braun"] #inputGrid input::placeholder{color:#5B5B57}
+
+/* ④ ❄️ 특강 일정표 */
+html[data-theme="braun"] .spnav .spHint{color:#33332F;font-size:12px}
+html[data-theme="braun"] .spbh .role,html[data-theme="braun"] .spbh .st{color:#33332F}
+html[data-theme="braun"] .spwhead .spwc0,html[data-theme="braun"] .spwhead .spwd{color:#33332F}
+html[data-theme="braun"] .spwc0 .r{color:#33332F}
+html[data-theme="braun"] .spdh .w{color:#33332F}
+html[data-theme="braun"] .spmh .r{color:#33332F}
+html[data-theme="braun"] .spoffbtn{color:#33332F;border-color:#8F8E88}
+html[data-theme="braun"] .spoffbar{color:#4A342D;font-size:11.5px}
+html[data-theme="braun"] .spoffbar b,html[data-theme="braun"] .spoffbar .oi i{color:#7A3428}
+html[data-theme="braun"] .spday.off .spdh .d{color:#4A342D}
+html[data-theme="braun"] .spday.off .spdh .w{color:#5B463F}
+html[data-theme="braun"] .spchip i{color:#234D7A}
+html[data-theme="braun"] .spchip .abt{color:#3F3F3B}
+html[data-theme="braun"] .spchip.sab,html[data-theme="braun"] .spchip.sab i{color:#4A4A46}
+html[data-theme="braun"] .spqin::placeholder{color:#5B5B57}
+html[data-theme="braun"] .spcnt{font-size:10px;padding:0 5px;font-weight:800}
+html[data-theme="braun"] .spchip em{font-size:10px;padding:0 5px}
+@media (min-width:769px){
+  html[data-theme="braun"] .spoffbtn{height:19px;font-size:10.5px;padding:0 5px}
+  html[data-theme="braun"] .spwhead .spwd{font-size:12px}
+  html[data-theme="braun"] .spbh .role{font-size:11px}
+  html[data-theme="braun"] .spbh .st{font-size:11.5px}
+  html[data-theme="braun"] .spdh .w{font-size:10.5px}
+  html[data-theme="braun"] .spwc0 .r{font-size:10.5px}
+}
+@media (max-width:768px){
+  /* 기본 테마의 옅은 파랑/흰 배경이 브라운 위로 새던 것 */
+  html[data-theme="braun"] .spwrow.spweek{background:#F7F6F2;border-bottom:1px solid #CFCEC8}
+  html[data-theme="braun"] .spwrow.spweek .spday{background:#F7F6F2}
+  html[data-theme="braun"] .spwrow.spweek .spday.today{background:#E4EBF3}
+  html[data-theme="braun"] .spwrow.spweek .spday.empty{background:#F0EFEA}
+  html[data-theme="braun"] .spwrow.spweek .spwc0 .spcopy{padding:0 9px;font-size:11px}
+  html[data-theme="braun"] .spoffbtn{font-size:11px;height:22px;padding:0 6px}
+  html[data-theme="braun"] .spbh .role{font-size:11px}
+  html[data-theme="braun"] .spbh .st{font-size:11.5px}
+}
+
+/* ⑤ 🗓️ 학생별 특강 달력 */
+html[data-theme="braun"] .mhint{color:#33332F}
+html[data-theme="braun"] .spopt .lbl{color:#33332F}
+html[data-theme="braun"] #spStuKindSeg button,html[data-theme="braun"] #spAddKindSeg button{color:#33332F}
+html[data-theme="braun"] .mclose{color:#33332F}
+html[data-theme="braun"] .spstutlab,html[data-theme="braun"] .spstuone,html[data-theme="braun"] .spstuone i{color:#33332F}
+html[data-theme="braun"] .spstutlab{font-size:12px}
+html[data-theme="braun"] .spstuone.on{color:#1C1C1E}
+html[data-theme="braun"] .spstuempty{color:#33332F;border-color:#8F8E88}
+html[data-theme="braun"] .spstusum.none{background:#F0EFEA;border:1px solid #CFCEC8;color:#33332F}
+html[data-theme="braun"] .spstuleg{color:#33332F}
+html[data-theme="braun"] .spstuwd{color:#33332F}
+html[data-theme="braun"] .ehint,html[data-theme="braun"] .erow2 .ehint{color:#33332F}
+html[data-theme="braun"] .spstuc .offlbl{color:#7A3428}
+html[data-theme="braun"] .spstuleg .sw.abs{background:#C43D2F}
+@media (min-width:769px){
+  html[data-theme="braun"] .spstuleg{font-size:11.5px}
+}
+
+/* ⑥ 📝 할일 */
+html[data-theme="braun"] #view-todo .todosum,html[data-theme="braun"] #view-todo .todosumd{color:#33332F}
+html[data-theme="braun"] #view-todo .tviewsw .tvbtn{color:#33332F}
+html[data-theme="braun"] .tbempty{color:#33332F}
+html[data-theme="braun"] .titem .tmemo,html[data-theme="braun"] .tmemo{color:#33332F}
+html[data-theme="braun"] .titem .tmemoAdd,html[data-theme="braun"] .tmemoAdd{color:#33332F;border-color:#8F8E88}
+html[data-theme="braun"] .titem .tdue.none,html[data-theme="braun"] .tcard .tdue.none,html[data-theme="braun"] .tdue-wrap .tdue.none{color:#33332F;border-color:#8F8E88}
+html[data-theme="braun"] .tcard.done .tcTtl,html[data-theme="braun"] .titem.done .tttl{color:#3F3F3B}
+html[data-theme="braun"] .titem .tbtn2{color:#33332F}
+html[data-theme="braun"] .titem .tbtn2.on{color:#6E4B06}
+html[data-theme="braun"] .fnhint,html[data-theme="braun"] .fnstate{color:#33332F}
+html[data-theme="braun"] .todogroup,html[data-theme="braun"] .tdonehead{color:#33332F}
+html[data-theme="braun"] .todoempty{color:#33332F}
+html[data-theme="braun"] .mopt.off{opacity:.68}
+html[data-theme="braun"] button.tscbtn .tscsw{opacity:.8}
+
+/* ⑦ 📋 보강 관리 */
+html[data-theme="braun"] .mfoot{color:#33332F}
+html[data-theme="braun"] .gbrow .gbnote{background:#DCE6F0;border:1px solid #9DB7D3;color:#173C63;font-weight:700}
+html[data-theme="braun"] .gbrow .gbabs{font-weight:800}
+html[data-theme="braun"] .gbempty{color:#33332F}
+html[data-theme="braun"] .gbrow .gbwhen{color:#33332F}
+html[data-theme="braun"] .gbcolh{font-size:13px}
+
+/* ⑧ 🕒 정규 시간표 — 보강 인원 숫자(앰버) 4.27 → 6.05:1 */
+html[data-theme="braun"] .ttbh .st.ex b{color:#6E4B06}
