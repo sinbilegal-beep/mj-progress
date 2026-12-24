@@ -1543,6 +1543,13 @@ function prospectConvert(id, targetTeacher, startDate){
       return;
     }
     var t = res.teacher || target;
+    // v115 — 다른 선생님(origTeacher)이 등록해 둔 예비생을 이 반으로 등록한 경우: 원래 선생님 쪽 목록·할일도 즉시 맞춥니다
+    if (res.origTeacher && res.origTeacher !== t && Array.isArray(res.origProspects)){
+      var ot = res.origTeacher;
+      prEnsureBase(ot);
+      prSetBase(ot, res.origProspects, Array.isArray(res.origTodos) ? res.origTodos : null);
+      prApplyState(ot);
+    }
     if (res.prospects){
       // v87 — 확정본으로 반영하고, 대기 중인 예비생 작업이 있으면 그 효과를 다시 얹습니다 (t 기준 캐시)
       prSetBase(t, res.prospects, Array.isArray(res.todos) ? res.todos : null);
@@ -1751,6 +1758,7 @@ function prospectCardHtml(it){
   var h = '<div class="prcard' + (PR.editId === it.id ? ' editing' : '') + '" data-id="' + esc(it.id) + '">';
   h += '<div class="prtop">';
   h += '<span class="prname">' + esc(it.name) + '</span>';
+  if (it.source === 'calendar') h += '<span class="prsrc cal" title="구글 캘린더(엠앤제이학원일정)에서 자동으로 가져온 상담">📅 캘린더</span>';   // v115 — 캘린더에서 가져온 상담 배지
   if (meta.length) h += '<span class="prmeta">' + esc(meta.join(' · ')) + '</span>';
   if (it.consultDate) h += '<span class="prdate">📅 ' + esc(prospectDateText(it.consultDate) + (it.consultTime ? ' ' + it.consultTime : '')) + '</span>';   // v88 — 상담시간도 함께
   h += '<span class="prbadge ' + prospectStatusCls(st) + '">' + esc(st) + '</span>';
@@ -2077,6 +2085,67 @@ function onSpListClick(e){
   var tgt = e && e.target;
   if (!tgt || !tgt.closest) return;
   if (tgt.closest('#spmRetry')) loadSpecialApplicants();
+}
+
+/* ─────────────────── v115 · 🔄 캘린더 상담 불러오기 ───────────────────
+ * 🎯 예비생·상담 탭 상단의 `🔄 캘린더 상담 불러오기` 버튼 → apiProspectSyncCalendar.
+ * 구글 캘린더(`엠앤제이학원일정`)에서 오늘 -7일~+60일 · 제목에 '상담' 이 들어간 일정을 읽어 예비생·상담으로 가져옵니다.
+ *  · 응답의 prospects·todos 로 화면을 즉시 맞춥니다(prSetBase → prApplyState — 저장·재원생 등록과 같은 경로).
+ *  · 서버는 15분마다 트리거로도 같은 일을 자동으로 합니다. */
+var CALIMP = { busy: false };
+
+function calImportBtnSet(busy){
+  var b = $('#btnCalImport');
+  if (!b) return;
+  b.disabled = !!busy;
+  b.textContent = busy ? '⏳ 불러오는 중…' : '🔄 캘린더 상담 불러오기';
+}
+/** 결과 토스트 문구 — `📅 캘린더에서 새 상담 1건 추가 · 1건 업데이트 (중복 2건 건너뜀)` · 없으면 안내 한 줄 */
+function calImportToastMsg(res){
+  var added = Number((res && res.added) || 0);
+  var updated = Number((res && res.updated) || 0);
+  var skipped = Number((res && res.skipped) || 0);
+  if (!added && !updated) return '새로 가져올 상담 일정이 없습니다.';
+  var parts = [];
+  if (added) parts.push('새 상담 ' + added + '건 추가');
+  if (updated) parts.push(updated + '건 업데이트');
+  var msg = '📅 캘린더에서 ' + parts.join(' · ');
+  if (skipped) msg += ' (중복 ' + skipped + '건 건너뜀)';
+  return msg;
+}
+/** 🔄 캘린더 상담 불러오기 — 버튼 클릭 */
+function calSyncProspect(){
+  if (CALIMP.busy) return;
+  var t = S.t;
+  if (!t){ toast('선생님을 먼저 골라 주세요.', true); return; }
+  CALIMP.busy = true;
+  calImportBtnSet(true);
+  call('apiProspectSyncCalendar', [t], function(res){
+    CALIMP.busy = false;
+    calImportBtnSet(false);
+    if (!res || !res.ok){
+      toast('캘린더 상담 불러오기 실패: ' + ((res && res.message) || '알 수 없는 오류'), true);
+      return;
+    }
+    var tt = res.teacher || t;
+    if (Array.isArray(res.prospects)){
+      prEnsureBase(tt);
+      prSetBase(tt, res.prospects, Array.isArray(res.todos) ? res.todos : null);
+      prApplyState(tt);
+    } else if (Array.isArray(res.todos)){
+      todoApplyFromProspect(res);
+    }
+    if (tt === S.t){
+      paintProspectBadge();
+      if (PR.tab === 'pros') renderProspectPane();
+      try { paintTodayConsult(); } catch (eTC) {}
+    }
+    toast(calImportToastMsg(res));
+  }, function(err){
+    CALIMP.busy = false;
+    calImportBtnSet(false);
+    toast('캘린더 상담 불러오기 실패: ' + (err && err.message ? err.message : err), true);
+  });
 }
 
 /* ═══════════════ v114 — 📅 수업 시작일 + ⇄ 선생님 반 이동 (명단 관리) ═══════════════

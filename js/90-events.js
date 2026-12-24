@@ -878,6 +878,8 @@ function wire(){
   if ($('#prList')) $('#prList').addEventListener('click', onProspectClick);
   // v90 — ❄️ 특강 신청 불러오기 (예비생·상담 탭 상단 버튼 → #spModal)
   if ($('#btnSpImport')) $('#btnSpImport').addEventListener('click', spModalOpen);
+  // v115 — 🔄 캘린더 상담 불러오기 (구글 캘린더 상담 일정 → 예비생·상담)
+  if ($('#btnCalImport')) $('#btnCalImport').addEventListener('click', calSyncProspect);
   if ($('#spmClose')) $('#spmClose').addEventListener('click', spModalClose);
   if ($('#spModal')) $('#spModal').addEventListener('click', function(e){ if (e.target === this) spModalClose(); });
   if ($('#spmAll')) $('#spmAll').addEventListener('click', spSelectAll);

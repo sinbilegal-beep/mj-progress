@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v114)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v115)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -66,39 +66,47 @@
  *        · 쉬는 날 — 2026-12-25 성탄절 · 12/31~01/03 학원 휴강 · 2027-01-01 신정 · 02-06~08 설 연휴 · 02-09 설 대체 (2027 월력요항 · 학원 캘린더). 날짜 칸 .spday.off 빗금 + 머리 `휴` 버튼으로 직접 지정/해제(localStorage mj_sp_off_v1 · 이 기기에만 저장) · #spStuModal 미니 달력 .spstuc.off + 빈 휴강일 클릭 보호
  *        · 특강 일정표 SP_WEEKS = 8 — 1월(01.04~01.30) + 2월(02.01~02.27) 두 블록(PC ≥1281px 좌우 2열 · 모바일 위아래) · 이전/다음 8주 · `1·2월 전체`
  *        · #spStuModal 은 PC·모바일 모두 연속 2개월(PC 가로 2열 · 모바일 위아래 1열 · 본문 .spstubody 스크롤 · 하단 요약/저장 바 .spstufix 고정) · 브라운 대비 미세 개선(결석 칸 숫자 · 메모 칸 · 빨간 결석 점)
- *        · 앱 표기 v113 · 에셋 ?v=114 · SW 캐시 mj-shell-v49
+ *        · 앱 표기 v113 · 에셋 ?v=115 · SW 캐시 mj-shell-v49
  * v114 — ⇄ 선생님 반 이동(명단 관리 하단 접힘 섹션) · 📅 수업 시작일 (서버 배포 141 · 학생DB O열 · apiStudentStartDate · apiMoveStudentTeacher)
  *        · ⇄ 선생님 반 이동: 학생 1명을 다른 선생님 반으로 이동(2칸 클릭 확인) · 기존 수업 기록(누적기록·특강일정·보강예약·교재진도·자료함·출력보관)도 함께 이동 체크(기본 켜짐)
  *        · 📅 수업 시작일: 예비생 → 재원생 등록 카드의 📅 수업 시작일(date · 선택) · 새 학생 추가 줄 📅 수업 시작일 · 명단 이름 옆 📅 1/4 시작 배지(눌러서 수정/지우기)
  *        · 시작일 이전 날짜의 「오늘의 수업 입력 · 학부모 문자」 목록에서 그 학생을 숨김(시작일 당일부터 표시) · 서버 학생DB O열 저장(기기 간 공유)
  *        · v113 보정: #spStuModal 학생 칩(.spcand) 한 줄에 이름 전체 보이게(flex:0 0 auto · nowrap · 가로 스크롤)
- *        · 앱 표기 v114 · 에셋 ?v=114 · SW 캐시 mj-shell-v50
+ *        · 앱 표기 v114 · 에셋 ?v=115 · SW 캐시 mj-shell-v50
+ * v115 — 📅 구글 캘린더(`엠앤제이학원일정`) → 🎯 예비생·상담 자동 가져오기 (서버 배포 142 · apiProspectSyncCalendar · 15분 트리거 syncCalendarProspects)
+ *        · 예비생·상담 탭 상단 `🔄 캘린더 상담 불러오기` 버튼 — 학원일정 캘린더에서 오늘 -7일~+60일 · 제목에 '상담' 이 들어간 일정을 읽어
+ *          새 상담은 상담예정 · source 'calendar'(O열) · calEventId 저장 + 📝 할일 자동 추가, 이미 있는 이름은 새로 만들지 않고 연결·빈 칸만 보완,
+ *          calEventId 가 이어진 일정의 날짜·시간이 바뀌면 그 줄을 업데이트 · 앱이 만든 [예비생 상담] 일정은 무시(무한 루프 0)
+ *        · 카드에 `📅 캘린더` 배지 · 토스트 `📅 캘린더에서 새 상담 N건 추가 · M건 업데이트 (중복 K건 건너뜀)`
+ *        · 🐞 v115 버그 수정: 예비생 → 재원생 등록 때 다른 선생님 반(예: 정현 상담 기록 → 민지애 반 + 📅 수업 시작일)을 골라도 등록되게
+ *          (원래 선생님 쪽 예비생 상태 '등록' 완료 · 두 선생님 목록·할일 함께 갱신 · 중복 방지는 대상 반 기준 그대로)
+ *        · 앱 표기 v115 · 에셋 ?v=115 · SW 캐시 mj-shell-v51
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v50';
+const CACHE_NAME = 'mj-shell-v51';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=114',
-  './css/theme-braun.css?v=114',
-  './js/00-api.js?v=114',
-  './js/08-datepicker.js?v=114',
-  './js/10-core.js?v=114',
-  './js/20-cache.js?v=114',
-  './js/30-queue.js?v=114',
-  './js/40-exams.js?v=114',
-  './js/45-common.js?v=114',
-  './js/50-input.js?v=114',
-  './js/55-roster.js?v=114',
-  './js/60-lookup.js?v=114',
-  './js/65-files.js?v=114',
-  './js/70-note.js?v=114',
-  './js/80-todo.js?v=114',
-  './js/90-events.js?v=114',
-  './js/99-boot.js?v=114',
+  './css/app.css?v=115',
+  './css/theme-braun.css?v=115',
+  './js/00-api.js?v=115',
+  './js/08-datepicker.js?v=115',
+  './js/10-core.js?v=115',
+  './js/20-cache.js?v=115',
+  './js/30-queue.js?v=115',
+  './js/40-exams.js?v=115',
+  './js/45-common.js?v=115',
+  './js/50-input.js?v=115',
+  './js/55-roster.js?v=115',
+  './js/60-lookup.js?v=115',
+  './js/65-files.js?v=115',
+  './js/70-note.js?v=115',
+  './js/80-todo.js?v=115',
+  './js/90-events.js?v=115',
+  './js/99-boot.js?v=115',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',
