@@ -1466,6 +1466,11 @@ function applyRosterSnapshot(t, res){
     }
     if (res.slots) S.slots[S.t] = res.slots;
     if (res.orders) S.orders[S.t] = res.orders;
+  } else {
+    // v113 — 다른 선생님 반으로 등록한 경우: 그 선생님의 요일·시간·순서도 받아 두어 전환 직후 바로 맞게 보이게
+    if (res.days){ S.allDays = S.allDays || {}; S.allDays[t] = res.days; }
+    if (res.slots){ S.slots = S.slots || {}; S.slots[t] = res.slots; }
+    if (res.orders){ S.orders = S.orders || {}; S.orders[t] = res.orders; }
   }
   rebuildStudents();
   sortDaysByOrder();
@@ -1477,27 +1482,32 @@ function applyRosterSnapshot(t, res){
   scheduleRowsRefresh();
 }
 
-/** ✅ 재원생 등록 — 현재 선생님 반 학생DB(🌱 신입생)로 + 예비생 상태 '등록' + 👥 재원생 명단 탭으로 전환 */
-function prospectConvert(id){
+/** ✅ 재원생 등록 — 고른 선생님 반 학생DB(🌱 신입생)로 + 예비생 상태 '등록' + 👥 재원생 명단 탭으로 전환
+ *  v113 — targetTeacher(카드의 선생님 select) 를 받아 apiProspectConvert([target, id]) 로 보냄.
+ *  · 같은 선생님이면 기존 동작 그대로(재원생 명단 탭 전환 + 신입생 줄로 스크롤).
+ *  · 다른 선생님이면 res.teacher 기준으로 캐시를 맞춘 뒤 그 선생님으로 전환하고 토스트로 분명히 안내. */
+function prospectConvert(id, targetTeacher){
   var it = null;
   prospectListOf().forEach(function(x){ if (x.id === id) it = x; });
   if (!it){ toast('예비생·상담 기록을 찾지 못했습니다.', true); return; }
+  var target = targetTeacher || S.t;
+  if (S.teachers && S.teachers.length && S.teachers.indexOf(target) < 0) target = S.t;
   var key = 'conv|' + id;
   if (PR.busy[key]) return;
   PR.busy[key] = true;
-  call('apiProspectConvert', [S.t, id], function(res){
+  call('apiProspectConvert', [target, id], function(res){
     delete PR.busy[key];
     if (!res || !res.ok){
       toast('재원생 등록 실패: ' + ((res && res.message) || '알 수 없는 오류'), true);
       return;
     }
-    var t = res.teacher || S.t;
+    var t = res.teacher || target;
     if (res.prospects){
-      // v87 — 확정본으로 반영하고, 대기 중인 예비생 작업이 있으면 그 효과를 다시 얹습니다
+      // v87 — 확정본으로 반영하고, 대기 중인 예비생 작업이 있으면 그 효과를 다시 얹습니다 (t 기준 캐시)
       prSetBase(t, res.prospects, Array.isArray(res.todos) ? res.todos : null);
       prApplyState(t);
     } else {
-      todoApplyFromProspect(res);   // v86 — 재원생 등록으로 완료된 할일 즉시 반영
+      todoApplyFromProspect(res);   // v86 — 재원생 등록으로 완료된 할일 즉시 반영 (res.teacher 기준)
     }
     paintProspectBadge();
     if (res.duplicate){
@@ -1507,9 +1517,16 @@ function prospectConvert(id){
     }
     applyRosterSnapshot(t, res);
     if (PR.editId === id) prospectFormReset();
+    var switched = (t !== S.t);
+    if (switched){
+      // 다른 선생님 반에 등록 — 그 선생님으로 전환하고 캐시(S.prospects[t] · S.todoByT[t])는 t 기준 그대로 유지
+      try { if (typeof setTeacher === 'function') setTeacher(t); } catch (eST) {}
+    }
     S.rosterNewOpen = true;          // 🌱 신입생 묶음을 펴서 바로 요일·시간을 정할 수 있게
     setRosterTab('stu');
-    var convMsg = '✅ ' + it.name + ' 님을 ' + t + ' 선생님 반에 재원생으로 등록했습니다. 🌱 신입생으로 들어갔으니 요일·시간을 정해 주세요.';
+    var convMsg = switched
+      ? ('✅ ' + it.name + ' 학생을 ' + t + ' 선생님 반에 등록했습니다. 🌱 신입생으로 들어갔으니 요일·시간을 정해 주세요.')
+      : ('✅ ' + it.name + ' 님을 ' + t + ' 선생님 반에 재원생으로 등록했습니다. 🌱 신입생으로 들어갔으니 요일·시간을 정해 주세요.');
     var convTodo = prospectTodoIn(res, id);
     if (convTodo && todoStatusOf(convTodo) === 'done') convMsg += ' 📝 할일도 완료 처리했습니다.';
     toast(convMsg);
@@ -1706,6 +1723,13 @@ function prospectCardHtml(it){
   h += '<button type="button" class="prbtn edit" data-pact="edit">✏️ 수정</button>';
   h += '<button type="button" class="prbtn del" data-pact="del">🗑 삭제</button>';
   h += '<span class="spacer"></span>';
+  // v113 — 재원생으로 등록할 선생님 반 선택 (옵션: S.teachers · 기본값: 지금 선생님 S.t)
+  var tsConv = (S.teachers && S.teachers.length) ? S.teachers : [S.t];
+  h += '<select class="prconvt" data-pact-t="1" aria-label="재원생으로 등록할 선생님 반 선택" title="재원생으로 등록할 선생님 반 — 고른 뒤 ✅ 재원생 등록">';
+  h += tsConv.map(function(tc){
+    return '<option value="' + esc(tc) + '"' + (tc === S.t ? ' selected' : '') + '>' + esc(tc) + ' 선생님</option>';
+  }).join('');
+  h += '</select>';
   h += '<button type="button" class="prbtn conv" data-pact="conv">✅ 재원생 등록</button>';
   h += '</div>';
   h += '</div>';
@@ -1773,7 +1797,13 @@ function onProspectClick(e){
   if (!id) return;
   var kind = act.dataset.pact;
   if (kind === 'edit'){ prospectEdit(id); return; }
-  if (kind === 'conv'){ prospectConvert(id); return; }
+  if (kind === 'conv'){
+    // v113 — 같은 카드의 선생님 select 값을 읽어 그 선생님 반으로 등록 (없으면 지금 선생님 S.t)
+    var tsel = card ? card.querySelector('select.prconvt') : null;
+    var convT = (tsel && tsel.value) ? tsel.value : S.t;
+    prospectConvert(id, convT);
+    return;
+  }
   if (kind === 'del'){
     if (!act.classList.contains('confirm')){
       act.classList.add('confirm');

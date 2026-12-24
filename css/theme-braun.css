@@ -1472,3 +1472,16 @@ html[data-theme="braun"] .spstuleg .sw.off{border:1px solid #C9B9AE;border-radiu
   html[data-theme="braun"] .spstuc .offlbl{font-size:10px}
   html[data-theme="braun"] .spoffbtn{font-size:11px}
 }
+
+/* v113 — 🎯 예비생 카드 선생님 선택 (브라운) */
+html[data-theme="braun"] .prconvt{background:#F7F6F2;border:1px solid #B9B8B2;border-radius:6px;color:#1C1C1E;font-weight:700}
+html[data-theme="braun"] .prconvt:hover{background:#E3E2DC;border-color:#8F8E88}
+html[data-theme="braun"] .prconvt:focus-visible{outline:2px solid #FF5500;outline-offset:1px}
+@media (max-width:768px){
+  /* 브라운 .spacer{flex:1} 보다 우선 — 모바일에서 [수정][삭제] / [선생님 ▾][재원생 등록] 두 줄 */
+  html[data-theme="braun"] .practs .spacer{flex:1 1 100%;height:0;margin:0}
+  html[data-theme="braun"] .practs{row-gap:5px}
+  html[data-theme="braun"] .practs .prbtn{height:32px}
+  html[data-theme="braun"] .prconvt{height:32px;font-size:12px;max-width:130px;min-width:78px}
+  html[data-theme="braun"] .prbtn.conv{flex:1 1 0;min-width:0}
+}
