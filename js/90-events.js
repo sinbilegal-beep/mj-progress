@@ -147,6 +147,7 @@ function wire(){
     ttSubSet(b.dataset.ttsub);
   });
   $('#spNav').addEventListener('click', function(e){
+    if (e.target.closest && e.target.closest('#btnSpStu')){ spStuOpen(); return; }   // v112 — 🗓️ 학생별 날짜 찍기
     var b = e.target.closest('[data-spnav]');
     if (!b) return;
     spNavGo(b.dataset.spnav);
@@ -183,6 +184,35 @@ function wire(){
     spAddApplyKind(b.dataset.spkind);
   });
   $('#spAddSave').addEventListener('click', spAddSave);
+  /* v112 — 🗓️ 학생별 날짜 찍기 모달 (#spStuModal) */
+  $('#spStuClose').addEventListener('click', spStuClose);
+  $('#spStuCancel').addEventListener('click', spStuClose);
+  $('#spStuModal').addEventListener('click', function(e){ if (e.target === this) spStuClose(); });
+  $('#spStuSave').addEventListener('click', spStuSave);
+  $('#spStuT').addEventListener('change', function(){ spStuSetTeacher(this.value); });
+  $('#spStuQ').addEventListener('input', function(){ paintSpStuChips(); });
+  $('#spStuQ').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); spStuEnter(); } });
+  $('#spStuChips').addEventListener('click', function(e){
+    var b = e.target.closest('[data-spcand]');
+    if (b) spStuPick(b.dataset.spcand);
+  });
+  $('#spStuAdd').addEventListener('click', function(){
+    var q = $('#spStuQ'); var v = String((q && q.value) || '').trim();
+    if (v) spStuPick(v);
+  });
+  $('#spStuKindSeg').addEventListener('click', function(e){
+    var b = e.target.closest('[data-spstukind]');
+    if (b) spStuKindSet(b.dataset.spstukind);
+  });
+  $('#spStuCal').addEventListener('click', function(e){
+    var d = e.target.closest('[data-spstud]');
+    if (d){ spStuToggle(d.dataset.spstud); return; }
+    var nv = e.target.closest('[data-spstunav]');
+    if (nv){ spStuNav(nv.dataset.spstunav); return; }
+    var jp = e.target.closest('[data-spstujump]');
+    if (jp){ spStuJump(jp.dataset.spstujump); return; }
+  });
+  $('#spStuMemo').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); spStuSave(); } });
   // 특강일정 학생 칩 1탭 팝오버
   $('#spPopClose').addEventListener('click', spPopClose);
   $('#spPopStat').addEventListener('click', spPopToggleStat);
@@ -914,7 +944,9 @@ function wire(){
   if ($('#gsRoster')) $('#gsRoster').addEventListener('click', function(){ gsCycle('roster'); renderRoster(); });
 
   document.addEventListener('keydown', function(e){
-    // v110 — ❄️ 특강 일정표 팝오버 · ＋ 추가 모달도 Esc 로 닫립니다
+    // v112 — 🗓️ 학생별 날짜 찍기 모달도 Esc 로 닫힙니다
+    if (e.key === 'Escape' && typeof SPSTU !== 'undefined' && SPSTU.open){ e.preventDefault(); spStuClose(); return; }
+    // v110 — ❄️ 특강 일정표 팝오버 · ＋ 추가 모달도 Esc 로 닫힙니다
     if (e.key === 'Escape' && typeof SPPOP !== 'undefined' && SPPOP){ e.preventDefault(); spPopClose(); return; }
     if (e.key === 'Escape' && typeof SPADD !== 'undefined' && SPADD.open){ e.preventDefault(); spAddClose(); return; }
     // v92 — ⋮ 학생 줄 메뉴는 Esc 로 닫힙니다

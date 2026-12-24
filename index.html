@@ -48,8 +48,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=111">
-<link rel="stylesheet" href="css/theme-braun.css?v=111">
+<link rel="stylesheet" href="css/app.css?v=112">
+<link rel="stylesheet" href="css/theme-braun.css?v=112">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -85,7 +85,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v111</div>
+      <div class="s">v112</div>
     </div>
   </div>
   <div class="tbar">
@@ -297,6 +297,8 @@
         <button type="button" class="tbtn" data-spnav="1" title="4주 후로">다음 4주 ›</button>
         <button type="button" class="tbtn" data-spnav="open" title="1월 4일 개강주가 들어 있는 4주로 이동">1월 4일 개강주로</button>
         <button type="button" class="tbtn" data-spnav="today" title="이번 주가 들어 있는 4주로 이동">이번 주로</button>
+        <!-- v112 — 🗓️ 학생별 날짜 찍기: 학생 먼저 고르고 달력에서 날짜만 톡톡 (1안) -->
+        <button type="button" class="spstubtn" id="btnSpStu" title="학생을 먼저 고르고 월~토 달력에서 날짜만 톡톡 — 여러 날짜를 한 번에 추가·삭제">🗓️ 학생별 날짜 찍기</button>
         <span class="spacer"></span>
         <span class="spHint">날짜 칸 <b>＋</b> 로 여러 명 한꺼번에 · 칸 아래에 <b>이름 + Enter</b> — 예: <b>윤여명 3시</b> · <b>김가영(결석)</b> · <b>박시후 보강</b> · <b>홍은빈(2부)</b></span>
       </div>
@@ -752,6 +754,66 @@
   </div>
 </div>
 
+<!-- ───── v112 · 🗓️ 학생별 날짜 찍기 모달 (1안) — ① 학생 먼저 고르고 ② 월~토 달력에서 날짜만 톡톡 ─────
+     학생을 고르면 기존 등록 날짜가 달력에 미리 체크되고, 날짜를 누르면 추가 예정(＋)/삭제 예정(−)으로 즉시 표시됩니다.
+     저장하면 바뀐 날짜(diff)만 apiSpecialSchedSave(op add · delete)로 순차 저장합니다. -->
+<div class="modal hidden" id="spStuModal" role="dialog" aria-modal="true" aria-labelledby="spStuTitle">
+  <div class="sheet spstusheet">
+    <div class="mhead">
+      <b id="spStuTitle">🗓️ 학생별 날짜 찍기</b>
+      <span class="mhint" id="spStuSub">학생을 먼저 고르고, 달력에서 날짜만 톡톡</span>
+      <button class="mclose" id="spStuClose" type="button" title="닫기">✕</button>
+    </div>
+    <div class="mbody">
+      <div class="spstusec">
+        <div class="spsturow">
+          <label class="spstutlab" for="spStuT">① 선생님 · 학생</label>
+          <select id="spStuT" class="spstusel" aria-label="선생님 선택" title="다른 선생님으로 바꾸기"></select>
+          <span class="spstuone" id="spStuOne">아직 선택 안 함</span>
+        </div>
+        <div class="spsearch">
+          <input id="spStuQ" placeholder="학생 고르기 — 이름 · 초성 검색 (예: 윤여명 · ㅇㅇㅁ)" autocomplete="off" maxlength="20" aria-label="학생 이름 검색">
+        </div>
+        <div class="spstuaddrow"><button type="button" class="spstuadd hidden" id="spStuAdd">＋ 이름으로 선택</button></div>
+        <div class="spchips-sel spstuchips" id="spStuChips"></div>
+      </div>
+      <div class="spstucal" id="spStuCal">
+        <div class="spstucalbar">
+          <button type="button" class="tbtn spstunav" data-spstunav="-1" title="한 달 전으로">‹ 이전</button>
+          <b class="spstumon" id="spStuBase"></b>
+          <button type="button" class="tbtn spstunav" data-spstunav="1" title="한 달 후로">다음 ›</button>
+          <span class="spstujump" id="spStuJump">
+            <button type="button" class="tbtn spstujmp" data-spstujump="2027-01" title="2027년 1월로">1월</button>
+            <button type="button" class="tbtn spstujmp" data-spstujump="2027-02" title="2027년 2월로">2월</button>
+          </span>
+        </div>
+        <div class="spstumonths" id="spStuMonths"></div>
+        <div class="spstuleg" id="spStuLegend">
+          <span class="lg"><i class="sw orig"></i>기존 등록</span>
+          <span class="lg"><i class="sw add"></i>＋ 추가 예정</span>
+          <span class="lg"><i class="sw del"></i>− 삭제 예정</span>
+          <span class="lg"><i class="sw abs"></i>결석</span>
+          <span class="lg sun">일요일 휴무</span>
+        </div>
+      </div>
+      <div class="spopt spstuopt">
+        <span class="lbl">새 날짜에 적용 — 유형 · 메모</span>
+        <div class="seg" id="spStuKindSeg" role="group" aria-label="유형 (정규/보강)">
+          <button type="button" class="on" data-spstukind="정규" aria-pressed="true">정규</button>
+          <button type="button" data-spstukind="보강" aria-pressed="false">보강</button>
+        </div>
+        <input id="spStuMemo" placeholder="메모 (선택) — 예: 3시 · 2부" maxlength="40" autocomplete="off" aria-label="새 날짜 메모">
+      </div>
+      <div class="spstusum" id="spStuSum">학생을 먼저 골라 주세요</div>
+      <div class="erow2 spstufoot">
+        <button class="btn primary" id="spStuSave" type="button" disabled>일정 저장</button>
+        <button class="btn ghost" id="spStuCancel" type="button">취소</button>
+        <span class="ehint" id="spStuHint">날짜를 누르면 즉시 선택·해제 · Esc 로 닫기</span>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ───── v110 · 특강일정 학생 칩 1탭 팝오버 — 출석↔결석 · 정규↔보강 · 메모 · 삭제 ───── -->
 <div class="sppop hidden" id="spPop" role="dialog" aria-label="특강 일정 학생 관리">
   <div class="spph">
@@ -784,20 +846,20 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=111"></script>
-<script src="js/08-datepicker.js?v=111"></script>
-<script src="js/10-core.js?v=111"></script>
-<script src="js/20-cache.js?v=111"></script>
-<script src="js/30-queue.js?v=111"></script>
-<script src="js/40-exams.js?v=111"></script>
-<script src="js/45-common.js?v=111"></script>
-<script src="js/50-input.js?v=111"></script>
-<script src="js/55-roster.js?v=111"></script>
-<script src="js/60-lookup.js?v=111"></script>
-<script src="js/65-files.js?v=111"></script>
-<script src="js/70-note.js?v=111"></script>
-<script src="js/80-todo.js?v=111"></script>
-<script src="js/90-events.js?v=111"></script>
-<script src="js/99-boot.js?v=111"></script>
+<script src="js/00-api.js?v=112"></script>
+<script src="js/08-datepicker.js?v=112"></script>
+<script src="js/10-core.js?v=112"></script>
+<script src="js/20-cache.js?v=112"></script>
+<script src="js/30-queue.js?v=112"></script>
+<script src="js/40-exams.js?v=112"></script>
+<script src="js/45-common.js?v=112"></script>
+<script src="js/50-input.js?v=112"></script>
+<script src="js/55-roster.js?v=112"></script>
+<script src="js/60-lookup.js?v=112"></script>
+<script src="js/65-files.js?v=112"></script>
+<script src="js/70-note.js?v=112"></script>
+<script src="js/80-todo.js?v=112"></script>
+<script src="js/90-events.js?v=112"></script>
+<script src="js/99-boot.js?v=112"></script>
 </body>
 </html>

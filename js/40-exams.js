@@ -1819,3 +1819,411 @@ function onSpGridClick(e){
   var cp = e.target.closest('[data-spcopy]');
   if (cp){ spPopClose(); spSchedCopyWeek(cp.dataset.teacher || S.t, cp.dataset.spcopy); return; }
 }
+
+/* ═════════════════ v112 — 🗓️ 학생별 날짜 찍기 모달 (1안 · 학생 먼저 고르고 달력에서 날짜만 톡톡) ═════════════════
+ *  · 진입: 시간표 → ❄️ 특강 일정표 상단 툴바 `🗓️ 학생별 날짜 찍기` (#btnSpStu) → #spStuModal
+ *  · ① 선생님(드롭다운 · 기본은 지금 필터의 선생님, 없으면 S.t) + 학생 1명(이름·초성 칩 · 명단에 없는 이름 직접 입력 + Enter)
+ *    → 고르면 그 선생님의 S.specialSched 에서 그 학생의 기존 날짜를 달력에 미리 체크(결석은 점 · 메모·보강 표시)
+ *  · ② 월~토 6열 미니 달력 다중 선택 — 일요일은 만들지 않음(학원 휴무)
+ *    · PC(>768px)는 연속 2개월 나란히 · 모바일(390px)은 1개월씩 · ‹ 이전 / 다음 › 한 달 이동 + 1월 · 2월 빠른 점프
+ *    · 날짜 칸 클릭 = 0ms 즉시 토글 — 기존 등록 날짜를 해제하면 `삭제 예정`(−) · 새 날짜는 `추가 예정`(＋)
+ *    · 옵션(유형 정규/보강 · 메모)은 새로 추가되는 날짜에만 적용
+ *    · 요약 바 `윤여명 · 선택 8일 (+5 추가 · -1 삭제)` · 변경 없으면 저장 버튼 비활성
+ *  · 저장: 화면(S.specialSched)에 0ms 낙관적 반영 + spSchedRepaint() → 바뀐 날짜(diff)만 기존 apiSpecialSchedSave 로 순차 저장
+ *    — 추가 N건은 op:'add'(dates:[…] · items:[{student, kind, status:'예정', memo}]) 1회,
+ *      삭제 M건은 날짜마다 op:'delete'({date, student}) · 실패하면 해당 항목 스냅샷 복구 + 안내 토스트
+ *  · Esc · 바깥 배경 클릭으로 닫힘. 기존 #spAddModal · 빠른 입력칸(.spqin) · 칩 팝오버 · ↺ 지난주 복사 는 그대로.
+ */
+var SPSTU = { open: false, teacher: '', name: '', sel: {}, months: [], kind: '정규' };
+var SPSTU_JUMP = [{ ym: '2027-01', lbl: '1월' }, { ym: '2027-02', lbl: '2월' }];
+
+function spStuPad2(n){ return (n < 10 ? '0' : '') + n; }
+function spStuMonthOf(date){ return String(date || '').slice(0, 7); }
+function spStuMonthAdd(ym, n){
+  var p = String(ym || '').split('-');
+  var d = new Date(Number(p[0]), Number(p[1]) - 1 + Number(n || 0), 1);
+  return d.getFullYear() + '-' + spStuPad2(d.getMonth() + 1);
+}
+function spStuMonthLabel(ym){
+  var p = String(ym || '').split('-');
+  return Number(p[0]) + '년 ' + Number(p[1]) + '월';
+}
+/** PC(넓은 화면)면 연속 2개월 · 모바일이면 1개월 */
+function spStuTwo(){ try { return (typeof window !== 'undefined' && window && Number(window.innerWidth) > 768); } catch (e) { return false; } }
+function spStuDefaultTeacher(){
+  var ts = ttTeacherList();
+  if (S.ttF && S.ttF !== '전체' && ts.indexOf(S.ttF) >= 0) return S.ttF;
+  if (S.t) return S.t;
+  return ts[0] || '';
+}
+/** 기본 월 — 특강 일정표를 옮겨 본 주가 있으면 그 달, 아니면 1월 4일 개강 기준(2027-01) */
+function spStuDefaultMonth(){
+  if (S.spSchedMon && /^\d{4}-\d{2}-\d{2}$/.test(S.spSchedMon)) return spStuMonthOf(spRangeStart());
+  return spStuMonthOf(SP_OPEN_MON);
+}
+/** 그 학생의 기존 특강일정 날짜 지도 {date: item} (그 선생님 목록 안에서) */
+function spStuOrigMap(name){
+  var out = {}, list = (S.specialSched || {})[SPSTU.teacher] || [];
+  var nm = String(name || SPSTU.name || '');
+  if (!nm) return out;
+  for (var i = 0; i < list.length; i++) if (list[i] && list[i].student === nm && list[i].date) out[list[i].date] = list[i];
+  return out;
+}
+/** 지금 달력에 보여 줄 달들 — PC [기준달, 다음달] · 모바일 [기준달] */
+function spStuMonths(){
+  var base = (SPSTU.months && SPSTU.months[0]) || spStuMonthOf(SP_OPEN_MON);
+  return spStuTwo() ? [base, spStuMonthAdd(base, 1)] : [base];
+}
+/** 선택(sel)과 기존 등록(orig)의 차이 — adds: 새로 추가할 날짜 · dels: 삭제할 날짜 · n: 최종 선택 일수 */
+function spStuDiff(){
+  if (!SPSTU.name) return { adds: [], dels: [], n: 0 };
+  var orig = spStuOrigMap(SPSTU.name), sel = SPSTU.sel || {}, adds = [], dels = [], n = 0;
+  Object.keys(sel).sort().forEach(function(d){ n++; if (!orig[d]) adds.push(d); });
+  Object.keys(orig).sort().forEach(function(d){ if (!sel[d]) dels.push(d); });
+  return { adds: adds, dels: dels, n: n };
+}
+function spStuSumText(name, diff){
+  if (!name) return '학생을 먼저 골라 주세요';
+  var chg;
+  if (diff.adds.length || diff.dels.length){
+    var ps = [];
+    if (diff.adds.length) ps.push('+' + diff.adds.length + ' 추가');
+    if (diff.dels.length) ps.push('-' + diff.dels.length + ' 삭제');
+    chg = '(' + ps.join(' · ') + ')';
+  } else chg = '(변경 없음)';
+  return name + ' · 선택 ' + diff.n + '일 ' + chg;
+}
+
+/* ───── 그리기 ───── */
+function paintSpStuTeachers(){
+  var sel = $('#spStuT'); if (!sel) return;
+  var ts = ttTeacherList();
+  sel.innerHTML = ts.map(function(t){
+    return '<option value="' + esc(t) + '"' + (t === SPSTU.teacher ? ' selected' : '') + '>' + esc(t) + ' 선생님</option>';
+  }).join('');
+  try { sel.value = SPSTU.teacher; } catch (e) {}
+}
+function spStuCandidates(){ return spAddCand(SPSTU.teacher); }
+function paintSpStuChips(){
+  var box = $('#spStuChips'); if (!box) return;
+  var qEl = $('#spStuQ'); var q = (qEl && qEl.value) || '';
+  var cand = spStuCandidates();
+  var list = cand.filter(function(n){ return mpMatch(n, q); });
+  var html = list.map(function(n){
+    var on = (SPSTU.name === n);
+    return '<button type="button" class="spcand' + (on ? ' on' : '') + '" data-spcand="' + esc(n) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(n) + '</button>';
+  }).join('');
+  if (!list.length) html = '<div class="spnone">' + (q.trim()
+    ? '명단에 없습니다 — 아래 <b>‘' + esc(q.trim()) + '’ 이름으로 선택</b> 또는 Enter 로 그대로 고를 수 있습니다.'
+    : '이 선생님 반 학생이 없습니다. 이름을 직접 적어 주세요.') + '</div>';
+  box.innerHTML = html;
+  var addBtn = $('#spStuAdd');
+  if (addBtn){
+    var qq = String(q || '').trim();
+    var exact = cand.indexOf(qq) >= 0;
+    if (qq && !exact){
+      addBtn.innerHTML = '＋ ‘' + esc(qq) + '’ 이름으로 선택';
+      addBtn.classList.remove('hidden');
+    } else {
+      addBtn.innerHTML = '＋ 이름으로 선택';
+      addBtn.classList.add('hidden');
+    }
+  }
+}
+function paintSpStuKind(){
+  $$('#spStuKindSeg [data-spstukind]').forEach(function(b){
+    var on = (b.dataset.spstukind === SPSTU.kind);
+    b.classList.toggle('on', on);
+    if (b.setAttribute) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function paintSpStuSum(){
+  var el = $('#spStuSum');
+  var diff = spStuDiff();
+  if (el){
+    if (!SPSTU.name){
+      el.innerHTML = '학생을 먼저 골라 주세요';
+      el.classList.add('none');
+    } else if (diff.adds.length || diff.dels.length){
+      var ps = [];
+      if (diff.adds.length) ps.push('<span class="plus">+' + diff.adds.length + ' 추가</span>');
+      if (diff.dels.length) ps.push('<span class="minus">-' + diff.dels.length + ' 삭제</span>');
+      el.innerHTML = '<b>' + esc(SPSTU.name) + '</b> · 선택 ' + diff.n + '일 <span class="chg">(' + ps.join(' · ') + ')</span>';
+      el.classList.remove('none');
+    } else {
+      el.innerHTML = '<b>' + esc(SPSTU.name) + '</b> · 선택 ' + diff.n + '일 <span class="chg">(변경 없음)</span>';
+      el.classList.add('none');
+    }
+  }
+  var btn = $('#spStuSave');
+  if (btn) btn.disabled = (!SPSTU.name || (!diff.adds.length && !diff.dels.length));
+  var one = $('#spStuOne');
+  if (one){
+    if (SPSTU.name){ one.innerHTML = '✓ ' + esc(SPSTU.name) + ' <i>' + esc(SPSTU.teacher) + ' 선생님</i>'; one.classList.add('on'); }
+    else { one.innerHTML = '아직 선택 안 함'; one.classList.remove('on'); }
+  }
+}
+function spStuCellHtml(ds, d, origIt, today){
+  var inSel = !!SPSTU.sel[ds];
+  var cls = 'spstuc';
+  if (origIt) cls += ' orig';
+  if (!origIt && inSel) cls += ' add';
+  if (origIt && !inSel) cls += ' del';
+  if (inSel) cls += ' on';
+  if (origIt && origIt.status === '결석') cls += ' abs';
+  if (origIt && origIt.kind === '보강') cls += ' ex';
+  if (ds === today) cls += ' today';
+  var sm = '';
+  if (origIt) sm = origIt.memo ? String(origIt.memo).substring(0, 4) : (origIt.kind === '보강' ? '보강' : '');
+  var tg = '';
+  if (!origIt && inSel) tg = '＋';
+  else if (origIt && !inSel) tg = '−';
+  var tip = spDateTitle(ds);
+  if (origIt) tip += ' · 기존 등록(' + (origIt.kind === '보강' ? '보강' : '정규') + ' · ' + (origIt.status === '결석' ? '결석' : '예정') +
+    (origIt.memo ? ' · ' + origIt.memo : '') + ') — 누르면 ' + (inSel ? '해제(삭제 예정)' : '다시 체크');
+  else tip += ' — 누르면 ' + (inSel ? '추가 예정 해제' : '추가 예정');
+  return '<button type="button" class="' + cls + '" data-spstud="' + esc(ds) + '" aria-pressed="' + (inSel ? 'true' : 'false') +
+    '" aria-label="' + esc(tip) + '" title="' + esc(tip) + '">' +
+    (origIt && inSel ? '<span class="ck">✓</span>' : '') +
+    '<span class="dn">' + d + '</span>' +
+    (origIt && origIt.status === '결석' ? '<span class="abdot"></span>' : '') +
+    (sm ? '<span class="sm">' + esc(sm) + '</span>' : '') +
+    (tg ? '<span class="tg">' + tg + '</span>' : '') +
+  '</button>';
+}
+function spStuMonthHtml(ym){
+  var y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
+  var days = new Date(y, m, 0).getDate();
+  var orig = spStuOrigMap(SPSTU.name);
+  var today = todayYmd();
+  var cells = [], pad = 0;
+  for (var d = 1; d <= days; d++){
+    var wd = new Date(y, m - 1, d).getDay();
+    if (wd === 0) continue;                       // 일요일 휴무 — 칸 자체를 만들지 않습니다
+    var col = (wd + 6) % 7;                        // 월=0 … 토=5
+    while (pad < col){ cells.push('<span class="spstuc blank"></span>'); pad++; }
+    var ds = ym + '-' + spStuPad2(d);
+    cells.push(spStuCellHtml(ds, d, orig[ds] || null, today));
+    pad = (col + 1) % 6;
+  }
+  while (pad !== 0){ cells.push('<span class="spstuc blank"></span>'); pad = (pad + 1) % 6; }
+  var head = DAYS.map(function(x){ return '<span class="spstuwd">' + x + '</span>'; }).join('');
+  return '<div class="spstumonth" data-month="' + esc(ym) + '">' +
+    '<div class="spstuw">' + head + '</div>' +
+    '<div class="spstugrid">' + cells.join('') + '</div>' +
+  '</div>';
+}
+function paintSpStuCal(){
+  var box = $('#spStuMonths'); if (!box) return;
+  var mons = spStuMonths();
+  var base = mons[0];
+  var lbl = $('#spStuBase');
+  if (lbl) lbl.innerHTML = spStuMonthLabel(base) + (mons.length > 1 ? ' – ' + spStuMonthLabel(mons[1]) : '');
+  $$('#spStuJump [data-spstujump]').forEach(function(b){
+    b.classList.toggle('on', b.dataset.spstujump === base);
+  });
+  if (!SPSTU.name){
+    box.innerHTML = '<div class="spstuempty">① 학생을 먼저 골라 주세요 —<br>학생을 고르면 그 학생의 기존 특강 날짜가 달력에 미리 체크됩니다.</div>';
+    return;
+  }
+  box.innerHTML = mons.map(spStuMonthHtml).join('');
+}
+function paintSpStuAll(){
+  paintSpStuTeachers(); paintSpStuKind(); paintSpStuChips(); paintSpStuCal(); paintSpStuSum();
+}
+
+/* ───── 열기 · 고르기 · 토글 ───── */
+function spStuOpen(teacher){
+  var ts = ttTeacherList();
+  SPSTU.open = true;
+  SPSTU.teacher = (teacher && ts.indexOf(teacher) >= 0) ? teacher : spStuDefaultTeacher();
+  SPSTU.name = ''; SPSTU.sel = {}; SPSTU.kind = '정규';
+  SPSTU.months = [spStuDefaultMonth()];
+  var m = $('#spStuModal'); if (m) m.classList.remove('hidden');
+  var qEl = $('#spStuQ'); if (qEl) qEl.value = '';
+  var mm = $('#spStuMemo'); if (mm) mm.value = '';
+  paintSpStuAll();
+}
+function spStuClose(){
+  SPSTU.open = false;
+  var m = $('#spStuModal'); if (m) m.classList.add('hidden');
+}
+function spStuSetTeacher(t){
+  t = String(t == null ? '' : t).trim();
+  if (!t) return false;
+  SPSTU.teacher = t;
+  SPSTU.name = ''; SPSTU.sel = {};
+  var qEl = $('#spStuQ'); if (qEl) qEl.value = '';
+  paintSpStuTeachers(); paintSpStuChips(); paintSpStuCal(); paintSpStuSum();
+  return true;
+}
+function spStuKindSet(k){
+  SPSTU.kind = (k === '보강') ? '보강' : '정규';
+  paintSpStuKind();
+}
+/** 학생 1명 선택 — 기존 등록 날짜를 즉시 sel 에 채워 달력에 미리 체크 (있으면 그 첫 달로 이동) */
+function spStuPick(name){
+  name = String(name == null ? '' : name).replace(/\s+/g, ' ').trim().substring(0, 20);
+  if (!name) return false;
+  SPSTU.name = name;
+  var orig = spStuOrigMap(name), sel = {};
+  Object.keys(orig).sort().forEach(function(d){ sel[d] = 1; });
+  SPSTU.sel = sel;
+  if (Object.keys(orig).length) SPSTU.months = [spStuMonthOf(Object.keys(orig).sort()[0])];
+  else if (!SPSTU.months || !SPSTU.months[0]) SPSTU.months = [spStuMonthOf(SP_OPEN_MON)];
+  var qEl = $('#spStuQ'); if (qEl) qEl.value = '';
+  paintSpStuChips(); paintSpStuCal(); paintSpStuSum();
+  return true;
+}
+/** 검색칸 Enter — 정확히 같은 이름 → 1명만 남으면 그 학생 → 아니면 적은 이름 그대로(명단에 없는 이름도 OK) */
+function spStuEnter(){
+  var qEl = $('#spStuQ'); var q = String((qEl && qEl.value) || '').trim();
+  if (!q) return false;
+  var cand = spStuCandidates();
+  if (cand.indexOf(q) >= 0) return spStuPick(q);
+  var list = cand.filter(function(n){ return mpMatch(n, q); });
+  if (list.length === 1) return spStuPick(list[0]);
+  return spStuPick(q);
+}
+function spStuNav(dir){
+  var base = (SPSTU.months && SPSTU.months[0]) || spStuMonthOf(SP_OPEN_MON);
+  SPSTU.months = [spStuMonthAdd(base, Number(dir || 0))];
+  paintSpStuCal();
+}
+function spStuJump(ym){
+  ym = String(ym == null ? '' : ym);
+  if (!/^\d{4}-\d{2}$/.test(ym)) return false;
+  SPSTU.months = [ym];
+  paintSpStuCal();
+  return true;
+}
+/** 'YYYY-MM-DD' 실제 달력 날짜이고 일요일(휴무)이 아닌지 */
+function spStuValidDate(date){
+  var m = String(date == null ? '' : date).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (d.getFullYear() !== Number(m[1]) || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) return false;
+  return d.getDay() !== 0;                      // 일요일 휴무 — 일요일 날짜는 고를 수 없습니다
+}
+function spStuToggle(date){
+  if (!SPSTU.name) return false;
+  date = String(date == null ? '' : date);
+  if (!spStuValidDate(date)) return false;
+  if (SPSTU.sel[date]) delete SPSTU.sel[date]; else SPSTU.sel[date] = 1;
+  paintSpStuCal(); paintSpStuSum();
+  return true;
+}
+
+/* ───── 저장 — diff만 순차 저장 (op:'add' dates[] 1회 → op:'delete' 날짜마다) ───── */
+function spStuDoneMsg(name, diff){
+  var ps = [];
+  if (diff.adds.length) ps.push('+' + diff.adds.length + '일');
+  if (diff.dels.length) ps.push('-' + diff.dels.length + '일');
+  return name + ' 특강 일정 저장: ' + ps.join(' · ');
+}
+function spStuSnapFind(snap, date, name){
+  for (var i = 0; i < (snap || []).length; i++) if (snap[i].date === date && snap[i].student === name) return snap[i];
+  return null;
+}
+function spStuApplyTask(list, task, name){
+  if (!task) return list;
+  if (task.op === 'add'){
+    task.dates.forEach(function(dt){
+      var hit = null;
+      for (var i = 0; i < list.length; i++) if (list[i].date === dt && list[i].student === name){ hit = list[i]; break; }
+      if (hit){ hit.kind = task.item.kind; hit.status = task.item.status; hit.memo = task.item.memo; }
+      else list.push({ date: dt, student: name, kind: task.item.kind, status: task.item.status, memo: task.item.memo });
+    });
+  } else if (task.op === 'delete'){
+    var keep = list.filter(function(x){ return !(x.date === task.date && x.student === name); });
+    list.length = 0; keep.forEach(function(x){ list.push(x); });
+  }
+  spSchedSortList(list);
+  return list;
+}
+function spStuCloneList(items){
+  return (items || []).map(function(x){ return { date: x.date, student: x.student, kind: x.kind, status: x.status, memo: x.memo || '' }; });
+}
+/** 서버가 돌려준 items 위에 아직 안 보낸 작업을 다시 얹어 화면을 맞춥니다 */
+function spStuShowBasePlus(teacher, base, tasks, name){
+  var list = spStuCloneList(base);
+  (tasks || []).forEach(function(t){ spStuApplyTask(list, t, name); });
+  spSchedSortList(list);
+  S.specialSched = S.specialSched || {};
+  S.specialSched[teacher] = list;
+  spSchedRepaint();
+}
+/** 실패 — 실패한 항목과 아직 안 보낸 항목을 보내기 전 스냅샷으로 되돌립니다(앞서 성공한 항목은 confirmed 그대로) */
+function spStuQueueFail(teacher, snap, confirmed, tasks, idx, name, err, res){
+  var base = (idx > 0 && confirmed) ? confirmed : snap;
+  var list = spStuCloneList(base);
+  for (var i = idx; i < tasks.length; i++){
+    var t = tasks[i];
+    if (!t) continue;
+    if (t.op === 'add'){
+      var ds = {}; t.dates.forEach(function(dt){ ds[dt] = 1; });
+      var kept = list.filter(function(x){ return !(x.student === name && ds[x.date] && !spStuSnapFind(snap, x.date, name)); });
+      list.length = 0; kept.forEach(function(x){ list.push(x); });
+    } else if (t.op === 'delete'){
+      var orig = spStuSnapFind(snap, t.date, name);
+      if (orig && !list.some(function(x){ return x.date === t.date && x.student === name; })){
+        list.push({ date: orig.date, student: orig.student, kind: orig.kind, status: orig.status, memo: orig.memo || '' });
+      }
+    }
+  }
+  spSchedSortList(list);
+  S.specialSched = S.specialSched || {};
+  S.specialSched[teacher] = list;
+  spSchedRepaint();
+  toast('특강 일정 저장 실패: ' + ((res && res.message) || (err && err.message) || '알 수 없는 오류') +
+    (idx > 0 ? ' (앞의 ' + idx + '건은 저장됨)' : ''), true);
+}
+function spStuRunQueue(teacher, tasks, snap, name, diff, idx, confirmed){
+  idx = idx || 0;
+  if (idx >= tasks.length){
+    spSchedSet(teacher, confirmed || []);
+    spSchedRepaint();
+    toast(spStuDoneMsg(name, diff));
+    return;
+  }
+  var task = tasks[idx];
+  var payload = (task.op === 'add')
+    ? { op: 'add', dates: task.dates.slice(), items: [task.item] }
+    : { op: 'delete', date: task.date, student: name };
+  call('apiSpecialSchedSave', [teacher, payload], function(res){
+    if (res && res.ok){
+      var items = (res.items || []).slice();
+      spStuShowBasePlus(teacher, items, tasks.slice(idx + 1), name);
+      spStuRunQueue(teacher, tasks, snap, name, diff, idx + 1, items);
+    } else {
+      spStuQueueFail(teacher, snap, confirmed, tasks, idx, name, null, res);
+    }
+  }, function(err){
+    spStuQueueFail(teacher, snap, confirmed, tasks, idx, name, err, null);
+  });
+}
+function spStuSave(){
+  if (!SPSTU.name){ toast('학생을 먼저 골라 주세요.'); return 0; }
+  var teacher = SPSTU.teacher, name = SPSTU.name;
+  var diff = spStuDiff();
+  if (!diff.adds.length && !diff.dels.length){ toast('바꾼 날짜가 없습니다 — 달력에서 날짜를 눌러 주세요.'); return 0; }
+  var kind = (SPSTU.kind === '보강') ? '보강' : '정규';
+  var memoEl = $('#spStuMemo');
+  var memo = String((memoEl && memoEl.value) || '').replace(/\s+/g, ' ').trim().substring(0, 40);
+  var snap = spSnap(teacher);
+  spStuClose();
+  /* ① 화면에 0ms 낙관적 반영 */
+  var list = (S.specialSched[teacher] || (S.specialSched[teacher] = [])).slice();
+  var delSet = {}; diff.dels.forEach(function(dt){ delSet[dt] = 1; });
+  list = list.filter(function(x){ return !(x.student === name && delSet[x.date]); });
+  diff.adds.forEach(function(dt){ list.push({ date: dt, student: name, kind: kind, status: '예정', memo: memo }); });
+  spSchedSortList(list);
+  S.specialSched[teacher] = list;
+  spSchedRepaint();
+  /* ② 바뀐 날짜(diff)만 순차 저장 — 추가 N건은 op:'add'(dates 배열) 1회 · 삭제 M건은 날짜마다 op:'delete' */
+  var tasks = [];
+  if (diff.adds.length) tasks.push({ op: 'add', dates: diff.adds.slice(), item: { student: name, kind: kind, status: '예정', memo: memo } });
+  diff.dels.forEach(function(dt){ tasks.push({ op: 'delete', date: dt }); });
+  spStuRunQueue(teacher, tasks, snap, name, diff, 0, null);
+  return diff.adds.length + diff.dels.length;
+}
