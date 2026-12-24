@@ -1341,8 +1341,11 @@ function onTTClick(e){
  *  · 칩 클릭 1탭 팝오버: 출석(예정)↔결석 · 정규↔보강 · 메모 수정 · 삭제.
  *  · 주 행 `↺ 지난주 복사`: 직전 주(월~토) 명단을 이 주로 (결석 → 예정 초기화 · 이미 있으면 건너뜀).
  *  · 오늘의 수업 입력 specialEntries(day, date) 가 그 날짜 특강일정을 우선 사용 (20-cache.js).
+ *  · v113 — 8주(1·2월 전체)를 1월 4주 · 2월 4주 두 블록으로(PC 좌우 2열 · 모바일 위아래) ·
+ *    학생 이름 옆 누적 수강횟수 배지(spCountMapOf · 결석 제외 · 보강 포함) · 쉬는 날(공휴일·휴강) 표시와 직접 토글.
  */
-var SP_WEEKS = 4;                 // 한 화면에 보여 줄 주 수 (월~토)
+var SP_WEEKS = 8;                 // 한 화면에 보여 줄 주 수 (월~토) — 1·2월 전체 8주
+var SP_BLOCK_WEEKS = 4;           // 한 달 블록 = 4주 (1월 4주 + 2월 4주)
 var SP_OPEN_MON = '2027-01-04';   // 1월 4일 개강주 (월요일) — 빠른 이동 버튼
 
 function spDateObj(s){ var p = String(s || '').split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
@@ -1359,6 +1362,99 @@ function spDateTitle(date){ var w = dayOfDate(date) || ''; return spFmtMD(date) 
 /** 지금 특강 일정표에 보여 주는 4주 첫 주의 월요일 (S.spSchedMon 없으면 이번 주) */
 function spRangeStart(){
   return (S.spSchedMon && /^\d{4}-\d{2}-\d{2}$/.test(S.spSchedMon)) ? spMonOf(S.spSchedMon) : spMonOf(todayYmd());
+}
+function spMonthName(date){ var p = String(date || '').split('-'); return Number(p[0]) + '년 ' + Number(p[1]) + '월'; }
+
+/* ───── v113 — 쉬는 날(공휴일 · 학원 휴강) ─────
+ *  · 기본 내장(검증 완료): 2026-12-25(금) 성탄절 · 2026-12-31(목)~2027-01-03(일) 학원 휴강(12/31 · 01/02) ·
+ *    2027-01-01(금) 신정 · 2027-02-06(토)~02-08(월) 설 연휴(설날 02-07 일) · 2027-02-09(화) 설 대체공휴일.
+ *    (출처: 2027년도 월력요항 · 한국천문연구원 특일 정보 · 학원 구글 캘린더 `휴강` 12/31~01/03)
+ *  · 직접 토글: localStorage['mj_sp_off_v1'] = { 'YYYY-MM-DD': '휴강' | '' }
+ *      — '' 는 기본 공휴일 해제(그 날은 수업일) · 기본에 없는 날을 켜면 '휴강' — 이 기기(브라우저)에만 저장.
+ */
+var SP_OFF_KEY = 'mj_sp_off_v1';
+var SP_OFF_BUILTIN = {
+  '2026-12-25': '성탄절',
+  '2026-12-31': '휴강',
+  '2027-01-01': '신정',
+  '2027-01-02': '휴강',
+  '2027-02-06': '설 연휴',
+  '2027-02-07': '설날',
+  '2027-02-08': '설 연휴',
+  '2027-02-09': '설 대체'
+};
+var SP_OFF_SEASON = ['2026-12-01', '2027-02-28'];   // 안내 줄에 보여 줄 계절 범위 (2026-12 ~ 2027-02)
+function spOffStore(){
+  try {
+    var raw = localStorage.getItem(SP_OFF_KEY);
+    var o = raw ? JSON.parse(raw) : {};
+    return (o && typeof o === 'object') ? o : {};
+  } catch (e) { return {}; }
+}
+function spOffSave(o){
+  try { localStorage.setItem(SP_OFF_KEY, JSON.stringify(o || {})); } catch (e) {}
+}
+function spOffLabelOf(st, date){
+  var ds = String(date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return '';
+  if (st && Object.prototype.hasOwnProperty.call(st, ds)){
+    if (!st[ds]) return '';                      // '' = 해제(수업하는 날)
+    return SP_OFF_BUILTIN[ds] || '휴강';
+  }
+  return SP_OFF_BUILTIN[ds] || '';
+}
+/** 그 날짜의 쉬는 날 라벨 — '' 이면 수업일. 기본 공휴일/휴강 + 직접 토글(localStorage) 반영 */
+function spOffLabel(date){ return spOffLabelOf(spOffStore(), date); }
+function spOffIs(date){ return !!spOffLabel(date); }
+/** 날짜 칸 머리 휴 버튼 — 쉬는 날이면 해제(수업일), 수업일이면 휴강으로 지정 (이 기기에 저장) */
+function spOffToggle(date){
+  var ds = String(date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return '';
+  var st = spOffStore();
+  if (spOffLabelOf(st, ds)){
+    if (SP_OFF_BUILTIN[ds]) st[ds] = '';       // 기본 공휴일 해제 → '' 로 기록해 다시 켜지지 않게
+    else delete st[ds];                        // 직접 지정한 휴강 해제
+  } else if (SP_OFF_BUILTIN[ds]){
+    delete st[ds];                             // 해제했던 기본 공휴일 다시 켜기 → 내장 라벨 복원
+  } else {
+    st[ds] = '휴강';                            // 수업일을 쉬는 날로 직접 지정
+  }
+  spOffSave(st);
+  try { paintSpSched(); } catch (e) {}
+  try { if (typeof SPSTU !== 'undefined' && SPSTU && SPSTU.open){ paintSpStuCal(); paintSpStuSum(); } } catch (e2) {}
+  return spOffLabelOf(st, ds);
+}
+/** 이 계절(2026-12 ~ 2027-02)에 지금 켜져 있는 쉬는 날 목록 [{date, label}] — 날짜 오름차순 */
+function spOffList(){
+  var out = [], st = spOffStore(), d = SP_OFF_SEASON[0];
+  for (var i = 0; i < 120 && d <= SP_OFF_SEASON[1]; i++){
+    var lbl = spOffLabelOf(st, d);
+    if (lbl) out.push({ date: d, label: lbl });
+    d = spAddDays(d, 1);
+  }
+  return out;
+}
+/** 학생별 누적 수강횟수 — 그 선생님의 전체 특강일정(spSchedOf)을 날짜 오름차순으로 세어
+ *  { 학생: { total: N, seq: { 'YYYY-MM-DD': M } } } · 결석은 세지 않음(보강은 실제 듣는 날이라 포함) */
+function spCountMapOf(teacher){
+  var list = spSchedOf(teacher).slice().sort(function(a, b){
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    return a.student < b.student ? -1 : (a.student > b.student ? 1 : 0);
+  });
+  var out = {};
+  list.forEach(function(it){
+    if (!it || !it.student || !it.date) return;
+    var o = out[it.student] || (out[it.student] = { total: 0, seq: {} });
+    if (it.status === '결석') return;
+    o.total += 1;
+    o.seq[it.date] = o.total;
+  });
+  return out;
+}
+function spCountOf(cmap, student, date){
+  var o = cmap && cmap[student];
+  if (!o) return { total: 0, n: 0 };
+  return { total: o.total || 0, n: (o.seq && o.seq[date]) || 0 };
 }
 function spSchedFind(teacher, date, student){
   var list = (S.specialSched || {})[teacher] || [];
@@ -1423,25 +1519,33 @@ function spNavGo(dir){
 }
 
 /* ───── 그리기 ───── */
-function spChipHtml(teacher, it){
+function spChipHtml(teacher, it, cmap){
   var abs = (it.status === '결석'), ex = (it.kind === '보강');
   var cls = 'spchip' + (ex ? ' kex' : ' kreg') + (abs ? ' sab' : '');
-  var tip = it.student + ' · ' + (ex ? '보강' : '정규') + ' · ' + (abs ? '결석' : '예정') +
+  var c = spCountOf(cmap, it.student, it.date);
+  var showCnt = (!abs && c.n > 0);
+  var cntTxt = (c.total > 0) ? ((abs ? ' · 누적 총 ' + c.total + '회(결석 제외)' : ' · 총 ' + c.total + '회 중 ' + c.n + '회')) : '';
+  var tip = it.student + cntTxt + ' · ' + (ex ? '보강' : '정규') + ' · ' + (abs ? '결석' : '예정') +
     (it.memo ? ' · ' + it.memo : '') + ' — 누르면 출석·보강·메모·삭제';
   return '<button type="button" class="' + cls + '" data-spchip="1" data-teacher="' + esc(teacher) + '" data-date="' + esc(it.date) +
     '" data-student="' + esc(it.student) + '" title="' + esc(tip) + '">' +
     '<b>' + esc(it.student) + '</b>' +
+    (showCnt ? ' <span class="spcnt">' + c.n + '회</span>' : '') +
     (it.memo ? ' <i>' + esc(it.memo) + '</i>' : '') +
     (ex ? ' <em>보강</em>' : '') +
     (abs ? ' <span class="abt">(결석)</span>' : '') +
   '</button>';
 }
-function spDayHtml(teacher, date, items, today){
+function spDayHtml(teacher, date, items, today, cmap){
   var wd = dayOfDate(date) || '';
-  var chips = items.map(function(it){ return spChipHtml(teacher, it); }).join('');
-  return '<div class="spday' + (date === today ? ' today' : '') + (items.length ? '' : ' empty') + '" data-spdate="' + esc(date) + '" data-teacher="' + esc(teacher) + '">' +
+  var offLbl = spOffLabel(date);
+  var chips = items.map(function(it){ return spChipHtml(teacher, it, cmap); }).join('');
+  return '<div class="spday' + (date === today ? ' today' : '') + (offLbl ? ' off' : '') + (items.length ? '' : ' empty') + '" data-spdate="' + esc(date) + '" data-teacher="' + esc(teacher) + '">' +
     '<div class="spdh"><span class="d">' + spFmtMD(date) + '</span><span class="w">' + wd + '</span>' +
       (date === today ? '<span class="tdy">오늘</span>' : '') +
+      '<button type="button" class="spoffbtn' + (offLbl ? ' on' : '') + '" data-spoff="' + esc(date) + '" aria-pressed="' + (offLbl ? 'true' : 'false') +
+        '" title="' + esc(offLbl ? (spDateTitle(date) + ' · 쉬는 날(' + offLbl + ') — 누르면 해제(수업하는 날로)') : (spDateTitle(date) + ' · 쉬는 날로 지정 (휴강) — 이 기기에 저장')) +
+        '" aria-label="' + esc(spDateTitle(date) + (offLbl ? ' 휴강 해제' : ' 휴강 지정')) + '">' + (offLbl ? esc(offLbl) : '휴') + '</button>' +
       '<button type="button" class="spadd" data-spadd="' + esc(date) + '" data-teacher="' + esc(teacher) +
         '" title="' + esc(spDateTitle(date) + ' — 이 날짜에 학생 추가 (여러 명 한꺼번에도 OK)') + '" aria-label="' + esc(spDateTitle(date) + ' 학생 추가') + '">＋</button></div>' +
     '<div class="spchips">' + chips + '</div>' +
@@ -1449,21 +1553,17 @@ function spDayHtml(teacher, date, items, today){
       '" placeholder="＋ 이름 입력 후 Enter" autocomplete="off" maxlength="60" aria-label="' + esc(spDateTitle(date) + ' 빠른 입력') + '">' +
   '</div>';
 }
-function spSchedBlockHtml(teacher, start){
-  var all = spSchedOf(teacher);
-  var today = todayYmd();
-  var inRange = 0;
+/** 한 달 블록(4주) — 월 라벨 `2027년 1월 · 01.04~01.30` + 주별 행 */
+function spMonthBlockHtml(teacher, bStart, today, cmap){
   var headCells = '<div class="spwc0">주</div>' + DAYS.map(function(d){ return '<div class="spwd">' + d + '</div>'; }).join('');
   var weeks = '';
-  for (var w = 0; w < SP_WEEKS; w++){
-    var wMon = spAddDays(start, w * 7);
+  for (var w = 0; w < SP_BLOCK_WEEKS; w++){
+    var wMon = spAddDays(bStart, w * 7);
     var wSat = spAddDays(wMon, 5);
     var cells = '';
     for (var i = 0; i < 6; i++){
       var date = spAddDays(wMon, i);
-      var items = spSchedOn(date, teacher);
-      inRange += items.length;
-      cells += spDayHtml(teacher, date, items, today);
+      cells += spDayHtml(teacher, date, spSchedOn(date, teacher), today, cmap);
     }
     weeks += '<div class="spwrow spweek" data-week="' + w + '">' +
       '<div class="spwc0"><b>' + (w === 0 ? '1주' : (w + 1) + '주') + '</b>' +
@@ -1472,12 +1572,38 @@ function spSchedBlockHtml(teacher, start){
           esc(spFmtMD(spAddDays(wMon, -7)) + '~' + spFmtMD(spAddDays(wMon, -1)) + ' 주 명단을 이 주로 복사 (결석 → 예정 초기화 · 이미 있으면 건너뜀)') +
           '">↺ 지난주 복사</button></div>' + cells + '</div>';
   }
-  return '<div class="spblock" data-teacher="' + esc(teacher) + '">' +
-    '<div class="spbh"><b>' + esc(teacher) + '</b><span class="role">선생님</span>' +
-      '<span class="st">이 4주 <b>' + inRange + '</b>건</span>' +
-      '<span class="st all">전체 <b>' + all.length + '</b>건</span></div>' +
+  return '<div class="spmonth" data-mstart="' + esc(bStart) + '">' +
+    '<div class="spmh"><b>' + spMonthName(bStart) + '</b><span class="r">' + spFmtMD(bStart) + '~' + spFmtMD(spAddDays(bStart, SP_BLOCK_WEEKS * 7 - 2)) + '</span></div>' +
     '<div class="spweeks"><div class="spwrow spwhead">' + headCells + '</div>' + weeks + '</div>' +
   '</div>';
+}
+function spSchedBlockHtml(teacher, start){
+  var all = spSchedOf(teacher);
+  var today = todayYmd();
+  var cmap = spCountMapOf(teacher);
+  var inRange = 0;
+  for (var w = 0; w < SP_WEEKS; w++){
+    for (var gi = 0; gi < 6; gi++) inRange += spSchedOn(spAddDays(start, w * 7 + gi), teacher).length;
+  }
+  var blocks = '';
+  for (var b = 0; b < Math.ceil(SP_WEEKS / SP_BLOCK_WEEKS); b++){
+    blocks += spMonthBlockHtml(teacher, spAddDays(start, b * SP_BLOCK_WEEKS * 7), today, cmap);
+  }
+  return '<div class="spblock" data-teacher="' + esc(teacher) + '">' +
+    '<div class="spbh"><b>' + esc(teacher) + '</b><span class="role">선생님</span>' +
+      '<span class="st">이 ' + SP_WEEKS + '주 <b>' + inRange + '</b>건</span>' +
+      '<span class="st all">전체 <b>' + all.length + '</b>건</span></div>' +
+    '<div class="spmonths">' + blocks + '</div>' +
+  '</div>';
+}
+/** 쉬는 날 안내 줄 — 지금 켜져 있는 쉬는 날(공휴일 + 직접 지정 휴강)을 한 줄로 나열 */
+function spOffBarHtml(){
+  var list = spOffList();
+  if (!list.length) return '';
+  return '<b>🛑 쉬는 날</b>' + list.map(function(x){
+    var w = dayOfDate(x.date) || (spDateObj(x.date).getDay() === 0 ? '일' : '');
+    return '<span class="oi"><i>' + esc(spFmtMD(x.date) + (w ? '(' + w + ')' : '')) + '</i>' + esc(x.label) + '</span>';
+  }).join('');
 }
 /** 그리드를 다시 그리기 전에 빠른 입력칸에 커서가 있었으면 기억 (다시 그린 뒤 같은 칸에 포커스) */
 function spActiveQuick(){
@@ -1501,6 +1627,8 @@ function paintSpSched(){
   var start = spRangeStart();
   var rangeEl = $('#spRange');
   if (rangeEl) rangeEl.textContent = spFmtMD(start) + ' ~ ' + spFmtMD(spAddDays(start, SP_WEEKS * 7 - 2));
+  var offBar = $('#spOffBar');
+  if (offBar) offBar.innerHTML = spOffBarHtml();
   var ts = ttTeacherList();
   var f = S.ttF || '전체';
   var list = (f === '전체') ? ts : ts.filter(function(t){ return t === f; });
@@ -1751,6 +1879,12 @@ function spPopFill(){
   if (!it){ spPopClose(); return; }
   var nm = $('#spPopName'); if (nm) nm.textContent = SPPOP.student;
   var dt = $('#spPopDate'); if (dt) dt.textContent = spDateTitle(SPPOP.date) + ' · ' + SPPOP.teacher + ' · ' + (it.kind === '보강' ? '보강' : '정규');
+  var cntEl = $('#spPopCnt');
+  if (cntEl){
+    var c = spCountOf(spCountMapOf(SPPOP.teacher), SPPOP.student, SPPOP.date);
+    cntEl.textContent = '누적 수강 ' + c.total + '회 (결석 제외)' +
+      (it.status === '결석' ? ' · 이 날은 결석' : (c.n > 0 ? ' · 이 날 ' + c.n + '회차' : ''));
+  }
   var st = $('#spPopStat');
   if (st){
     st.textContent = (it.status === '결석') ? '✕ 결석 → 출석(예정)으로' : '✅ 출석(예정) → 결석으로';
@@ -1812,6 +1946,8 @@ function spPopDelete(){
 }
 /** #spGrid 클릭 — ＋(추가 모달) · 칩(팝오버) · ↺ 지난주 복사 */
 function onSpGridClick(e){
+  var off = e.target.closest('[data-spoff]');
+  if (off){ spPopClose(); spOffToggle(off.dataset.spoff); return; }
   var add = e.target.closest('[data-spadd]');
   if (add){ spPopClose(); spAddOpen(add.dataset.teacher || S.t, add.dataset.spadd); return; }
   var chip = e.target.closest('[data-spchip]');
@@ -1869,10 +2005,16 @@ function spStuOrigMap(name){
   for (var i = 0; i < list.length; i++) if (list[i] && list[i].student === nm && list[i].date) out[list[i].date] = list[i];
   return out;
 }
-/** 지금 달력에 보여 줄 달들 — PC [기준달, 다음달] · 모바일 [기준달] */
+/** 지금 달력에 보여 줄 달들 — v113: PC·모바일 모두 연속 2개월 [기준달, 다음달] (PC 가로 2열 · 모바일 위아래) */
 function spStuMonths(){
   var base = (SPSTU.months && SPSTU.months[0]) || spStuMonthOf(SP_OPEN_MON);
-  return spStuTwo() ? [base, spStuMonthAdd(base, 1)] : [base];
+  return [base, spStuMonthAdd(base, 1)];
+}
+/** 그 선생님 특강일정 기준 학생 1명의 누적 수강횟수(결석 제외) */
+function spStuTotalOf(name){
+  var cm = spCountMapOf(SPSTU.teacher);
+  var o = cm[String(name || SPSTU.name || '')];
+  return (o && o.total) || 0;
 }
 /** 선택(sel)과 기존 등록(orig)의 차이 — adds: 새로 추가할 날짜 · dels: 삭제할 날짜 · n: 최종 선택 일수 */
 function spStuDiff(){
@@ -1940,6 +2082,7 @@ function paintSpStuKind(){
 function paintSpStuSum(){
   var el = $('#spStuSum');
   var diff = spStuDiff();
+  var totHtml = SPSTU.name ? ' <span class="tot">결석 제외 누적 ' + spStuTotalOf(SPSTU.name) + '회</span>' : '';
   if (el){
     if (!SPSTU.name){
       el.innerHTML = '학생을 먼저 골라 주세요';
@@ -1948,10 +2091,10 @@ function paintSpStuSum(){
       var ps = [];
       if (diff.adds.length) ps.push('<span class="plus">+' + diff.adds.length + ' 추가</span>');
       if (diff.dels.length) ps.push('<span class="minus">-' + diff.dels.length + ' 삭제</span>');
-      el.innerHTML = '<b>' + esc(SPSTU.name) + '</b> · 선택 ' + diff.n + '일 <span class="chg">(' + ps.join(' · ') + ')</span>';
+      el.innerHTML = '<b>' + esc(SPSTU.name) + '</b> · 선택 ' + diff.n + '일 <span class="chg">(' + ps.join(' · ') + ')</span>' + totHtml;
       el.classList.remove('none');
     } else {
-      el.innerHTML = '<b>' + esc(SPSTU.name) + '</b> · 선택 ' + diff.n + '일 <span class="chg">(변경 없음)</span>';
+      el.innerHTML = '<b>' + esc(SPSTU.name) + '</b> · 선택 ' + diff.n + '일 <span class="chg">(변경 없음)</span>' + totHtml;
       el.classList.add('none');
     }
   }
@@ -1965,6 +2108,7 @@ function paintSpStuSum(){
 }
 function spStuCellHtml(ds, d, origIt, today){
   var inSel = !!SPSTU.sel[ds];
+  var offLbl = spOffLabel(ds);
   var cls = 'spstuc';
   if (origIt) cls += ' orig';
   if (!origIt && inSel) cls += ' add';
@@ -1972,6 +2116,7 @@ function spStuCellHtml(ds, d, origIt, today){
   if (inSel) cls += ' on';
   if (origIt && origIt.status === '결석') cls += ' abs';
   if (origIt && origIt.kind === '보강') cls += ' ex';
+  if (offLbl) cls += ' off';
   if (ds === today) cls += ' today';
   var sm = '';
   if (origIt) sm = origIt.memo ? String(origIt.memo).substring(0, 4) : (origIt.kind === '보강' ? '보강' : '');
@@ -1979,6 +2124,7 @@ function spStuCellHtml(ds, d, origIt, today){
   if (!origIt && inSel) tg = '＋';
   else if (origIt && !inSel) tg = '−';
   var tip = spDateTitle(ds);
+  if (offLbl) tip += ' · 쉬는 날(' + offLbl + ')';
   if (origIt) tip += ' · 기존 등록(' + (origIt.kind === '보강' ? '보강' : '정규') + ' · ' + (origIt.status === '결석' ? '결석' : '예정') +
     (origIt.memo ? ' · ' + origIt.memo : '') + ') — 누르면 ' + (inSel ? '해제(삭제 예정)' : '다시 체크');
   else tip += ' — 누르면 ' + (inSel ? '추가 예정 해제' : '추가 예정');
@@ -1987,6 +2133,7 @@ function spStuCellHtml(ds, d, origIt, today){
     (origIt && inSel ? '<span class="ck">✓</span>' : '') +
     '<span class="dn">' + d + '</span>' +
     (origIt && origIt.status === '결석' ? '<span class="abdot"></span>' : '') +
+    (offLbl && !sm ? '<span class="offlbl">' + esc(offLbl) + '</span>' : '') +
     (sm ? '<span class="sm">' + esc(sm) + '</span>' : '') +
     (tg ? '<span class="tg">' + tg + '</span>' : '') +
   '</button>';
@@ -2022,6 +2169,7 @@ function paintSpStuCal(){
   $$('#spStuJump [data-spstujump]').forEach(function(b){
     b.classList.toggle('on', b.dataset.spstujump === base);
   });
+  if (box.classList) box.classList.toggle('two', spStuTwo());
   if (!SPSTU.name){
     box.innerHTML = '<div class="spstuempty">① 학생을 먼저 골라 주세요 —<br>학생을 고르면 그 학생의 기존 특강 날짜가 달력에 미리 체크됩니다.</div>';
     return;
@@ -2042,6 +2190,7 @@ function spStuOpen(teacher){
   var m = $('#spStuModal'); if (m) m.classList.remove('hidden');
   var qEl = $('#spStuQ'); if (qEl) qEl.value = '';
   var mm = $('#spStuMemo'); if (mm) mm.value = '';
+  try { var bd = document.querySelector('#spStuModal .spstubody'); if (bd) bd.scrollTop = 0; } catch (eB) {}
   paintSpStuAll();
 }
 function spStuClose(){
@@ -2093,8 +2242,22 @@ function spStuNav(dir){
 function spStuJump(ym){
   ym = String(ym == null ? '' : ym);
   if (!/^\d{4}-\d{2}$/.test(ym)) return false;
-  SPSTU.months = [ym];
-  paintSpStuCal();
+  var mons = spStuMonths();
+  if (mons.indexOf(ym) < 0){
+    SPSTU.months = [ym];
+    paintSpStuCal();
+  } else {
+    /* 이미 보이는 달이면 달을 바꾸지 않고 그 달 블록으로 부드럽게 이동 (모바일 위아래 2개월) */
+    try {
+      var el = document.querySelector('#spStuMonths .spstumonth[data-month="' + ym + '"]');
+      var body = document.querySelector('#spStuModal .spstubody');
+      if (el && body && el.getBoundingClientRect && body.getBoundingClientRect){
+        var top = body.scrollTop + (el.getBoundingClientRect().top - body.getBoundingClientRect().top) - 4;
+        if (body.scrollTo) body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); else body.scrollTop = Math.max(0, top);
+      }
+    } catch (e) {}
+    $$('#spStuJump [data-spstujump]').forEach(function(b){ b.classList.toggle('on', b.dataset.spstujump === SPSTU.months[0]); });
+  }
   return true;
 }
 /** 'YYYY-MM-DD' 실제 달력 날짜이고 일요일(휴무)이 아닌지 */
@@ -2109,6 +2272,13 @@ function spStuToggle(date){
   if (!SPSTU.name) return false;
   date = String(date == null ? '' : date);
   if (!spStuValidDate(date)) return false;
+  var origIt = spStuOrigMap(SPSTU.name)[date] || null;
+  var offLbl = spOffLabel(date);
+  /* 쉬는 날 보호 — 이미 등록된 날짜는 해제/재체크 가능 · 빈 휴강일은 실수로 추가되지 않게 안내만 */
+  if (offLbl && !origIt && !SPSTU.sel[date]){
+    toast('쉬는 날입니다 — 일정표에서 휴강 해제 후 추가할 수 있어요');
+    return false;
+  }
   if (SPSTU.sel[date]) delete SPSTU.sel[date]; else SPSTU.sel[date] = 1;
   paintSpStuCal(); paintSpStuSum();
   return true;

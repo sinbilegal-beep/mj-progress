@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v112)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v113)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -61,32 +61,38 @@
  *        · 날짜 클릭 0ms 즉시 토글(추가 예정 ＋ · 삭제 예정 −) · 유형(정규/보강)·메모는 새 날짜에만 · 요약 바 `윤여명 · 선택 8일 (+5 추가 · -1 삭제)`
  *        · 일정 저장: 0ms 낙관적 반영 + spSchedRepaint → 바뀐 날짜(diff)만 apiSpecialSchedSave 로 순차 저장(op:'add' dates[] 1회 → op:'delete' 날짜마다 · 실패 시 스냅샷 복구 + 토스트)
  *        · Esc · 바깥 배경 클릭 닫기 · 앱 표기 v112 · 에셋 ?v=112 · SW 캐시 mj-shell-v48
+ * v113 — 누적 수강횟수 배지 · 쉬는 날(공휴일·휴강) · 8주(1·2월) 2블록 · 학생별 달력 2개월 (화면 전용 · 서버 배포 140 그대로 · 시트 변경 0)
+ *        · 학생 이름 옆 누적 수강횟수 배지 `<span class="spcnt">N회</span>` — 그 선생님 전체 spSchedOf 를 날짜 오름차순으로 세는 spCountMapOf(teacher) · 결석 제외(칩엔 (결석)만) · 보강 포함 · 칩 title 에 총 N회 중 M회 · 팝오버/모달 요약 바에 `결석 제외 누적 N회`
+ *        · 쉬는 날 — 2026-12-25 성탄절 · 12/31~01/03 학원 휴강 · 2027-01-01 신정 · 02-06~08 설 연휴 · 02-09 설 대체 (2027 월력요항 · 학원 캘린더). 날짜 칸 .spday.off 빗금 + 머리 `휴` 버튼으로 직접 지정/해제(localStorage mj_sp_off_v1 · 이 기기에만 저장) · #spStuModal 미니 달력 .spstuc.off + 빈 휴강일 클릭 보호
+ *        · 특강 일정표 SP_WEEKS = 8 — 1월(01.04~01.30) + 2월(02.01~02.27) 두 블록(PC ≥1281px 좌우 2열 · 모바일 위아래) · 이전/다음 8주 · `1·2월 전체`
+ *        · #spStuModal 은 PC·모바일 모두 연속 2개월(PC 가로 2열 · 모바일 위아래 1열 · 본문 .spstubody 스크롤 · 하단 요약/저장 바 .spstufix 고정) · 브라운 대비 미세 개선(결석 칸 숫자 · 메모 칸 · 빨간 결석 점)
+ *        · 앱 표기 v113 · 에셋 ?v=113 · SW 캐시 mj-shell-v49
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v48';
+const CACHE_NAME = 'mj-shell-v49';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=112',
-  './css/theme-braun.css?v=112',
-  './js/00-api.js?v=112',
-  './js/08-datepicker.js?v=112',
-  './js/10-core.js?v=112',
-  './js/20-cache.js?v=112',
-  './js/30-queue.js?v=112',
-  './js/40-exams.js?v=112',
-  './js/45-common.js?v=112',
-  './js/50-input.js?v=112',
-  './js/55-roster.js?v=112',
-  './js/60-lookup.js?v=112',
-  './js/65-files.js?v=112',
-  './js/70-note.js?v=112',
-  './js/80-todo.js?v=112',
-  './js/90-events.js?v=112',
-  './js/99-boot.js?v=112',
+  './css/app.css?v=113',
+  './css/theme-braun.css?v=113',
+  './js/00-api.js?v=113',
+  './js/08-datepicker.js?v=113',
+  './js/10-core.js?v=113',
+  './js/20-cache.js?v=113',
+  './js/30-queue.js?v=113',
+  './js/40-exams.js?v=113',
+  './js/45-common.js?v=113',
+  './js/50-input.js?v=113',
+  './js/55-roster.js?v=113',
+  './js/60-lookup.js?v=113',
+  './js/65-files.js?v=113',
+  './js/70-note.js?v=113',
+  './js/80-todo.js?v=113',
+  './js/90-events.js?v=113',
+  './js/99-boot.js?v=113',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

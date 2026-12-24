@@ -48,8 +48,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=112">
-<link rel="stylesheet" href="css/theme-braun.css?v=112">
+<link rel="stylesheet" href="css/app.css?v=113">
+<link rel="stylesheet" href="css/theme-braun.css?v=113">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -85,7 +85,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v112</div>
+      <div class="s">v113</div>
     </div>
   </div>
   <div class="tbar">
@@ -289,19 +289,21 @@
         <div class="ttalllist" id="ttAllList"></div>
       </aside>
     </div>
-    <!-- ───── v110 — ❄️ 특강 일정표 (날짜별 방학특강 일정 · 월~토 주별 그리드) ───── -->
+    <!-- ───── v110 — ❄️ 특강 일정표 (날짜별 방학특강 일정 · 월~토 주별 그리드) · v113: 8주(1·2월) 2블록 + 누적 횟수 + 쉬는 날 ───── -->
     <div class="spwrap hidden" id="spWrap">
       <div class="spnav" id="spNav">
-        <button type="button" class="tbtn" data-spnav="-1" title="4주 전으로">‹ 이전 4주</button>
+        <button type="button" class="tbtn" data-spnav="-1" title="8주 전으로">‹ 이전 8주</button>
         <b class="spRange" id="spRange"></b>
-        <button type="button" class="tbtn" data-spnav="1" title="4주 후로">다음 4주 ›</button>
-        <button type="button" class="tbtn" data-spnav="open" title="1월 4일 개강주가 들어 있는 4주로 이동">1월 4일 개강주로</button>
-        <button type="button" class="tbtn" data-spnav="today" title="이번 주가 들어 있는 4주로 이동">이번 주로</button>
+        <button type="button" class="tbtn" data-spnav="1" title="8주 후로">다음 8주 ›</button>
+        <button type="button" class="tbtn" data-spnav="open" title="2027년 1·2월 전체로 이동 (01.04~02.27)">1·2월 전체</button>
+        <button type="button" class="tbtn" data-spnav="today" title="이번 주가 들어 있는 8주로 이동">이번 주로</button>
         <!-- v112 — 🗓️ 학생별 날짜 찍기: 학생 먼저 고르고 달력에서 날짜만 톡톡 (1안) -->
         <button type="button" class="spstubtn" id="btnSpStu" title="학생을 먼저 고르고 월~토 달력에서 날짜만 톡톡 — 여러 날짜를 한 번에 추가·삭제">🗓️ 학생별 날짜 찍기</button>
         <span class="spacer"></span>
-        <span class="spHint">날짜 칸 <b>＋</b> 로 여러 명 한꺼번에 · 칸 아래에 <b>이름 + Enter</b> — 예: <b>윤여명 3시</b> · <b>김가영(결석)</b> · <b>박시후 보강</b> · <b>홍은빈(2부)</b></span>
+        <span class="spHint">날짜 칸 <b>＋</b> 로 여러 명 한꺼번에 · 칸 아래에 <b>이름 + Enter</b> — 예: <b>윤여명 3시</b> · <b>김가영(결석)</b> · <b>박시후 보강</b> · <b>홍은빈(2부)</b> · 머리 <b>휴</b> 로 쉬는 날 지정</span>
       </div>
+      <!-- v113 — 쉬는 날 안내 줄(공휴일 + 직접 지정 휴강 · 이 기기에 저장) -->
+      <div class="spoffbar" id="spOffBar"></div>
       <div class="spgrid" id="spGrid"></div>
       <div class="empty hidden" id="spEmpty"></div>
     </div>
@@ -764,7 +766,7 @@
       <span class="mhint" id="spStuSub">학생을 먼저 고르고, 달력에서 날짜만 톡톡</span>
       <button class="mclose" id="spStuClose" type="button" title="닫기">✕</button>
     </div>
-    <div class="mbody">
+    <div class="mbody spstubody">
       <div class="spstusec">
         <div class="spsturow">
           <label class="spstutlab" for="spStuT">① 선생님 · 학생</label>
@@ -793,17 +795,21 @@
           <span class="lg"><i class="sw add"></i>＋ 추가 예정</span>
           <span class="lg"><i class="sw del"></i>− 삭제 예정</span>
           <span class="lg"><i class="sw abs"></i>결석</span>
+          <span class="lg"><i class="sw off"></i>쉬는 날</span>
           <span class="lg sun">일요일 휴무</span>
         </div>
       </div>
       <div class="spopt spstuopt">
-        <span class="lbl">새 날짜에 적용 — 유형 · 메모</span>
+        <span class="lbl">새 날짜 — 유형 · 메모</span>
         <div class="seg" id="spStuKindSeg" role="group" aria-label="유형 (정규/보강)">
           <button type="button" class="on" data-spstukind="정규" aria-pressed="true">정규</button>
           <button type="button" data-spstukind="보강" aria-pressed="false">보강</button>
         </div>
         <input id="spStuMemo" placeholder="메모 (선택) — 예: 3시 · 2부" maxlength="40" autocomplete="off" aria-label="새 날짜 메모">
       </div>
+    </div>
+    <!-- v113 — 요약 바 · 저장 버튼은 모달 아래 고정(본문만 스크롤) -->
+    <div class="spstufix" id="spStuFix">
       <div class="spstusum" id="spStuSum">학생을 먼저 골라 주세요</div>
       <div class="erow2 spstufoot">
         <button class="btn primary" id="spStuSave" type="button" disabled>일정 저장</button>
@@ -822,6 +828,7 @@
     <button class="mclose" id="spPopClose" type="button" title="닫기">✕</button>
   </div>
   <div class="sppb">
+    <div class="spcntline" id="spPopCnt"></div>
     <button type="button" class="spbtn" id="spPopStat">✅ 출석(예정) → 결석으로</button>
     <button type="button" class="spbtn" id="spPopKind">유형: 정규 → 보강으로</button>
     <label class="spmrow"><span>메모</span><input id="spPopMemo" maxlength="40" placeholder="예: 3시 · 2부 · 국어감" autocomplete="off"></label>
@@ -846,20 +853,20 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=112"></script>
-<script src="js/08-datepicker.js?v=112"></script>
-<script src="js/10-core.js?v=112"></script>
-<script src="js/20-cache.js?v=112"></script>
-<script src="js/30-queue.js?v=112"></script>
-<script src="js/40-exams.js?v=112"></script>
-<script src="js/45-common.js?v=112"></script>
-<script src="js/50-input.js?v=112"></script>
-<script src="js/55-roster.js?v=112"></script>
-<script src="js/60-lookup.js?v=112"></script>
-<script src="js/65-files.js?v=112"></script>
-<script src="js/70-note.js?v=112"></script>
-<script src="js/80-todo.js?v=112"></script>
-<script src="js/90-events.js?v=112"></script>
-<script src="js/99-boot.js?v=112"></script>
+<script src="js/00-api.js?v=113"></script>
+<script src="js/08-datepicker.js?v=113"></script>
+<script src="js/10-core.js?v=113"></script>
+<script src="js/20-cache.js?v=113"></script>
+<script src="js/30-queue.js?v=113"></script>
+<script src="js/40-exams.js?v=113"></script>
+<script src="js/45-common.js?v=113"></script>
+<script src="js/50-input.js?v=113"></script>
+<script src="js/55-roster.js?v=113"></script>
+<script src="js/60-lookup.js?v=113"></script>
+<script src="js/65-files.js?v=113"></script>
+<script src="js/70-note.js?v=113"></script>
+<script src="js/80-todo.js?v=113"></script>
+<script src="js/90-events.js?v=113"></script>
+<script src="js/99-boot.js?v=113"></script>
 </body>
 </html>
