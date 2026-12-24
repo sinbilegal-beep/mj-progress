@@ -3267,10 +3267,15 @@ table.grid tbody tr.sp-abs td.who .nm{color:#8794a6}
 @media (min-width:1281px){
   .spmonths{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:10px 12px 12px}
 }
-/* v117 — 쉬는 날(휴강) 칸 머리: `설 연휴` 처럼 긴 이름이 들어가면 ＋ 가 칸 밖으로 밀려 잘리던 것 → 이름만 다음 줄로 (＋ 는 첫 줄 오른쪽 그대로) */
-.spday.off .spdh{flex-wrap:wrap;row-gap:3px}
-.spday.off .spdh > .spadd{order:3}
-.spday.off .spdh > .spoffbtn{order:4;margin-left:0;margin-right:auto}
+/* v117 — PC 특강 일정표 칸 머리 정리 (칸 폭 94px 안에 날짜·휴·＋ 가 들어가게)
+   · 요일(`월`~`토`)은 블록마다 위 머리줄에 이미 있으므로 PC 칸 머리에서는 빼고, 간격을 4→3px 로 조임
+   · 그래도 넘치면(오늘 배지 · `설 연휴` 처럼 긴 휴강 이름) 줄을 바꿔 ＋ 와 이름이 칸 밖으로 밀려 잘리지 않게 */
+@media (min-width:769px){
+  .spdh{flex-wrap:wrap;gap:3px;row-gap:2px}
+  .spdh > .w{display:none}
+  .spday.off .spdh > .spadd{order:3}
+  .spday.off .spdh > .spoffbtn{order:4;margin-left:0;margin-right:auto}
+}
 /* #spStuModal — v113: 2개월(PC 가로 2열 · 모바일 위아래) · 본문 스크롤(.spstubody) · 하단 요약/저장 바 고정(.spstufix) */
 .modal .sheet.spstusheet{display:flex;flex-direction:column}
 #spStuModal .mbody.spstubody{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
