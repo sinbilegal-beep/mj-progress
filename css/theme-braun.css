@@ -1663,3 +1663,12 @@ html[data-theme="braun"] .gbcolh{font-size:13px}
 
 /* ⑧ 🕒 정규 시간표 — 보강 인원 숫자(앰버) 4.27 → 6.05:1 */
 html[data-theme="braun"] .ttbh .st.ex b{color:#6E4B06}
+
+/* ═══════════════ v118 — 📱 모바일 학생 카드 헤더 2줄 정렬 (브라운 테마 · html[data-theme="braun"] 스코프만)
+   · v118 기본 테마 블록(css/app.css 끝)과 같은 구조 — td.who 를 display:contents 로 풀어
+     1줄 [☐] 번호·이름 …… [5시] [⠿] [저장] · 2줄 [결석] …… [🔍 📁 🔗 ⋮] 가 카드 좌우 여백에 딱 맞습니다. */
+@media (max-width:768px){
+  html[data-theme="braun"] table.grid tbody tr.is-sp{background:#F0EFEA;border-color:#B9B8B2}
+  html[data-theme="braun"] table.grid tbody tr.is-sp.checked{background:#E3E2DC;border-color:#9C9B95}
+  html[data-theme="braun"] table.grid tbody tr.is-sp.absent-saved{background:#F8ECEA;border-color:#E0B4AF}
+}

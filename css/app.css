@@ -3476,3 +3476,35 @@ table.grid tbody tr.sp-abs td.who .nm{color:#8794a6}
 .gbdoneh{display:flex;align-items:center;gap:6px;margin:7px 2px 1px;font-size:11px;font-weight:800;color:#0b7a3e}
 .gbdoneh .n{font-size:10.5px;font-weight:800;color:#0b7a3e;background:#fff;border:1px solid #b7e1c4;border-radius:20px;
   padding:0 6px;line-height:16px}
+
+/* ═══════════════ v118 — 📱 모바일 학생 카드 헤더 2줄 정렬 (화면 전용 · 서버 그대로 · 시트 변경 0)
+   · v117 증상: td.who(체크박스 칸 22px · 저장 칸 56px 사이) 안에 whohead·row2 가 함께 들어가 있어
+     2줄(결석 …… 🔍📁🔗⋮)이 좌우로 밀리고, 체크박스·저장 버튼은 2줄 높이 전체(89px)의 맨 위에 떠 보였습니다.
+   · 1줄 : [☐] 번호·이름 …… [5시] [⠿] [저장]  — tr 그리드 1행 · 체크박스·whohead·저장 모두 이 행 가운데 정렬
+   · 2줄 : [결석] [+ 보강] …… [🔍 📁 🔗 ⋮]    — tr 그리드 2행 전체 폭(카드 좌우 여백 == 12.23 블록 좌우 끝)
+   · td.who 를 display:contents 로 풀어 .whohead 와 .row2 를 tr 그리드의 항목으로 올립니다.
+   · PC(≥769px)는 이 블록 밖이라 100% 그대로 — v108 3줄 고정 정렬 영향 없음. */
+@media (max-width:768px){
+  /* v98 교사 메모 접힘(table.grid.memo-off) 규칙이 더 구체적이라 함께 덮어씁니다 */
+  table.grid tbody tr,
+  table.grid.memo-off tbody tr,
+  table.grid.memo-off tbody tr.has-memo{
+    grid-template-columns:22px minmax(0,1fr) auto;
+    grid-template-areas:
+      "chk whohead act"
+      "row2 row2 row2"
+      "last last last"
+      "today today today"
+      "note note note"
+      "test test test"
+      "memo memo memo";
+  }
+  table.grid tbody tr td.who{display:contents}
+  table.grid tbody tr td.c-chk{grid-area:chk;display:flex;align-items:center;padding-top:0}
+  table.grid tbody tr td.who .whohead{grid-area:whohead;display:flex;align-items:center;min-width:0;width:100%}
+  table.grid tbody tr td.who .row2{grid-area:row2;display:flex;align-items:center;width:100%;min-width:0;margin-top:0}
+  table.grid tbody tr td.act{grid-area:act;display:flex;align-items:center;justify-content:flex-end}
+  table.grid tbody tr.is-sp{background:#f8fcfe}
+  table.grid tbody tr.is-sp.checked{background:#eef5ff}
+  table.grid tbody tr.is-sp.absent-saved{background:#fff5f5}
+}
