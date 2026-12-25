@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v118)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v119)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -101,32 +101,44 @@
  *        · v98 교사 메모 접힘(table.grid.memo-off) 의 grid-template-areas 규칙보다 구체적으로 덮어씀 · PC(≥769px) 100% 그대로
  *        · 특강 줄 옅은 배경은 td.who 가 풀리면서 카드 전체에 옅게(기본 #f8fcfe · 브라운 #F0EFEA)
  *        · 앱 표기 v118 · 에셋 ?v=118 · SW 캐시 mj-shell-v54
+ * v119 — 📝 일일테스트 독립 선택 칸 (화면 전용 · 서버 배포 142 그대로 · 시트 변경 0)
+ *        · 오늘의 수업 입력 학생 줄 「오늘 진도 입력」 칸 위 빠른 버튼에 `📝 일일테스트` 추가 (개념노트 · 문제풀이 · 시험대비 옆)
+ *        · #dailyModal — 과목 칩(교재목차 13과목) → 단원 목록(0101~ · 오늘 진도·개념노트와 무관하게 지난 단원 자유 선택)
+ *          → 회차 (1)(B) · (2)(B) [· (3)(B) — 유형 20개+ 단원, 공통수학2 0203 만 3종] → 선택한 시험지 이름
+ *          `과목 코드.단원(회차)(B)` (예: `공통수학2 0101.두 점 사이의 거리(1)(B)`)
+ *        · PDF — 아직 드라이브에 PDF 가 없어 모든 단원 `📄 PDF 대기`(한컴 PDF 업로드 후 연결됩니다) ·
+ *          js/75-daily.js 의 DAILY_TEST_PDF_MAP 에 Drive File ID 만 채우면 `📄 PDF 열기` · `🖨️ 인쇄` 버튼으로 자동 전환
+ *        · `📝 시험명 칸에 넣기` — 고른 시험지 이름을 그 학생 오늘 줄 「일일테스트」 시험명 칸에 1탭으로(저장은 줄의 저장 버튼)
+ *        · `🖨️ 출력 체크` — 이 기기에만 저장하는 학생별 출력 체크(최근 1건 · 최근 선택 칩으로 돌아가기) · Esc·바깥 클릭 닫기
+ *        · 기본 · 브라운 테마 · 모바일(≤768px) 카드 · PC(≥769px) 표 모두 대응 · v118 모바일 2줄 헤더 100% 보존
+ *        · 앱 표기 v119 · 에셋 ?v=119 · SW 캐시 mj-shell-v55
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v54';
+const CACHE_NAME = 'mj-shell-v55';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=118',
-  './css/theme-braun.css?v=118',
-  './js/00-api.js?v=118',
-  './js/08-datepicker.js?v=118',
-  './js/10-core.js?v=118',
-  './js/20-cache.js?v=118',
-  './js/30-queue.js?v=118',
-  './js/40-exams.js?v=118',
-  './js/45-common.js?v=118',
-  './js/50-input.js?v=118',
-  './js/55-roster.js?v=118',
-  './js/60-lookup.js?v=118',
-  './js/65-files.js?v=118',
-  './js/70-note.js?v=118',
-  './js/80-todo.js?v=118',
-  './js/90-events.js?v=118',
-  './js/99-boot.js?v=118',
+  './css/app.css?v=119',
+  './css/theme-braun.css?v=119',
+  './js/00-api.js?v=119',
+  './js/08-datepicker.js?v=119',
+  './js/10-core.js?v=119',
+  './js/20-cache.js?v=119',
+  './js/30-queue.js?v=119',
+  './js/40-exams.js?v=119',
+  './js/45-common.js?v=119',
+  './js/50-input.js?v=119',
+  './js/55-roster.js?v=119',
+  './js/60-lookup.js?v=119',
+  './js/65-files.js?v=119',
+  './js/70-note.js?v=119',
+  './js/75-daily.js?v=119',
+  './js/80-todo.js?v=119',
+  './js/90-events.js?v=119',
+  './js/99-boot.js?v=119',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

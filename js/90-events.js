@@ -819,6 +819,32 @@ function wire(){
   });
   if ($('#noteQuick')) $('#noteQuick').addEventListener('click', noteQuickClick);
 
+  /* v119 — 📝 일일테스트 독립 선택 칸 모달 (#dailyModal) — 과목 · 단원 · 회차 · 시험명 넣기 · 출력 체크 */
+  if ($('#dailyClose')) $('#dailyClose').addEventListener('click', dailyClose);
+  if ($('#dailyModal')) $('#dailyModal').addEventListener('click', function(e){ if (e.target === this) dailyClose(); });
+  if ($('#dailySubj')) $('#dailySubj').addEventListener('click', function(e){
+    var b = e.target.closest('[data-dsubj]');
+    if (b) dailyPick('subj', b.dataset.dsubj);
+  });
+  if ($('#dailyUnits')) $('#dailyUnits').addEventListener('click', function(e){
+    var b = e.target.closest('[data-dcode]');
+    if (b) dailyPick('unit', b.dataset.dcode);
+  });
+  if ($('#dailyRounds')) $('#dailyRounds').addEventListener('click', function(e){
+    var b = e.target.closest('[data-dround]');
+    if (b) dailyPick('round', b.dataset.dround);
+  });
+  if ($('#dailyActs')) $('#dailyActs').addEventListener('click', function(e){
+    var b = e.target.closest('[data-dact]');
+    if (!b) return;
+    if (b.dataset.dact === 'put') dailyPut();
+    else if (b.dataset.dact === 'check') dailyCheck();
+  });
+  if ($('#dailyLast')) $('#dailyLast').addEventListener('click', function(e){
+    var b = e.target.closest('[data-dlast]');
+    if (b) dailyPickLast();
+  });
+
   /* v91 — 🖨️ 출력됨 보관 팝오버 (#prnPop) — 저장(보관) · 수정 · ✅ 사용 완료(해제) */
   if ($('#prnClose')) $('#prnClose').addEventListener('click', prnClosePop);
   if ($('#prnPop')) $('#prnPop').addEventListener('click', function(e){ if (e.target === this) prnClosePop(); });
@@ -963,6 +989,8 @@ function wire(){
     if (e.key === 'Escape' && typeof SPADD !== 'undefined' && SPADD.open){ e.preventDefault(); spAddClose(); return; }
     // v92 — ⋮ 학생 줄 메뉴는 Esc 로 닫힙니다
     if (e.key === 'Escape' && typeof RM !== 'undefined' && RM.open){ e.preventDefault(); rowMenuClose(); return; }
+    // v119 — 📝 일일테스트 모달도 Esc 로 닫힙니다
+    if (e.key === 'Escape' && typeof DAILY !== 'undefined' && DAILY.open){ e.preventDefault(); dailyClose(); return; }
     // v41 — 📊 개념노트 진도표 모달도 Esc 로 닫힙니다
     if (e.key === 'Escape' && NOTE.open){ e.preventDefault(); noteClose(); return; }
     // v40 — 보강 학생 선택 팝업은 Esc 로도 닫힙니다 (PC 키보드)

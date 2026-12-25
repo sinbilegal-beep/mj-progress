@@ -48,8 +48,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=118">
-<link rel="stylesheet" href="css/theme-braun.css?v=118">
+<link rel="stylesheet" href="css/app.css?v=119">
+<link rel="stylesheet" href="css/theme-braun.css?v=119">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -85,7 +85,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v118</div>
+      <div class="s">v119</div>
     </div>
   </div>
   <div class="tbar">
@@ -723,6 +723,37 @@
   </div>
 </div>
 
+<!-- ───── v119 — 📝 일일테스트 독립 선택 칸 (오늘 진도·개념노트와 따로) ─────
+     진입: 📋 오늘의 수업 입력 학생 줄 「오늘 진도 입력」 칸 위 `📝 일일테스트` 버튼 (개념노트 · 문제풀이 · 시험대비 옆).
+     · 과목 칩(교재목차 13과목) → 단원 목록(0101~ · 오늘 진도와 무관하게 지난 단원 자유 선택) → 회차 (1)(B)·(2)(B)[·(3)(B)]
+     · 고른 시험지 이름(예: 공통수학2 0101.두 점 사이의 거리(1)(B))을 보여 주고,
+       Drive PDF File ID 가 아직 없으면 `📄 PDF 대기`(한컴 PDF 업로드 후 연결됩니다),
+       js/75-daily.js 의 DAILY_TEST_PDF_MAP 에 ID 를 채우면 `📄 PDF 열기` · `🖨️ 인쇄` 버튼으로 자동 전환됩니다.
+     · `📝 시험명 칸에 넣기` → 그 학생 오늘 줄 「일일테스트」 시험명 칸에 1탭으로 넣고(저장은 줄의 저장 버튼) · `🖨️ 출력 체크` → 이 기기에 학생별 체크. -->
+<div class="modal hidden" id="dailyModal">
+  <div class="sheet daily" role="dialog" aria-labelledby="dailyTitle">
+    <div class="mhead dailyhead">
+      <b id="dailyTitle">📝 일일테스트</b>
+      <span class="who" id="dailyWho"></span>
+      <button class="mclose" id="dailyClose" type="button" title="닫기">✕</button>
+    </div>
+    <div class="dbar">
+      <span class="dbl">과목</span>
+      <div class="dsubj" id="dailySubj" role="group" aria-label="과목 선택"></div>
+    </div>
+    <div class="mbody dbody" id="dailyBody">
+      <div class="dsecline"><span class="dsecl">단원</span><span class="dsech">오늘 진도와 따로 — 지난 단원을 자유롭게 고릅니다</span></div>
+      <div class="dunits" id="dailyUnits" role="group" aria-label="단원 선택"></div>
+      <div class="dsecline"><span class="dsecl">시험지</span><span class="dsech">회차를 고르세요 — 유형이 많은 단원은 (3)(B) 까지</span></div>
+      <div class="drounds" id="dailyRounds" role="group" aria-label="회차 선택"></div>
+      <div class="dname" id="dailyName"></div>
+      <div class="dpdf" id="dailyPdf"></div>
+      <div class="dacts" id="dailyActs"></div>
+      <div class="dlast" id="dailyLast"></div>
+    </div>
+  </div>
+</div>
+
 <!-- ───── v91 — 🖨️ 출력됨 · ↪️ 이어서 보관 팝오버 (학생 줄 「🖨️ 출력」/「🖨️ 출력됨 · 단원」 · 「↪️ 이어서 · 내용」 → 저장 · 수정 · 오늘 진도에 넣기 · 해제) ───── -->
 <div class="modal hidden" id="prnPop">
   <div class="sheet prnpop" role="dialog" aria-labelledby="prnTitle">
@@ -884,20 +915,21 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=118"></script>
-<script src="js/08-datepicker.js?v=118"></script>
-<script src="js/10-core.js?v=118"></script>
-<script src="js/20-cache.js?v=118"></script>
-<script src="js/30-queue.js?v=118"></script>
-<script src="js/40-exams.js?v=118"></script>
-<script src="js/45-common.js?v=118"></script>
-<script src="js/50-input.js?v=118"></script>
-<script src="js/55-roster.js?v=118"></script>
-<script src="js/60-lookup.js?v=118"></script>
-<script src="js/65-files.js?v=118"></script>
-<script src="js/70-note.js?v=118"></script>
-<script src="js/80-todo.js?v=118"></script>
-<script src="js/90-events.js?v=118"></script>
-<script src="js/99-boot.js?v=118"></script>
+<script src="js/00-api.js?v=119"></script>
+<script src="js/08-datepicker.js?v=119"></script>
+<script src="js/10-core.js?v=119"></script>
+<script src="js/20-cache.js?v=119"></script>
+<script src="js/30-queue.js?v=119"></script>
+<script src="js/40-exams.js?v=119"></script>
+<script src="js/45-common.js?v=119"></script>
+<script src="js/50-input.js?v=119"></script>
+<script src="js/55-roster.js?v=119"></script>
+<script src="js/60-lookup.js?v=119"></script>
+<script src="js/65-files.js?v=119"></script>
+<script src="js/70-note.js?v=119"></script>
+<script src="js/75-daily.js?v=119"></script>
+<script src="js/80-todo.js?v=119"></script>
+<script src="js/90-events.js?v=119"></script>
+<script src="js/99-boot.js?v=119"></script>
 </body>
 </html>
