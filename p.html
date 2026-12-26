@@ -133,7 +133,8 @@ function pvTokInfo(tok){
 }
 function pvTokExpired(tok, nowMs){
   var i = pvTokInfo(tok);
-  if (!i || i.legacy) return true;                   // 형식 오류·구 영구 토큰 → 만료 안내
+  if (!i) return false;                              // 형식 오류 → 서버가 invalid_token 을 주어 「주소가 올바르지 않은」 안내
+  if (i.legacy) return true;                         // 구 영구 토큰(exp 없음) → 만료 안내
   if (i.exp <= 0) return false;                      // 상시
   return ((nowMs == null ? Date.now() : nowMs) / 1000) > i.exp;
 }
