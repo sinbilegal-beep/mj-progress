@@ -3589,3 +3589,42 @@ td.today .qb.daily:hover{background:#fff1d8;border-color:#d9b474;color:#7a4c0a}
   .dacts .btn{height:36px;font-size:12.5px}
   .dlastb{height:28px}
 }
+
+/* ═══════════════ v121 — 🧾 클큐 오답번호 입력 칸 (#dailyWrong · 학생 줄 미리보기 .qbprev)
+   · 오늘의 수업 입력 학생 줄 📝 일일테스트 모달 안 `클큐 오답번호` — 선택한 시험지 이름 자동 표시 · 틀린 번호 입력칸 ·
+     1~12번 미니 칩 토글(PC 한 줄 12개 · 모바일 6개×2줄) · `📝 오답번호 기록하기` · 오늘 기록 미리보기.
+   · 학생 줄 📝 일일테스트 버튼 옆 .qbprev — 오늘 기록이 있으면 `오답: 3, 7, 11`(만점이면 `만점`), 없으면 hidden.
+   · 기본 테마 공통(PC ≥769px · 모바일 ≤768px). 브라운 테마는 theme-braun.css 끝 v121 블록. */
+.dwsec{display:flex;flex-direction:column;gap:6px;margin:11px 0 4px;padding:10px 11px;
+  border:1px solid #dbe6f5;border-radius:10px;background:#f8fbff}
+.dwtest{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.dwtest .dwtestl{flex:0 0 auto;font-size:10.5px;font-weight:900;color:#3f6fb0;letter-spacing:.1px}
+.dwtest .dwtestn{min-width:0;font-size:12.5px;font-weight:800;color:#17324d;letter-spacing:-.2px;word-break:keep-all}
+.dwinput{display:block;width:100%;height:38px;border:1px solid #dbe3ee;border-radius:8px;padding:0 11px;
+  background:#fff;font-family:inherit;font-size:13.5px;font-weight:700;color:#17324d;letter-spacing:-.2px}
+.dwinput::placeholder{color:#7d8ea6;font-weight:600}
+.dwinput:focus{outline:2px solid #cfe0fb;border-color:#8fb6f4}
+.dwchips{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.dwq{height:28px;border:1px solid #dbe3ee;background:#fff;border-radius:7px;padding:0;
+  font-family:inherit;font-size:12px;font-weight:800;color:#41566f;line-height:1;cursor:pointer;
+  font-variant-numeric:tabular-nums}
+.dwq:hover{background:#f4f8ff;border-color:#bed3f2}
+.dwq.on{background:#1d4fd7;border-color:#1d4fd7;color:#fff}
+.dwacts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dwacts .dwrec{height:32px;font-size:12px}
+.dwprev{font-size:11.5px;font-weight:700;color:#5d6f88;letter-spacing:-.1px}
+.dwprev.on{color:#0b6b57}
+.dwprev .dwprevl{margin-right:5px;font-size:10.5px;font-weight:900;color:#3f6fb0;letter-spacing:.1px}
+.dwprev .dwprevv{font-size:12px;font-weight:800;color:#0b6b57}
+/* 학생 줄 📝 일일테스트 버튼 옆 — 오늘 클큐 오답번호 미리보기 칩 */
+td.today .qbprev{display:inline-flex;align-items:center;height:23px;border-radius:6px;padding:0 7px;
+  border:1px solid #cfe0f7;background:#eef5ff;color:#1d4fd7;font-size:10.5px;font-weight:800;
+  letter-spacing:-.2px;line-height:1;white-space:nowrap}
+@media (max-width:768px){
+  .dwsec{padding:9px 10px}
+  .dwinput{height:40px;font-size:14px}
+  .dwchips{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+  .dwq{height:32px;font-size:13px}
+  .dwacts .dwrec{height:38px;font-size:13px}
+  td.today .qbprev{height:27px;font-size:11.5px;padding:0 9px}
+}

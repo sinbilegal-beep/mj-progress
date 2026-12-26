@@ -48,8 +48,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=120">
-<link rel="stylesheet" href="css/theme-braun.css?v=120">
+<link rel="stylesheet" href="css/app.css?v=121">
+<link rel="stylesheet" href="css/theme-braun.css?v=121">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -85,7 +85,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v120</div>
+      <div class="s">v121</div>
     </div>
   </div>
   <div class="tbar">
@@ -723,13 +723,16 @@
   </div>
 </div>
 
-<!-- ───── v119 — 📝 일일테스트 독립 선택 칸 (오늘 진도·개념노트와 따로) ─────
+<!-- ───── v119 — 📝 일일테스트 독립 선택 칸 (오늘 진도·개념노트와 따로) · v121 — 🧾 클큐 오답번호 입력 칸 ─────
      진입: 📋 오늘의 수업 입력 학생 줄 「오늘 진도 입력」 칸 위 `📝 일일테스트` 버튼 (개념노트 · 문제풀이 · 시험대비 옆).
      · 과목 칩(교재목차 13과목) → 단원 목록(0101~ · 오늘 진도와 무관하게 지난 단원 자유 선택) → 회차 (1)(B)·(2)(B)[·(3)(B)]
      · 고른 시험지 이름(예: 공통수학2 0101.두 점 사이의 거리(1)(B))을 보여 주고,
        Drive PDF File ID 가 아직 없으면 `📄 PDF 대기`(한컴 PDF 업로드 후 연결됩니다),
        js/75-daily.js 의 DAILY_TEST_PDF_MAP 에 ID 를 채우면 `📄 PDF 열기` · `🖨️ 인쇄` 버튼으로 자동 전환됩니다.
-     · `📝 시험명 칸에 넣기` → 그 학생 오늘 줄 「일일테스트」 시험명 칸에 1탭으로 넣고(저장은 줄의 저장 버튼) · `🖨️ 출력 체크` → 이 기기에 학생별 체크. -->
+     · `📝 시험명 칸에 넣기` → 그 학생 오늘 줄 「일일테스트」 시험명 칸에 1탭으로 넣고(저장은 줄의 저장 버튼) · `🖨️ 출력 체크` → 이 기기에 학생별 체크.
+     · v121 `#dailyWrong` — 클큐 오답번호: 선택한 시험지 이름 자동 표시 · 틀린 번호 입력칸(inputmode=text) · 1~12번 미니 칩 토글
+       · `📝 오답번호 기록하기` → 오늘 줄 🔒 교사 메모에 `[클큐오답: 시험지 | 3, 7, 11]`(다 맞으면 `| 만점`) 태그로 기록(같은 시험지 태그는 덮어쓰기 · 저장은 줄의 저장 버튼).
+       · `#dailyWrongPrev` — 오늘 기록이 있으면 `오답: 3, 7, 11`(만점이면 `만점`) 미리보기. 학부모 문자에는 내부 태그가 나가지 않습니다. -->
 <div class="modal hidden" id="dailyModal">
   <div class="sheet daily" role="dialog" aria-labelledby="dailyTitle">
     <div class="mhead dailyhead">
@@ -748,6 +751,16 @@
       <div class="drounds" id="dailyRounds" role="group" aria-label="회차 선택"></div>
       <div class="dname" id="dailyName"></div>
       <div class="dpdf" id="dailyPdf"></div>
+      <div class="dwsec" id="dailyWrong">
+        <div class="dsecline"><span class="dsecl">클큐 오답번호</span><span class="dsech">틀린 번호를 톡톡 찍거나 직접 씁니다 — 다 맞으면 비워둠</span></div>
+        <div class="dwtest" id="dailyWrongTest"></div>
+        <input type="text" id="dailyWrongInput" class="dwinput" autocomplete="off" inputmode="text" placeholder="예: 3, 7, 11 (다 맞으면 비워둠)" aria-label="클큐 오답번호 — 틀린 번호">
+        <div class="dwchips" id="dailyWrongChips" role="group" aria-label="1~12번 빠른 선택"></div>
+        <div class="dwacts">
+          <button type="button" class="btn primary mini dwrec" id="dailyWrongRec" title="고른 시험지 이름과 오답번호를 오늘 줄의 🔒 교사 메모(학부모 비공개)에 [클큐오답: 시험지 | 번호] 로 기록합니다 — 저장은 줄의 저장 버튼">📝 오답번호 기록하기</button>
+          <span class="dwprev none" id="dailyWrongPrev">오늘 기록 없음</span>
+        </div>
+      </div>
       <div class="dacts" id="dailyActs"></div>
       <div class="dlast" id="dailyLast"></div>
     </div>
@@ -915,21 +928,21 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=120"></script>
-<script src="js/08-datepicker.js?v=120"></script>
-<script src="js/10-core.js?v=120"></script>
-<script src="js/20-cache.js?v=120"></script>
-<script src="js/30-queue.js?v=120"></script>
-<script src="js/40-exams.js?v=120"></script>
-<script src="js/45-common.js?v=120"></script>
-<script src="js/50-input.js?v=120"></script>
-<script src="js/55-roster.js?v=120"></script>
-<script src="js/60-lookup.js?v=120"></script>
-<script src="js/65-files.js?v=120"></script>
-<script src="js/70-note.js?v=120"></script>
-<script src="js/75-daily.js?v=120"></script>
-<script src="js/80-todo.js?v=120"></script>
-<script src="js/90-events.js?v=120"></script>
-<script src="js/99-boot.js?v=120"></script>
+<script src="js/00-api.js?v=121"></script>
+<script src="js/08-datepicker.js?v=121"></script>
+<script src="js/10-core.js?v=121"></script>
+<script src="js/20-cache.js?v=121"></script>
+<script src="js/30-queue.js?v=121"></script>
+<script src="js/40-exams.js?v=121"></script>
+<script src="js/45-common.js?v=121"></script>
+<script src="js/50-input.js?v=121"></script>
+<script src="js/55-roster.js?v=121"></script>
+<script src="js/60-lookup.js?v=121"></script>
+<script src="js/65-files.js?v=121"></script>
+<script src="js/70-note.js?v=121"></script>
+<script src="js/75-daily.js?v=121"></script>
+<script src="js/80-todo.js?v=121"></script>
+<script src="js/90-events.js?v=121"></script>
+<script src="js/99-boot.js?v=121"></script>
 </body>
 </html>

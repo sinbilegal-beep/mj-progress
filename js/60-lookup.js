@@ -802,9 +802,9 @@ function msgDateShort(date){
   var head = (y === ymd(new Date()).slice(0,4)) ? md : (y + '.' + md);
   return head + (dow ? '(' + dow + ')' : '');
 }
-/** 문자용 일일테스트 표기 — 「시험명 (점수)」 (한쪽만 있으면 그 값만) */
+/** 문자용 일일테스트 표기 — 「시험명 (점수)」 (한쪽만 있으면 그 값만) · v121 — [클큐오답: …] 내부 태그는 지웁니다 */
 function msgTestLabel(v){
-  var p = testSplit(v);
+  var p = testSplit(typeof clqStrip === 'function' ? clqStrip(v) : v);
   return p.name && p.score ? (p.name + ' (' + p.score + ')') : (p.name || p.score || '');
 }
 /** 결석 문자의 「• 내용 :」 — 오늘 진도와 과제를 한 줄로. 같은 말이 겹치면 긴 쪽만 남깁니다. */
@@ -1108,9 +1108,12 @@ function buildMsgAt(name, date, shift){
   var C = MSG_CATS[cat] || MSG_CATS.report;
   var key = msgKeyOf(date, name);
   var s = typeof shift === 'number' ? shift : msgShift(key);
-  var content = rec ? String(rec.content || '').trim() : '';
-  var note = rec ? String(rec.note || '').trim() : '';
-  var test = rec ? String(rec.test || '').trim() : '';
+  // v121 — 🔒 교사 메모(rec.memo)는 원래 이 함수에서 쓰지 않습니다. 진도·과제·일일테스트 칸에 [클큐오답: …] 태그가
+  //        섞여 들어가도 학부모 문자에는 나가지 않도록 clqStrip 으로 지웁니다.
+  var cs = (typeof clqStrip === 'function') ? clqStrip : function(x){ return String(x == null ? '' : x).trim(); };
+  var content = rec ? cs(String(rec.content || '').trim()) : '';
+  var note = rec ? cs(String(rec.note || '').trim()) : '';
+  var test = rec ? cs(String(rec.test || '').trim()) : '';
   var day = msgDateShort(date);
   var lead = msgPickAt(C.lead, key, 'h', s);
   var closing = msgPickAt(C.close, key, 'c', s);

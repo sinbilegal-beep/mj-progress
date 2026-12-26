@@ -844,6 +844,16 @@ function wire(){
     var b = e.target.closest('[data-dlast]');
     if (b) dailyPickLast();
   });
+  /* v121 — 🧾 클큐 오답번호 — 1~12번 칩 토글 · 입력칸 직접 입력 · 📝 오답번호 기록하기(Enter) */
+  if ($('#dailyWrongChips')) $('#dailyWrongChips').addEventListener('click', function(e){
+    var b = e.target.closest('[data-dwq]');
+    if (b) dailyWrongToggle(b.dataset.dwq);
+  });
+  if ($('#dailyWrongInput')) $('#dailyWrongInput').addEventListener('input', function(){ dailyWrongInput(this.value); });
+  if ($('#dailyWrongInput')) $('#dailyWrongInput').addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); dailyWrongRecord(); }
+  });
+  if ($('#dailyWrongRec')) $('#dailyWrongRec').addEventListener('click', dailyWrongRecord);
 
   /* v91 — 🖨️ 출력됨 보관 팝오버 (#prnPop) — 저장(보관) · 수정 · ✅ 사용 완료(해제) */
   if ($('#prnClose')) $('#prnClose').addEventListener('click', prnClosePop);

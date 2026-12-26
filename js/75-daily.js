@@ -1,5 +1,5 @@
 /* 75-daily.js
- * 📝 일일테스트 독립 선택 칸 (v119)
+ * 📝 일일테스트 독립 선택 칸 (v119) + 🧾 클큐 오답번호 입력 칸 (v121)
  *
  * 「오늘의 수업 입력」 학생 줄 「오늘 진도 입력」 칸 위 `📝 일일테스트` 버튼 → #dailyModal.
  *   · 과목 칩(교재목차 13과목) → 단원 목록(0101~ · 오늘 진도·개념노트와 무관하게 지난 단원 자유 선택)
@@ -13,6 +13,16 @@
  *     (칸의 값만 채우고 초안 표시까지 — 시트 저장은 그 줄의 저장 버튼 그대로 · 서버 쓰기 0)
  *   · `🖨️ 출력 체크` — 이 기기에만 저장하는 학생별 출력 체크(최근 1건) — 다음에 열면 `최근 선택` 칩으로 보입니다.
  *   · 화면 전용(v119) — 서버(gs/) 변경 0 · 시트 변경 0.
+ *
+ * v121 — 🧾 클큐 오답번호 (틀린 번호 · 1~12번 빠른 토글 · 교사 메모 태그)
+ *   · #dailyModal 안 `클큐 오답번호` 섹션 — 선택한 시험지 이름 자동 표시 · 틀린 번호 입력칸
+ *     (placeholder `예: 3, 7, 11 (다 맞으면 비워둠)`) · 1~12번 미니 칩 토글(누르면 입력칸에 넣기/빼기 · 13번 이상은 직접 입력).
+ *   · `📝 오답번호 기록하기` → 오늘 줄의 🔒 교사 메모(누적기록 F열 · 학부모에게 보내지 않는 메모)에 표준 태그로 기록:
+ *       [클큐오답: 공통수학1 0202.이차방정식의풀이(1)(B) | 3, 7, 11]   (다 맞으면 | 만점)
+ *     이미 같은 시험지의 태그가 있으면 새로 덧붙이지 않고 그 태그만 덮어쓰기(교체). 저장은 그 줄의 저장 버튼 그대로.
+ *   · 미리보기 — 학생 카드 📝 일일테스트 버튼 옆 `.qbprev`(`오답: 3, 7, 11` / `만점`) · 모달의 `오늘 기록됨 · 오답: …`.
+ *   · 학부모 문자 미노출 — 교사 메모는 문자에 쓰지 않고, 진도·과제·일일테스트 칸에 태그가 섞여도 clqStrip 으로 지웁니다(60-lookup.js).
+ *   · 화면 전용(v121) — 서버(gs/) 변경 0 · 시트 변경 0.
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -37,8 +47,8 @@ var DAILY_TEST_ROUND_MAX = 5;
 var DAILY_KEY_LAST = 'mj_daily_last_v1';   // 기기에 마지막으로 고른 과목·단원·회차
 var DAILY_KEY_SEL = 'mj_daily_sel_v1';     // 선생님|학생 → 최근 선택 · 출력 체크 (이 기기에만)
 
-/* 모달 상태 — open · 이름 · 줄 종류(특강 등) · 과목 · 단원 코드 · 회차(1~) */
-var DAILY = { open: false, name: '', kind: '', subj: '', code: '', round: 1 };
+/* 모달 상태 — open · 이름 · 줄 종류(특강 등) · 과목 · 단원 코드 · 회차(1~) · 오답번호 입력(wrong · wrongTn) */
+var DAILY = { open: false, name: '', kind: '', subj: '', code: '', round: 1, wrong: '', wrongTn: '' };
 
 /* ───────────── 시험지 이름 · PDF 맵 도우미 (검사하기 쉬운 순수 함수) ───────────── */
 
@@ -199,6 +209,8 @@ function dailyOpen(student, kind){
   var wr = (rec && rec.subj === subj && rec.code === code) ? rec.round
     : ((last.units && last.units[subj]) ? last.units[subj].round : 1);
   DAILY.round = (wr >= 1 && wr <= n) ? Number(wr) : 1;
+  DAILY.wrong = '';      // v121 — 열 때마다 그 시험지의 오늘 기록(또는 빈칸)으로 다시 채웁니다
+  DAILY.wrongTn = '';
 
   dailyRemember();
   var box = $('#dailyModal');
@@ -340,6 +352,196 @@ function dailyCheck(){
   dailyRender();
 }
 
+/* ───────────── v121 — 클큐 오답번호 (틀린 번호 · 1~12번 빠른 토글 · 교사 메모 태그) ─────────────
+ *  · 오늘 줄의 🔒 교사 메모(누적기록 F열 · 학부모에게 보내지 않는 메모)에 표준 태그로 기록합니다.
+ *      [클큐오답: 공통수학1 0202.이차방정식의풀이(1)(B) | 3, 7, 11]   (다 맞으면 | 만점)
+ *  · 같은 시험지의 태그가 이미 있으면 새로 덧붙이지 않고 교체(덮어쓰기)합니다.
+ *  · 교사 메모는 학부모 문자(60-lookup.js buildMsgAt)에 들어가지 않습니다.
+ *    진도·과제·일일테스트 칸에 [클큐오답: …] 가 섞여도 clqStrip 으로 지웁니다.
+ */
+
+/** 입력한 틀린 번호에서 숫자만 — 중복 제거 · 오름차순 (예: '11, 3, 7' → [3, 7, 11] · 전각 숫자 허용) */
+function dailyWrongNums(v){
+  var s = String(v == null ? '' : v).replace(/[０-９]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); });
+  var m = s.match(/\d+/g) || [], out = [], seen = {}, i, n;
+  for (i = 0; i < m.length; i++){
+    n = parseInt(m[i], 10);
+    if (!(n > 0) || seen[n]) continue;
+    seen[n] = 1; out.push(n);
+  }
+  out.sort(function(a, b){ return a - b; });
+  return out;
+}
+/** 저장할 오답 표기 — 숫자·쉼표·공백만 있으면 '3, 7, 11' 로 정리 · 비면 '만점' · 그 밖의 글은 그대로 */
+function dailyWrongCanon(v){
+  var s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  if (!s) return '만점';
+  if (/^(만점|0)$/.test(s)) return '만점';
+  if (/^[0-9０-９\s,，、;；\/·~\-–]+$/.test(s)){
+    var nums = dailyWrongNums(s);
+    return nums.length ? nums.join(', ') : '만점';
+  }
+  return s;
+}
+/** 표준 태그 — [클큐오답: 시험지 | 3, 7, 11] · 다 맞으면 | 만점 · 시험지가 없으면 '' */
+function dailyWrongTag(test, wrong){
+  var t = String(test == null ? '' : test).trim();
+  if (!t) return '';
+  return '[클큐오답: ' + t + ' | ' + dailyWrongCanon(wrong) + ']';
+}
+/** 메모 글에서 [클큐오답: …] 태그 모두 — [{test, wrong, raw, index}] */
+function dailyWrongTags(text){
+  var s = String(text == null ? '' : text), out = [], re = /\[클큐오답:\s*([^|\]]+?)\s*\|\s*([^\]]*?)\s*\]/g, m;
+  while ((m = re.exec(s))){
+    out.push({ test: String(m[1]).trim(), wrong: String(m[2]).trim() || '만점', raw: m[0], index: m.index });
+  }
+  return out;
+}
+/** 그 시험지의 마지막(최근) 태그 — 없으면 null */
+function dailyWrongFor(text, test){
+  var tags = dailyWrongTags(text), t = String(test == null ? '' : test).trim(), hit = null;
+  for (var i = 0; i < tags.length; i++) if (tags[i].test === t) hit = tags[i];
+  return hit;
+}
+/** 메모에서 가장 최근 태그 — 없으면 null */
+function dailyWrongLatest(text){
+  var tags = dailyWrongTags(text);
+  return tags.length ? tags[tags.length - 1] : null;
+}
+/** 미리보기 글 — '오답: 3, 7, 11' · 만점이면 '만점' */
+function dailyWrongLabel(wrong){
+  var w = String(wrong == null ? '' : wrong).trim() || '만점';
+  return w === '만점' ? '만점' : ('오답: ' + w);
+}
+/** 메모 글에 태그를 반영 — 같은 시험지 태그가 있으면 그 자리를 바꿔치기(중복은 하나로) · 없으면 끝에 새 줄로 */
+function dailyWrongApplyMemo(memo, test, tag){
+  var s = String(memo == null ? '' : memo);
+  var t = String(test == null ? '' : test).trim();
+  if (!t || !tag) return s;
+  var re = /\[클큐오답:\s*([^|\]]+?)\s*\|\s*([^\]]*?)\s*\]/g, m, out = '', last = 0, placed = false, dropped = false;
+  while ((m = re.exec(s))){
+    out += s.slice(last, m.index);
+    if (String(m[1]).trim() === t){
+      if (!placed){ out += tag; placed = true; }     // v121 — 덮어쓰기(교체)
+      else dropped = true;                            // 같은 시험지 중복 태그는 하나로
+    } else {
+      out += m[0];
+    }
+    last = m.index + m[0].length;
+  }
+  out += s.slice(last);
+  if (placed){
+    if (dropped) out = out.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
+  } else {
+    out = String(out).trim() ? (String(out).replace(/\s+$/, '') + '\n' + tag) : tag;
+  }
+  return out;
+}
+/** 학부모 문자용 — [클큐오답: …] 내부 태그를 지웁니다 (교사 메모는 문자에 쓰지 않지만 진도·과제·시험 칸에 섞여도 안전하게) */
+function clqStrip(v){
+  var s = String(v == null ? '' : v);
+  if (s.indexOf('[클큐오답') < 0) return s.trim();
+  s = s.replace(/[ \t]*\[클큐오답:[^\]]*\][ \t]*/g, ' ');
+  return s.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').replace(/[ \t]{2,}/g, ' ').trim();
+}
+
+/** 오늘 줄의 교사 메모 글 — 줄이 있으면 그 칸의 값(초안 포함), 없으면 저장된 기록의 메모 */
+function dailyMemoOf(name, kind){
+  var tr = null;
+  if (typeof rowByName === 'function'){ tr = rowByName(name, kind || ''); if (!tr) tr = rowByName(name); }
+  if (tr){ var ta = tr.querySelector('td.memo textarea'); if (ta) return String(ta.value || ''); }
+  var rec = (typeof recOn === 'function') ? recOn(name, S.date, kind || '') : null;
+  return rec ? String(rec.memo || '') : '';
+}
+
+/** 모달의 오답번호 미리보기 · 1~12번 칩 상태를 지금 입력값으로 다시 그립니다 */
+function dailyWrongPaint(){
+  var wi = $('#dailyWrongInput');
+  var nums = dailyWrongNums(wi ? wi.value : (DAILY.wrong || ''));
+  var ch = $('#dailyWrongChips');
+  if (ch){
+    var h = '';
+    for (var i = 1; i <= 12; i++){
+      var on = nums.indexOf(i) >= 0;
+      h += '<button type="button" class="dwq' + (on ? ' on' : '') + '" data-dwq="' + i + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + i + '번 ' + (on ? '빼기' : '넣기') + '">' + i + '</button>';
+    }
+    ch.innerHTML = h;
+  }
+  var pv = $('#dailyWrongPrev');
+  if (pv){
+    var tn = dailyCurrentName();
+    var tag = tn ? dailyWrongFor(dailyMemoOf(DAILY.name, DAILY.kind), tn) : null;
+    if (tag){
+      pv.className = 'dwprev on';
+      pv.innerHTML = '<span class="dwprevl">오늘 기록됨</span> <b class="dwprevv">' + esc(dailyWrongLabel(tag.wrong)) + '</b>';
+    } else {
+      pv.className = 'dwprev none';
+      pv.textContent = '오늘 기록 없음';
+    }
+  }
+}
+
+/** 입력칸에 직접 쓴 글 — 상태에 기억하고 칩·미리보기만 맞춥니다 (입력칸 값은 건드리지 않음) */
+function dailyWrongInput(v){
+  DAILY.wrong = String(v == null ? '' : v);
+  dailyWrongPaint();
+}
+
+/** 1~12번 칩 토글 — 입력칸에 번호를 넣거나 빼고 오름차순 '3, 7, 11' 로 정리 (13번 이상은 직접 입력) */
+function dailyWrongToggle(n){
+  if (!DAILY.open) return;
+  n = parseInt(n, 10) || 0;
+  if (!(n >= 1 && n <= 12)) return;
+  var wi = $('#dailyWrongInput');
+  var nums = dailyWrongNums(wi ? wi.value : DAILY.wrong);
+  var at = nums.indexOf(n);
+  if (at >= 0) nums.splice(at, 1); else nums.push(n);
+  nums.sort(function(a, b){ return a - b; });
+  var next = nums.length ? nums.join(', ') : '';
+  if (wi) wi.value = next;
+  DAILY.wrong = next;
+  dailyWrongPaint();
+}
+
+/** 📝 오답번호 기록하기 — 오늘 줄 교사 메모에 [클큐오답: 시험지 | 번호] 태그를 넣습니다 (저장은 줄의 저장 버튼) */
+function dailyWrongRecord(){
+  var tn = dailyCurrentName();
+  var nm = DAILY.name;
+  if (!DAILY.open || !tn || !nm) return;
+  var wi = $('#dailyWrongInput');
+  var wrong = dailyWrongCanon(wi ? wi.value : DAILY.wrong);
+  var tag = dailyWrongTag(tn, wrong);
+  var tr = null;
+  if (typeof rowByName === 'function'){ tr = rowByName(nm, DAILY.kind || ''); if (!tr) tr = rowByName(nm); }
+  if (!tr){ toast('오늘 줄을 찾지 못했습니다. 오늘의 수업 입력에서 다시 열어 주세요.', true); return; }
+  var memoEl = tr.querySelector('td.memo textarea');
+  if (!memoEl){ toast('교사 메모 칸을 찾지 못했습니다.', true); return; }
+  var before = String(memoEl.value || '');
+  var next = dailyWrongApplyMemo(before, tn, tag);
+  memoEl.value = next;
+  var fired = false;
+  try {
+    if (typeof Event === 'function' && memoEl.dispatchEvent){
+      memoEl.dispatchEvent(new Event('input', { bubbles: true }));
+      fired = true;
+    }
+  } catch(e){ fired = false; }
+  if (!fired){
+    /* 검사 환경처럼 이벤트가 없으면 초안을 직접 만듭니다 (화면의 input 처리와 같은 모양) */
+    try {
+      var ta = tr.querySelector('td.today textarea'), ni = tr.querySelector('td.note textarea');
+      S.drafts[k2(S.date, tr.dataset.name)] = { content: ta ? ta.value : '', note: ni ? ni.value : '', test: testOf(tr), memo: next };
+    } catch(e2){}
+  }
+  DAILY.wrong = (wrong === '만점') ? '' : wrong;
+  try { if (typeof patchRow === 'function') patchRow(tr); } catch(e3){}
+  dailyClose();
+  toast('📝 ' + nm + ' 님 오답번호를 기록했습니다 — ' + dailyWrongLabel(wrong) + '. 저장을 누르세요.');
+  try { if (tr.scrollIntoView) tr.scrollIntoView({ block: 'center' }); } catch(e4){}
+  var sv = tr.querySelector('td.act .btnrow');
+  try { if (sv && sv.focus) sv.focus(); } catch(e5){}
+}
+
 /* ───────────── 그리기 ───────────── */
 
 function dailyRender(){
@@ -411,6 +613,19 @@ function dailyRender(){
       '<button type="button" class="btn primary mini dput" data-dact="put" title="' + esc('이 시험지 이름을 ' + DAILY.name + ' 님 오늘 줄의 「일일테스트」 시험명 칸에 넣습니다 — 저장은 그 줄의 저장 버튼') + '">📝 시험명 칸에 넣기</button>' +
       '<button type="button" class="btn ghost mini dchk' + (checked ? ' on' : '') + '" data-dact="check" aria-pressed="' + (checked ? 'true' : 'false') + '" title="' + esc('이 학생에게 이 일일테스트를 출력했는지 이 기기에 체크해 둡니다') + '">' + (checked ? '✓ 출력 체크됨' : '🖨️ 출력 체크') + '</button>';
   }
+
+  /* v121 — 클큐 오답번호 — 선택한 시험지 이름 자동 표시 · 시험지가 바뀌면 그 시험지의 기록(또는 빈칸)으로 */
+  var wt = $('#dailyWrongTest');
+  if (wt) wt.innerHTML = tn
+    ? '<span class="dwtestl">시험지</span><b class="dwtestn">' + esc(tn) + '</b>'
+    : '<span class="dwtestl">시험지</span><b class="dwtestn">단원을 골라 주세요</b>';
+  if (DAILY.wrongTn !== tn){
+    DAILY.wrongTn = tn;
+    var wtag0 = tn ? dailyWrongFor(dailyMemoOf(DAILY.name, DAILY.kind), tn) : null;
+    DAILY.wrong = (wtag0 && wtag0.wrong !== '만점') ? wtag0.wrong : '';
+    var wi0 = $('#dailyWrongInput'); if (wi0) wi0.value = DAILY.wrong;
+  }
+  dailyWrongPaint();
 
   /* 최근 선택 · 출력 체크 기록 (이 학생) */
   var lb = $('#dailyLast');

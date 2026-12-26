@@ -1706,3 +1706,20 @@ html[data-theme="braun"] .dchk.on{background:#3F7A4E;border-color:#3F7A4E;color:
 html[data-theme="braun"] .dlastb{background:#EAE9E4;border:1px solid #B9B8B2;color:#1C1C1E}
 html[data-theme="braun"] .dlastb.same{background:#1C1C1E;border-color:#1C1C1E;color:#F2F1EC}
 html[data-theme="braun"] .dlastnone{color:#33332F}
+
+/* ═══════════════ v121 — 🧾 클큐 오답번호 입력 칸 (브라운 테마 · html[data-theme="braun"] 스코프만)
+   · 기본 테마 블록(css/app.css 끝)과 같은 구조 — #dailyWrong · 학생 줄 .qbprev. */
+html[data-theme="braun"] .dwsec{background:#EAE9E4;border:1px solid #CFCEC8}
+html[data-theme="braun"] .dwtest .dwtestl{color:#33332F}
+html[data-theme="braun"] .dwtest .dwtestn{color:#1C1C1E}
+html[data-theme="braun"] .dwinput{background:#fff;border:1px solid #B9B8B2;border-radius:4px;color:#1C1C1E}
+html[data-theme="braun"] .dwinput::placeholder{color:#52524E}
+html[data-theme="braun"] .dwinput:focus{outline:2px solid #C98A12;border-color:#C98A12}
+html[data-theme="braun"] .dwq{background:#EAE9E4;border:1px solid #B9B8B2;border-radius:4px;color:#1C1C1E}
+html[data-theme="braun"] .dwq:hover{background:#D8D7D1;border-color:#9C9B95}
+html[data-theme="braun"] .dwq.on{background:#1C1C1E;border-color:#1C1C1E;color:#F2F1EC}
+html[data-theme="braun"] .dwprev{color:#33332F}
+html[data-theme="braun"] .dwprev.on{color:#2F6B3F}
+html[data-theme="braun"] .dwprev .dwprevl{color:#33332F}
+html[data-theme="braun"] .dwprev .dwprevv{color:#2F6B3F}
+html[data-theme="braun"] td.today .qbprev{background:#EAE9E4;border:1px solid #C98A12;color:#1C1C1E}

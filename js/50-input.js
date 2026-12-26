@@ -1552,6 +1552,7 @@ function rowFor(name, idx, total, isSpRow, entry){
   var memo = draft ? (draft.memo || '') : (rec ? (rec.memo || '') : '');
   var test = draft ? (draft.test || '') : (rec ? (rec.test || '') : '');
   var tp = testSplit(test);
+  var wprev = (typeof dailyWrongLatest === 'function') ? dailyWrongLatest(memo) : null;   // v121 — 오늘 클큐 오답번호 미리보기
   var exOn = isSp ? null : extraOf(name, S.date, S.day);
   // v116 — 독립 보강 줄(entry.x)과 같은 날 정규 수업 + 보강(exOn)을 구분합니다.
   //   정규 줄(entry.x=false)에 같은 날 보강예약이 있으면 mk — 정규 1줄 그대로 + `+ 보강` 배지(진도·테스트·과제·출결·문자를 한 칸에 기록)
@@ -1628,6 +1629,7 @@ function rowFor(name, idx, total, isSpRow, entry){
         '<button type="button" class="qb" data-act="qprob" title="오늘 진도 칸에 [문제풀이] 줄을 넣고 바로 이어 적을 수 있게 합니다">문제풀이</button>' +
         '<button type="button" class="qb" data-act="qexam" title="오늘 진도 칸에 [시험대비] 줄을 넣고 바로 이어 적을 수 있게 합니다">시험대비</button>' +
         '<button type="button" class="qb daily" data-act="daily" title="오늘 진도와 따로 — 과목·단원을 골라 일일테스트 (1)(B)·(2)(B) 를 열고, 고른 시험지 이름을 이 학생의 일일테스트 시험명 칸에 넣습니다">📝 일일테스트</button>' +
+        '<span class="qbprev' + (wprev ? '' : ' hidden') + '" data-qbprev' + (wprev ? ' title="' + esc('오늘 클큐 오답번호 · ' + wprev.test) + '"' : '') + '>' + (wprev ? esc(dailyWrongLabel(wprev.wrong)) : '') + '</span>' +   /* v121 — 오답: 3, 7, 11 / 만점 */
       '</div>' +
       '<textarea rows="1" placeholder="오늘 다룬 진도 (교재·단원·페이지)">' + esc(content) + '</textarea></td>' +
     '<td class="note"><textarea rows="1" placeholder="과제·특이사항">' + esc(note) + '</textarea></td>' +
@@ -1680,6 +1682,13 @@ function patchRow(tr){
   }
   var mta = tr.querySelector('td.memo textarea');
   tr.classList.toggle('has-memo', !!(mta && String(mta.value || '').trim()));   // v98 — 메모 값 유무
+  var wqEl = tr.querySelector('.qbprev');      // v121 — 오답번호 미리보기 칩(.qbprev)도 지금 메모로
+  if (wqEl){
+    var wq = (typeof dailyWrongLatest === 'function') ? dailyWrongLatest(mta ? mta.value : '') : null;
+    wqEl.classList.toggle('hidden', !wq);
+    wqEl.textContent = wq ? dailyWrongLabel(wq.wrong) : '';
+    wqEl.title = wq ? ('오늘 클큐 오답번호 · ' + wq.test) : '';
+  }
   var mkTag = tr.querySelector('.tag-mk');      // v116 — 같은 날 정규 수업 + 보강: 출석 저장으로 끝났으면 「보강완료」
   if (mkTag){
     var mkDoneNow = extraDoneFor(S.t, S.date, name);
