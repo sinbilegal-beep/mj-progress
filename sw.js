@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v119)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v120)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -112,33 +112,37 @@
  *        · `🖨️ 출력 체크` — 이 기기에만 저장하는 학생별 출력 체크(최근 1건 · 최근 선택 칩으로 돌아가기) · Esc·바깥 클릭 닫기
  *        · 기본 · 브라운 테마 · 모바일(≤768px) 카드 · PC(≥769px) 표 모두 대응 · v118 모바일 2줄 헤더 100% 보존
  *        · 앱 표기 v119 · 에셋 ?v=119 · SW 캐시 mj-shell-v55
+ * v120 — 📝 일일테스트 회차 추가: 중3-1 0201.다항식의 곱셈 (3)(B) (화면 전용 · 서버 배포 142 그대로 · 시트 변경 0)
+ *        · js/75-daily.js DAILY_TEST_EXTRA_ROUNDS 에 `'중3-1 0201': 3` 추가 (기존 `'공통수학2 0203': 3` 유지)
+ *        · 중3-1 → 0201.다항식의 곱셈 선택 시 회차 버튼 (1)(B) · (2)(B) · (3)(B) 3개 · (3)(B) 시험지 이름 `중3-1 0201.다항식의 곱셈(3)(B)`
+ *        · 앱 표기 v120 · 에셋 ?v=120 · SW 캐시 mj-shell-v56
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v55';
+const CACHE_NAME = 'mj-shell-v56';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=119',
-  './css/theme-braun.css?v=119',
-  './js/00-api.js?v=119',
-  './js/08-datepicker.js?v=119',
-  './js/10-core.js?v=119',
-  './js/20-cache.js?v=119',
-  './js/30-queue.js?v=119',
-  './js/40-exams.js?v=119',
-  './js/45-common.js?v=119',
-  './js/50-input.js?v=119',
-  './js/55-roster.js?v=119',
-  './js/60-lookup.js?v=119',
-  './js/65-files.js?v=119',
-  './js/70-note.js?v=119',
-  './js/75-daily.js?v=119',
-  './js/80-todo.js?v=119',
-  './js/90-events.js?v=119',
-  './js/99-boot.js?v=119',
+  './css/app.css?v=120',
+  './css/theme-braun.css?v=120',
+  './js/00-api.js?v=120',
+  './js/08-datepicker.js?v=120',
+  './js/10-core.js?v=120',
+  './js/20-cache.js?v=120',
+  './js/30-queue.js?v=120',
+  './js/40-exams.js?v=120',
+  './js/45-common.js?v=120',
+  './js/50-input.js?v=120',
+  './js/55-roster.js?v=120',
+  './js/60-lookup.js?v=120',
+  './js/65-files.js?v=120',
+  './js/70-note.js?v=120',
+  './js/75-daily.js?v=120',
+  './js/80-todo.js?v=120',
+  './js/90-events.js?v=120',
+  './js/99-boot.js?v=120',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',
