@@ -1675,8 +1675,8 @@ html[data-theme="braun"] .ttbh .st.ex b{color:#6E4B06}
 
 /* ═══════════════ v119 — 📝 일일테스트 독립 선택 칸 (브라운 테마 · html[data-theme="braun"] 스코프만)
    · 기본 테마 블록(css/app.css 끝)과 같은 구조 — 학생 줄 빠른 버튼 `📝 일일테스트` · #dailyModal. */
-html[data-theme="braun"] td.today .qb.daily{background:#EAE9E4;border:1px solid #C98A12;color:#1C1C1E}
-html[data-theme="braun"] td.today .qb.daily:hover,html[data-theme="braun"] td.today .qb.daily:active{background:#C98A12;border-color:#C98A12;color:#fff}
+html[data-theme="braun"] td.test .dtbar .qb.daily{background:#EAE9E4;border:1px solid #C98A12;color:#1C1C1E}
+html[data-theme="braun"] td.test .dtbar .qb.daily:hover,html[data-theme="braun"] td.test .dtbar .qb.daily:active{background:#C98A12;border-color:#C98A12;color:#fff}
 html[data-theme="braun"] #dailyModal{background:rgba(10,10,12,.65)}
 html[data-theme="braun"] #dailyModal .sheet.daily{background:#F7F6F2;border:1px solid #CFCEC8;border-radius:8px;color:#1C1C1E}
 html[data-theme="braun"] .dailyhead .who{color:#1C1C1E}
@@ -1722,7 +1722,7 @@ html[data-theme="braun"] .dwprev{color:#33332F}
 html[data-theme="braun"] .dwprev.on{color:#2F6B3F}
 html[data-theme="braun"] .dwprev .dwprevl{color:#33332F}
 html[data-theme="braun"] .dwprev .dwprevv{color:#2F6B3F}
-html[data-theme="braun"] td.today .qbprev{background:#EAE9E4;border:1px solid #C98A12;color:#1C1C1E}
+html[data-theme="braun"] td.test .qbprev{background:#EAE9E4;border:1px solid #C98A12;color:#1C1C1E}
 
 /* ═══════════════ v122 — 🔒 진도표 링크 열람 기간 칩 (브라운 테마 · html[data-theme="braun"] 스코프만) */
 html[data-theme="braun"] .mlinkdays .mldlbl{color:#33332F}
@@ -1793,4 +1793,19 @@ html[data-theme="braun"] .sctfoot{color:#33332F}
 @media (max-width:768px){
   html[data-theme="braun"] .scthead .sctb{height:23px;font-size:11.5px}
   html[data-theme="braun"] .scthead .sctb b{font-size:12.5px}
+}
+
+/* ═══════════════ v124 — 📝 일일테스트 버튼 위치 이동 (브라운 테마 · html[data-theme="braun"] 스코프만)
+   · 기본 테마 블록(css/app.css 끝)과 같은 구조 — td.test .dtbar(시험명 입력칸 위) `📝 시험지·오답` + .qbprev. */
+html[data-theme="braun"] td.test .dtbar .qb{background:#EAE9E4;border:1px solid #B9B8B2;color:#1C1C1E;border-radius:4px;font-size:12px;font-weight:700;height:24px}
+html[data-theme="braun"] td.test .dtbar .qb:hover,html[data-theme="braun"] td.test .dtbar .qb:active{background:#3A6EA5;border-color:#3A6EA5;color:#fff}
+/* PC(≥769px) 14% 열(내용 폭 약 174px)에서도 `📝 시험지·오답` + `오답: 3, 7, 11` 이 한 줄 — 간격 3px · 배지 좌우 5px */
+@media (min-width:769px){
+  html[data-theme="braun"] td.test .dtbar{gap:3px}
+  html[data-theme="braun"] td.test .qbprev{padding:0 5px}
+}
+@media (max-width:768px){
+  html[data-theme="braun"] td.test .dtbar{gap:5px;row-gap:4px;margin:0 0 6px}
+  html[data-theme="braun"] td.test .dtbar .qb{height:30px;font-size:12px;padding:0 10px;border-radius:4px}
+  html[data-theme="braun"] td.test .qbprev{height:30px;font-size:12px;padding:0 10px}
 }

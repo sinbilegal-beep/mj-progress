@@ -1632,8 +1632,6 @@ function rowFor(name, idx, total, isSpRow, entry){
         '<button type="button" class="qb note" data-act="note" title="이 학생의 개념노트 단원별 진도표를 엽니다 — 단원을 누르면 아래 칸에 [개념노트] 과목 단원이 함께 적힙니다">개념노트</button>' +
         '<button type="button" class="qb" data-act="qprob" title="오늘 진도 칸에 [문제풀이] 줄을 넣고 바로 이어 적을 수 있게 합니다">문제풀이</button>' +
         '<button type="button" class="qb" data-act="qexam" title="오늘 진도 칸에 [시험대비] 줄을 넣고 바로 이어 적을 수 있게 합니다">시험대비</button>' +
-        '<button type="button" class="qb daily" data-act="daily" title="오늘 진도와 따로 — 과목·단원을 골라 일일테스트 (1)(B)·(2)(B) 를 열고, 고른 시험지 이름을 이 학생의 일일테스트 시험명 칸에 넣습니다">📝 일일테스트</button>' +
-        '<span class="qbprev' + (wprev ? '' : ' hidden') + '" data-qbprev' + (wprev ? ' title="' + esc('오늘 클큐 오답번호 · ' + wprev.test) + '"' : '') + '>' + (wprev ? esc(dailyWrongLabel(wprev.wrong)) : '') + '</span>' +   /* v121 — 오답: 3, 7, 11 / 만점 */
       '</div>' +
       '<textarea rows="1" placeholder="오늘 다룬 진도 (교재·단원·페이지)">' + esc(content) + '</textarea></td>' +
     /* v123 — 과제 칸 위 선택형 3칩 `완료 / 부분 / 미완료` (다시 누르면 해제) → 🔒 교사 메모(F열)에 [과제: …] 태그로 저장 · 안 누르면 기존 자유입력 그대로 */
@@ -1641,7 +1639,11 @@ function rowFor(name, idx, total, isSpRow, entry){
       (typeof hwChipsHtml === 'function' ? hwChipsHtml(memo) : '') +
       '<textarea rows="1" placeholder="과제·특이사항">' + esc(note) + '</textarea></td>' +
     /* v123 — 일일테스트: 시험명 · 점수 칸 아래 빠른 입력 `맞힌 개수 / 전체 개수`(기본 전체 12) · −/+ 스테퍼 · % 자동 표시 */
-    '<td class="test"><div class="ttp">' +
+    /* v124 — `📝 시험지·오답` 버튼과 오늘 클큐 오답번호 미리보기(.qbprev)를 `오늘 진도 입력`에서 이 칸(시험명 입력칸 위)으로 이동 — 같은 data-act="daily" 로 #dailyModal */
+    '<td class="test"><div class="dtbar">' +
+      '<button type="button" class="qb daily" data-act="daily" title="일일테스트 시험지를 고르고 클큐 오답번호를 기록합니다 — 고른 시험지 이름은 이 학생의 일일테스트 시험명 칸에 넣습니다">📝 시험지·오답</button>' +
+      '<span class="qbprev' + (wprev ? '' : ' hidden') + '" data-qbprev' + (wprev ? ' title="' + esc('오늘 클큐 오답번호 · ' + wprev.test) + '"' : '') + '>' + (wprev ? esc(dailyWrongLabel(wprev.wrong)) : '') + '</span>' +   /* v121 — 오답: 3, 7, 11 / 만점 */
+    '</div><div class="ttp">' +
       '<input type="text" class="tp-n" autocomplete="off" placeholder="시험명 (예: 고차방정식)" title="시험명만 써도 되고, 점수와 함께 써도 됩니다. 예: 일일테스트, 고차방정식 — 이 내용은 학부모 문자에도 함께 들어갑니다." value="' + esc(tp.name) + '">' +
       '<input type="text" class="tp-s" autocomplete="off" placeholder="점수 (예: 8/10, 85점)" title="점수만 써도 되고, 시험명과 함께 써도 됩니다. 예: 8/10, 85점 — 이 내용은 학부모 문자에도 함께 들어갑니다." value="' + esc(tp.score) + '">' +
     '</div>' +
