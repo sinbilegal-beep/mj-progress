@@ -437,11 +437,13 @@ function dailyWrongApplyMemo(memo, test, tag){
   }
   return out;
 }
-/** 학부모 문자용 — [클큐오답: …] 내부 태그를 지웁니다 (교사 메모는 문자에 쓰지 않지만 진도·과제·시험 칸에 섞여도 안전하게) */
+/** 학부모 문자용 — [클큐오답: …] · v123 [과제: …] 내부 태그를 지웁니다
+ *  (교사 메모는 문자에 쓰지 않지만 진도·과제·시험 칸에 섞여도 안전하게) */
 function clqStrip(v){
-  var s = String(v == null ? '' : v);
-  if (s.indexOf('[클큐오답') < 0) return s.trim();
-  s = s.replace(/[ \t]*\[클큐오답:[^\]]*\][ \t]*/g, ' ');
+  var s = String(v == null ? '' : v), had = false;
+  if (s.indexOf('[클큐오답') >= 0){ s = s.replace(/[ \t]*\[클큐오답:[^\]]*\][ \t]*/g, ' '); had = true; }
+  if (s.indexOf('[과제:') >= 0){ s = s.replace(/[ \t]*\[과제:[^\]]*\][ \t]*/g, ' '); had = true; }
+  if (!had) return s.trim();
   return s.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').replace(/[ \t]{2,}/g, ' ').trim();
 }
 
@@ -639,4 +641,451 @@ function dailyRender(){
       lb.innerHTML = '<span class="dlastnone">이 학생의 최근 선택 기록이 없습니다.</span>';
     }
   }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * v123 — 📈 일일테스트 점수 구조화 · 과제 체크 · 과제 미완료 목록 (화면 전용 · 서버 변경 0 · 시트 변경 0)
+ *
+ * 1) 점수 호환 파싱 — testScoreParse(v) → { pct, hit, total, raw }
+ *    '10/12' · '8/10' → 백분율 83.3% · '85점' · '74.9점' · '83%' · '85' · ClassIQ '시험명 | 58.4점' 모두 0~100 백분율.
+ *    기존 자유입력은 절대 깨지지 않습니다 — 숫자를 읽을 수 없으면 pct:null (그래프에서만 빠지고 저장값은 그대로).
+ * 2) 학생 줄 빠른 입력(.tsq) — 맞힌 개수 / 전체 개수(기본 12) · −/+ 스테퍼 · 직접 입력 → 점수 칸(.tp-s)에 `10/12` 로 기록 · % 자동 표시.
+ * 3) 점수 추이 그래프 — testScoreTrendData(name) · testScoreTrendSvg(data) · testScoreTrendHtml(name)
+ *    → 🔍 학생별 진도 조회 상단 SVG 꺾은선 + 평균·최근 요약 배지 (기본·브라운 테마 · 390px 가로 스크롤 0).
+ * 4) 과제 선택형 3칩 — hwTag/hwTags/hwStatusOf/hwApplyMemo/hwChipsHtml/hwToggle
+ *    → 🔒 교사 메모(F열 · 학부모 비공개)에 `[과제: 완료]` · `[과제: 부분]` · `[과제: 미완료]` 태그(다시 누르면 해제 · 중복 덮어쓰기).
+ *    → buildMsgAt 은 교사 메모를 쓰지 않고, clqStrip 이 진도·과제·시험 칸의 [과제: …] 태그도 지웁니다 — 학부모 문자 미노출.
+ * 5) 📋 과제 미완료 목록 — hwList() (학생별 가장 최근 [과제: …] 태그가 미완료·부분인 학생 · 날짜 최신순) · hwCount()
+ *    → 오늘의 수업 입력 필터 바 `📋 과제 미완료 N` 칩(data-hwlist) → #hwModal (날짜·학생명·과제 내용 · 누르면 그 날짜 줄로 이동).
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+var TSQ_DEFAULT_TOTAL = 12;
+var HW_STATUSES = ['완료', '부분', '미완료'];
+var HWM = { open: false };   // 📋 과제 미완료 목록 모달 열림
+
+/* ───────────── 1) 점수 호환 파싱 ───────────── */
+
+function tsqFw(s){
+  return String(s == null ? '' : s)
+    .replace(/[０-９]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); })
+    .replace(/／/g, '/').replace(/％/g, '%').replace(/÷/g, '/').replace(/．/g, '.');
+}
+function tsqClampPct(p){
+  if (p == null || isNaN(p)) return null;
+  if (p < 0) p = 0;
+  if (p > 100) p = 100;
+  return p;
+}
+/** 일일테스트 점수 호환 파싱 — 어떤 자유입력이든 0~100 백분율로. 숫자가 없으면 pct:null */
+function testScoreParse(v){
+  var raw = tsqFw(v).trim();
+  if (!raw) return { pct: null, hit: null, total: null, raw: '' };
+  var s = raw;
+  if (s.indexOf('|') >= 0){                  // 저장형식 '시험명 | 점수' · ClassIQ '시험명 | 58.4점'
+    var sp = testSplit(raw);
+    s = String(sp.score || '').trim();
+    if (!s) return { pct: null, hit: null, total: null, raw: raw };
+  }
+  if (s.indexOf('[클큐오답') >= 0 || s.indexOf('[과제:') >= 0) s = clqStrip(s);
+  if (s === '만점') return { pct: 100, hit: null, total: null, raw: raw };
+  var m = s.match(/(\d+(?:\.\d+)?)\s*(?:개|문항|점)?\s*\/\s*(\d+(?:\.\d+)?)\s*(?:개|문항|점)?/);
+  if (m){
+    var hit = parseFloat(m[1]), tot = parseFloat(m[2]);
+    if (tot > 0 && !isNaN(hit)){
+      return { pct: tsqClampPct(hit / tot * 100), hit: hit, total: tot, raw: raw };
+    }
+  }
+  m = s.match(/(\d+(?:\.\d+)?)\s*(?:%|퍼센트)/);
+  if (m) return { pct: tsqClampPct(parseFloat(m[1])), hit: null, total: null, raw: raw };
+  m = s.match(/(\d+(?:\.\d+)?)\s*점/);
+  if (m) return { pct: tsqClampPct(parseFloat(m[1])), hit: null, total: null, raw: raw };
+  m = s.match(/^\(?\s*(\d+(?:\.\d+)?)\s*\)?$/);
+  if (m) return { pct: tsqClampPct(parseFloat(m[1])), hit: null, total: null, raw: raw };
+  return { pct: null, hit: null, total: null, raw: raw };
+}
+/** 백분율 표시 — 소수 첫째 자리까지(뒤 .0 생략): 83.333 → '83.3%' · 80 → '80%' */
+function testScorePctLabel(p){
+  if (p == null || isNaN(p)) return '';
+  var r = Math.round(p * 10) / 10;
+  var s = (Math.round(r) === r) ? String(Math.round(r)) : r.toFixed(1);
+  return s + '%';
+}
+
+/* ───────────── 2) 학생 줄 빠른 점수 입력 (.tsq) ───────────── */
+
+function tsqBits(tr){
+  if (!tr || !tr.querySelector) return {};
+  return { score: tr.querySelector('td.test .tp-s'), hit: tr.querySelector('td.test .tsq-hit'),
+    tot: tr.querySelector('td.test .tsq-tot'), pct: tr.querySelector('td.test .tsqp') };
+}
+function tsqParseInt(v, def){
+  var n = parseInt(String(v == null ? '' : v).replace(/[^0-9]/g, ''), 10);
+  return isNaN(n) ? def : n;
+}
+function tsqStoreDraft(tr){
+  if (typeof S === 'undefined' || !S || !S.drafts || !tr) return;
+  try {
+    var ta = tr.querySelector('td.today textarea'), ni = tr.querySelector('td.note textarea'), me = tr.querySelector('td.memo textarea');
+    S.drafts[k2(S.date, tr.dataset.name)] = { content: ta ? ta.value : '', note: ni ? ni.value : '',
+      test: (typeof testOf === 'function' ? testOf(tr) : ''), memo: me ? me.value : '' };
+  } catch(e){}
+}
+function tsqPaintPct(tr, pct, hit, total){
+  var b = tsqBits(tr);
+  if (!b.pct) return;
+  var label = (pct != null) ? testScorePctLabel(pct) : '';
+  b.pct.textContent = label || '—';
+  b.pct.className = 'tsqp' + (label ? '' : ' none');
+  b.pct.title = (hit != null && total != null && total > 0) ? (hit + '/' + total + ' → ' + label)
+    : (label ? ('백분율 ' + label) : '맞힌 개수와 전체 개수를 넣으면 백분율이 자동 계산됩니다');
+}
+/** 점수 칸 값 하나로 .tsq 상태 — {hit, total, pct, label} */
+function tsqStateOf(scoreText){
+  var p = testScoreParse(scoreText);
+  var total = (p.total != null && p.total > 0) ? p.total : TSQ_DEFAULT_TOTAL;
+  return { hit: p.hit, total: total, pct: p.pct, label: p.pct != null ? testScorePctLabel(p.pct) : '' };
+}
+/** 학생 줄 빠른 점수 입력 HTML — 기본 전체 12 · 맞힌 개수가 비면 '–' · 10/12 → 83.3% */
+function tsqHtml(scoreText){
+  var st = tsqStateOf(scoreText);
+  var hv = st.hit != null ? String(st.hit) : '';
+  var tv = String(st.total);
+  var lbl = st.label;
+  return '<div class="tsq" data-tsq role="group" aria-label="일일테스트 빠른 점수 입력 — 맞힌 개수 / 전체 개수">' +
+    '<button type="button" class="tsqb tsq-dec" data-tsq-act="dec" title="맞힌 개수 −1" aria-label="맞힌 개수 줄이기">−</button>' +
+    '<input type="text" class="tsqi tsq-hit" data-tsq-hit inputmode="numeric" maxlength="3" autocomplete="off" placeholder="–" aria-label="맞힌 개수" title="맞힌 개수" value="' + esc(hv) + '">' +
+    '<span class="tsqs">/</span>' +
+    '<input type="text" class="tsqi tsq-tot" data-tsq-tot inputmode="numeric" maxlength="3" autocomplete="off" aria-label="전체 개수 (기본 12)" title="전체 개수 (기본 12)" value="' + esc(tv) + '">' +
+    '<button type="button" class="tsqb tsq-inc" data-tsq-act="inc" title="맞힌 개수 +1" aria-label="맞힌 개수 늘리기">+</button>' +
+    '<span class="tsqp' + (lbl ? '' : ' none') + '" data-tsqp title="' + esc(lbl ? ('백분율 ' + lbl) : '맞힌 개수와 전체 개수를 넣으면 백분율이 자동 계산됩니다') + '">' + (lbl ? esc(lbl) : '—') + '</span>' +
+  '</div>';
+}
+/** 점수 칸(.tp-s)이 바뀌었을 때 — 자유입력(85점·10/12·시험명 | 58.4점…)을 읽어 빠른 입력칸·% 표시를 맞춥니다 */
+function tsqSyncFromScore(tr){
+  var b = tsqBits(tr);
+  if (!b.score) return;
+  var st = tsqStateOf(b.score.value);
+  if (b.hit) b.hit.value = st.hit != null ? String(st.hit) : '';
+  if (b.tot) b.tot.value = String(st.total);
+  tsqPaintPct(tr, st.pct, st.hit, st.total);
+}
+/** 빠른 입력칸(맞힌·전체)에 직접 쓴 값 → 점수 칸에 `10/12` 로 기록 + % 자동 표시 (자유입력은 건드리지 않음) */
+function tsqQuickInput(tr, which){
+  var b = tsqBits(tr);
+  if (!b.score) return;
+  function digits(v){ return String(v == null ? '' : v).replace(/[^0-9]/g, '').slice(0, 3); }
+  if (b.hit) b.hit.value = digits(b.hit.value);
+  if (b.tot) b.tot.value = digits(b.tot.value);
+  var hitTxt = b.hit ? b.hit.value : '';
+  var tot = tsqParseInt(b.tot ? b.tot.value : '', 0);
+  if (hitTxt === '' || !(tot > 0)){ tsqStoreDraft(tr); return; }
+  var hit = tsqParseInt(hitTxt, 0);
+  if (hit > tot){ hit = tot; if (b.hit) b.hit.value = String(hit); }
+  var val = hit + '/' + tot;
+  if (b.score.value !== val){
+    b.score.value = val;
+    try { if (typeof Event === 'function' && b.score.dispatchEvent) b.score.dispatchEvent(new Event('input', { bubbles: true })); } catch(e){}
+  }
+  tsqPaintPct(tr, hit / tot * 100, hit, tot);
+  tsqStoreDraft(tr);
+}
+/** −/+ 스테퍼 — 맞힌 개수 ±1 (빈 칸이면 지금 점수/백분율에서 출발 · 0~전체 안에서 고정) → 점수 칸 `10/12` */
+function tsqStep(tr, delta){
+  var b = tsqBits(tr);
+  if (!b.score) return '';
+  var tot = tsqParseInt(b.tot ? b.tot.value : '', 0);
+  if (!(tot > 0)) tot = TSQ_DEFAULT_TOTAL;
+  if (b.tot) b.tot.value = String(tot);
+  var cur = b.hit ? String(b.hit.value || '').trim() : '';
+  var st = testScoreParse(b.score.value);
+  var hit;
+  if (cur !== '') hit = tsqParseInt(cur, 0);
+  else if (st.hit != null) hit = st.hit;
+  else if (st.pct != null) hit = Math.round(st.pct / 100 * tot);
+  else hit = 0;
+  hit = Math.round(hit) + delta;
+  if (hit < 0) hit = 0;
+  if (hit > tot) hit = tot;
+  if (b.hit) b.hit.value = String(hit);
+  var val = hit + '/' + tot;
+  b.score.value = val;
+  try { if (typeof Event === 'function' && b.score.dispatchEvent) b.score.dispatchEvent(new Event('input', { bubbles: true })); } catch(e){}
+  tsqPaintPct(tr, hit / tot * 100, hit, tot);
+  tsqStoreDraft(tr);
+  return val;
+}
+
+/* ───────────── 3) 점수 추이 그래프 (🔍 학생별 진도 조회) ───────────── */
+
+/** 이 학생의 일일테스트 점수 기록 — 오래된 순(그래프용). 점수가 읽히는 기록만 · 최대 12점 표시 */
+function testScoreTrendData(name){
+  var list = (typeof S !== 'undefined' && S && S.idx && S.idx[name]) ? S.idx[name] : [];
+  var pts = [], i, r, p;
+  for (i = 0; i < list.length; i++){
+    r = list[i];
+    if (!r || !String(r.test || '').trim()) continue;
+    p = testScoreParse(r.test);
+    if (p.pct == null) continue;
+    var sp = testSplit(r.test);
+    pts.push({ date: String(r.date || ''), pct: p.pct, hit: p.hit, total: p.total,
+      label: testScorePctLabel(p.pct), testName: sp.name || '',
+      scoreText: sp.score || String(r.test || '').trim(), kind: r.kind || '' });
+  }
+  pts.sort(function(a, b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+  var totalCount = pts.length;
+  var shown = (totalCount > 12) ? pts.slice(totalCount - 12) : pts;
+  var sum = 0;
+  for (i = 0; i < pts.length; i++) sum += pts[i].pct;
+  var avg = totalCount ? (sum / totalCount) : null;
+  var last = totalCount ? pts[totalCount - 1] : null;
+  return { name: name, pts: shown, totalCount: totalCount, truncated: totalCount > shown.length,
+    avg: avg, avgLabel: avg != null ? testScorePctLabel(avg) : '',
+    recent: last, recentLabel: last ? last.label : '', recentDate: last ? last.date : '' };
+}
+/** SVG 꺾은선 점수 추이 — viewBox 320×168 · 0/50/100 눈금 · 날짜 라벨 · 점·수치 라벨 · 최근 점 강조 */
+function testScoreTrendSvg(data){
+  var pts = (data && data.pts) || [];
+  var W = 320, H = 168, L = 30, R = 12, T = 18, B = 26;
+  var pw = W - L - R, ph = H - T - B, n = pts.length;
+  function xAt(i){ return n <= 1 ? (L + pw / 2) : (L + pw * i / (n - 1)); }
+  function yAt(p){ if (p < 0) p = 0; if (p > 100) p = 100; return T + (100 - p) / 100 * ph; }
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' +
+      esc('일일테스트 점수 추이 — 최근 ' + ((data && data.recentLabel) || '') + ' · 평균 ' + ((data && data.avgLabel) || '')) + '"' +
+      ' data-pts="' + esc(pts.map(function(p){ return p.date + ':' + p.label; }).join(',')) + '"' +
+      ' data-avg="' + esc((data && data.avgLabel) || '') + '" data-recent="' + esc((data && data.recentLabel) || '') + '">';
+  [0, 50, 100].forEach(function(v){
+    var y = yAt(v);
+    svg += '<line class="sctgrid" x1="' + L + '" y1="' + y.toFixed(1) + '" x2="' + (W - R) + '" y2="' + y.toFixed(1) + '"></line>' +
+      '<text class="sctylbl" x="' + (L - 5) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + v + '</text>';
+  });
+  var coords = pts.map(function(p, i){ return { x: xAt(i), y: yAt(p.pct) }; });
+  if (n >= 2){
+    var area = 'M ' + coords[0].x.toFixed(1) + ' ' + (T + ph).toFixed(1) + ' ';
+    coords.forEach(function(c){ area += 'L ' + c.x.toFixed(1) + ' ' + c.y.toFixed(1) + ' '; });
+    area += 'L ' + coords[n - 1].x.toFixed(1) + ' ' + (T + ph).toFixed(1) + ' Z';
+    svg += '<path class="sctarea" d="' + area + '"></path>';
+    svg += '<polyline class="sctline" points="' + coords.map(function(c){ return c.x.toFixed(1) + ',' + c.y.toFixed(1); }).join(' ') + '"></polyline>';
+  }
+  var showAllVal = n <= 7;
+  var labelEvery = n > 6 ? Math.ceil(n / 4) : 1;
+  pts.forEach(function(p, i){
+    var c = coords[i], last = (i === n - 1);
+    svg += '<circle class="sctdot' + (last ? ' last' : '') + '" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="' + (last ? 4 : 3.2) + '"></circle>';
+    if (showAllVal || last){
+      svg += '<text class="sctvlbl' + (last ? ' last' : '') + '" x="' + c.x.toFixed(1) + '" y="' + (c.y - 7).toFixed(1) + '" text-anchor="middle">' + esc(p.label) + '</text>';
+    }
+    if (i === 0 || i === n - 1 || (i % labelEvery === 0)){
+      var md = String(p.date || '').slice(5).replace('-', '/');
+      var anchor = (n > 1) ? (i === 0 ? 'start' : (last ? 'end' : 'middle')) : 'middle';
+      svg += '<text class="sctxlbl" x="' + c.x.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + anchor + '">' + esc(md) + '</text>';
+    }
+  });
+  return svg + '</svg>';
+}
+/** 🔍 학생별 진도 조회 상단 — 일일테스트 점수 기록이 1건 이상일 때만 카드 + 그래프 + 평균·최근 배지 */
+function testScoreTrendHtml(name){
+  var d = testScoreTrendData(name);
+  if (!d || d.totalCount < 1) return '';
+  var rd = d.recentDate ? String(d.recentDate).replace(/-/g, '.') : '';
+  return '<section class="sctrend" id="scoreTrend" data-count="' + d.totalCount + '" data-avg="' + esc(d.avgLabel) + '" data-recent="' + esc(d.recentLabel) + '">' +
+    '<div class="scthead">' +
+      '<span class="sctt">📈 일일테스트 점수 추이</span>' +
+      '<span class="sctn">' + (d.truncated ? ('최근 ' + d.pts.length + '회 / 전체 ' + d.totalCount + '회') : ('전체 ' + d.totalCount + '회')) + '</span>' +
+      '<span class="sctb avg">평균 <b>' + esc(d.avgLabel || '—') + '</b></span>' +
+      '<span class="sctb recent">최근 <b>' + esc(d.recentLabel || '—') + '</b></span>' +
+    '</div>' +
+    '<div class="sctsvg">' + testScoreTrendSvg(d) + '</div>' +
+    '<div class="sctfoot"><span>일일테스트 점수를 백분율(%)로 환산한 추이입니다 — 자유입력(8/12 · 85점 · 83%)도 함께 읽습니다.</span>' +
+      (d.recent ? '<span>최근 ' + esc(rd) + (d.recent.testName ? ' · ' + esc(d.recent.testName) : '') + '</span>' : '') +
+    '</div>' +
+  '</section>';
+}
+
+/* ───────────── 4) 과제 선택형 3칩 — [과제: 완료] · [과제: 부분] · [과제: 미완료] ───────────── */
+
+/** 표준 태그 — `[과제: 완료]` · 시험지 없음/이상한 값이면 '' */
+function hwTag(status){
+  var s = String(status == null ? '' : status).trim();
+  return HW_STATUSES.indexOf(s) >= 0 ? ('[과제: ' + s + ']') : '';
+}
+/** 메모 글에서 [과제: …] 태그 모두 — [{status, raw, index}] */
+function hwTags(text){
+  var s = String(text == null ? '' : text), out = [], re = /\[과제:\s*(완료|부분|미완료)\s*\]/g, m;
+  while ((m = re.exec(s))) out.push({ status: m[1], raw: m[0], index: m.index });
+  return out;
+}
+/** 지금 과제 상태 — 태그가 없으면 '' · 여러 개면 마지막(최근) */
+function hwStatusOf(text){
+  var t = hwTags(text);
+  return t.length ? t[t.length - 1].status : '';
+}
+/** 과제 태그를 메모에 반영 — 기존 [과제: …] 태그는 모두 지우고(중복 0) 새 태그를 첫 자리에 · 없던 태그면 끝에 새 줄 · status 빈 값이면 태그만 제거 */
+function hwApplyMemo(memo, status){
+  var s = String(memo == null ? '' : memo);
+  var tag = hwTag(status);
+  var re = /\[과제:\s*(?:완료|부분|미완료)\s*\]/g, m, out = '', last = 0, placed = false;
+  while ((m = re.exec(s))){
+    out += s.slice(last, m.index);
+    if (!placed && tag){ out += tag; placed = true; }
+    last = m.index + m[0].length;
+  }
+  out += s.slice(last);
+  if (tag && !placed) out = String(out).trim() ? (String(out).replace(/\s+$/, '') + '\n' + tag) : tag;
+  else out = out.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
+  return out;
+}
+/** 학생 줄 과제 칸 위 선택형 3칩 HTML — 지금 메모의 [과제: …] 태그에 맞춰 on */
+function hwChipsHtml(memo){
+  var cur = hwStatusOf(memo || '');
+  var h = '<div class="hwbar" role="group" aria-label="과제 체크 — 완료 / 부분 / 미완료 (교사 메모에 기록 · 학부모 문자 미노출)">';
+  HW_STATUSES.forEach(function(s){
+    var on = (cur === s);
+    h += '<button type="button" class="hwc' + (on ? ' on' : '') + '" data-hw="' + s + '" aria-pressed="' + (on ? 'true' : 'false') + '"' +
+      ' title="' + esc('과제 ' + s + ' — 🔒 교사 메모(F열)에 ' + hwTag(s) + ' 태그로 기록됩니다 (학부모 문자 미노출) · ' + (on ? '다시 누르면 해제' : '누르면 표시')) + '">' + s + '</button>';
+  });
+  return h + '</div>';
+}
+/** 학생 줄 3칩 상태를 지금 교사 메모로 다시 맞춥니다 */
+function hwPaintRow(tr){
+  if (!tr || !tr.querySelectorAll) return;
+  var me = tr.querySelector('td.memo textarea');
+  var cur = me ? hwStatusOf(me.value) : '';
+  var chips = tr.querySelectorAll('td.note .hwc');
+  for (var i = 0; i < chips.length; i++){
+    var on = (chips[i].dataset.hw === cur);
+    if (chips[i].classList) chips[i].classList.toggle('on', on);
+    if (chips[i].setAttribute) chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
+/** 과제 칩 누름 — 같은 칩을 다시 누르면 해제 · 다른 칩이면 그 상태로 교체(중복 0) → 교사 메모(F열)에 태그 · 저장은 줄의 저장 버튼 */
+function hwToggle(tr, status){
+  if (!tr || HW_STATUSES.indexOf(status) < 0) return '';
+  var me = tr.querySelector('td.memo textarea');
+  if (!me){ if (typeof toast === 'function') toast('교사 메모 칸을 찾지 못했습니다.', true); return ''; }
+  var cur = hwStatusOf(me.value);
+  var next = (cur === status) ? '' : status;
+  me.value = hwApplyMemo(me.value, next);
+  try { if (typeof Event === 'function' && me.dispatchEvent) me.dispatchEvent(new Event('input', { bubbles: true })); } catch(e){}
+  /* 검사 환경처럼 input 이벤트가 전파되지 않으면 초안을 직접 맞춥니다 */
+  try {
+    if (typeof S !== 'undefined' && S && S.drafts){
+      var ta = tr.querySelector('td.today textarea'), ni = tr.querySelector('td.note textarea');
+      S.drafts[k2(S.date, tr.dataset.name)] = { content: ta ? ta.value : '', note: ni ? ni.value : '', test: testOf(tr), memo: me.value };
+    }
+  } catch(e2){}
+  tr.classList.toggle('has-memo', !!String(me.value || '').trim());
+  try { if (typeof patchRow === 'function') patchRow(tr); } catch(e3){}
+  try { hwPaintRow(tr); } catch(e4){}
+  return next;
+}
+
+/* ───────────── 5) 📋 과제 미완료 목록 ───────────── */
+
+/** 학생별 가장 최근 [과제: …] 태그가 `미완료`·`부분`인 학생 목록 — 날짜 최신순 · [{name,date,kind,status,content,memoText,test}] */
+function hwList(teacher){
+  teacher = teacher || (typeof S !== 'undefined' ? S.t : '');
+  var idx = null;
+  if (typeof S !== 'undefined' && S){
+    if (teacher === S.t) idx = S.idx || {};
+    else {
+      idx = {};
+      var byT = (S.byT && S.byT[teacher]) || [];
+      byT.forEach(function(r){ if (r && r.name) (idx[r.name] || (idx[r.name] = [])).push(r); });
+      Object.keys(idx).forEach(function(n){ idx[n].sort(function(a, b){ return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); }); });
+    }
+  }
+  idx = idx || {};
+  var out = [];
+  Object.keys(idx).forEach(function(name){
+    var list = idx[name] || [], hit = null;
+    for (var i = 0; i < list.length; i++){
+      var r = list[i];
+      if (!r) continue;
+      var st = hwStatusOf(r.memo || '');
+      if (st){ hit = { rec: r, status: st }; break; }   // 날짜 내림차순 — 가장 최근 태그
+    }
+    if (!hit || (hit.status !== '미완료' && hit.status !== '부분')) return;
+    var r2 = hit.rec;
+    out.push({ name: name, date: String(r2.date || ''), kind: r2.kind || '', status: hit.status,
+      content: clqStrip(String(r2.note || '')), memoText: clqStrip(String(r2.memo || '')),
+      test: clqStrip(String(r2.test || '')) });
+  });
+  out.sort(function(a, b){
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0);
+  });
+  return out;
+}
+function hwCount(){ return hwList().length; }
+function hwDateLbl(date){
+  var d = String(date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  var dow = DOW[new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).getDay()] || '';
+  return d.slice(5, 7) + '.' + d.slice(8, 10) + (dow ? '(' + dow + ')' : '');
+}
+function hwSchoolTxt(name){
+  try {
+    var sc = ((S.schools || {})[S.t] || {})[name] || {}, a = [];
+    if (sc.school) a.push(sc.school);
+    if (sc.grade) a.push(/^\d+$/.test(String(sc.grade)) ? (sc.grade + '학년') : String(sc.grade));
+    return a.join(' ');
+  } catch(e){ return ''; }
+}
+function hwRowHtml(it){
+  var sc = hwSchoolTxt(it.name);
+  var badge = (it.status === '미완료') ? 'hw-miss' : 'hw-part';
+  var note = it.content || it.memoText || '';
+  return '<button type="button" class="hwrow" data-hwjump="' + esc(it.date + '|' + it.name + '|' + (it.kind || '')) + '"' +
+      ' title="' + esc(hwDateLbl(it.date) + ' ' + it.name + ' — 누르면 그 날짜의 「오늘의 수업 입력」 줄로 이동합니다') + '">' +
+    '<span class="hwrowd">' + esc(hwDateLbl(it.date)) + '</span>' +
+    '<span class="hwrwho">' + esc(it.name) + (sc ? '<small>' + esc(sc) + '</small>' : '') + '</span>' +
+    '<span class="hwrowb ' + badge + '">' + esc(it.status) + '</span>' +
+    '<span class="hwrowc' + (note ? '' : ' none') + '">' + (it.kind === '특강' ? '<span class="hwrkind">특강</span>' : '') +
+      (note ? esc(note) : '과제 내용이 적혀 있지 않습니다') + '</span>' +
+  '</button>';
+}
+function hwRenderModal(){
+  var list = hwList();
+  var hint = $('#hwHint'); if (hint) hint.textContent = '최근 과제 체크가 미완료·부분인 학생 — 날짜 최신순';
+  var cnt = $('#hwCount'); if (cnt) cnt.textContent = list.length ? (list.length + '명') : '0명';
+  var body = $('#hwBody');
+  if (!body) return list;
+  if (!list.length){
+    body.innerHTML = '<div class="hwlist-empty">최근 과제 체크가 <b>미완료</b>·<b>부분</b>인 학생이 없습니다.<br>학생 줄 과제 칸의 <b>완료 / 부분 / 미완료</b> 칩을 누르고 저장하면 여기에 모입니다.</div>';
+  } else {
+    body.innerHTML = list.map(hwRowHtml).join('');
+  }
+  return list;
+}
+function hwOpenModal(){
+  HWM.open = true;
+  hwRenderModal();
+  var el = $('#hwModal'); if (el) el.classList.remove('hidden');
+  try { paintSlotF(); } catch(e){}
+  return true;
+}
+function hwCloseModal(){
+  HWM.open = false;
+  var el = $('#hwModal'); if (el) el.classList.add('hidden');
+  try { paintSlotF(); } catch(e){}
+  return false;
+}
+/** 목록 줄을 누르면 그 날짜의 「오늘의 수업 입력」 그 학생 줄로 이동 */
+function hwJump(key){
+  var p = String(key == null ? '' : key).split('|');
+  var date = p[0] || '', name = p[1] || '';
+  hwCloseModal();
+  try { if (typeof showTab === 'function') showTab('input'); } catch(e){}
+  if (date && date !== S.date){
+    S.date = date; S.day = dayOfDate(date) || S.day;
+    var di = $('#dateInput'); if (di) di.value = date;
+    try { paintDaySeg(); } catch(e2){}
+    S.slotF = 'all';
+    try { var q = $('#q'); if (q) q.value = ''; } catch(e3){}
+    try { renderRows(); } catch(e4){}
+    try { ensureDay(date); } catch(e5){}
+  }
+  try { if (name) focusRow(name); } catch(e6){}
+  return true;
 }

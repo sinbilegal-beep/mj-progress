@@ -10,7 +10,8 @@
 <meta name="color-scheme" content="light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- v123 — 아이폰(iOS Safari·홈 화면 앱) 상단 뿌연 현상 수정: 상태바를 투명(black-translucent)으로 두고 헤더가 safe-area-inset-top 만큼 위까지 불투명 배경으로 덮습니다 -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="엠앤제이">
 <meta name="format-detection" content="telephone=no">
 <meta name="referrer" content="no-referrer">
@@ -27,13 +28,13 @@
 <script>
 /* v111 — 🎛️ 화면 테마 복원 (기본 default ↔ 브라운 braun · 노션 테마 제거). paint 전에 html[data-theme] 를 먼저 정해 깜빡임 0.
  * localStorage['mj_theme'] 가 'braun' 이면 브라운(css/theme-braun.css) 테마가 켜집니다. 예전 값('notion' 등)은 기본(default)으로.
- * 기본값은 기존 네이비/화이트. meta theme-color 도 같은 순간에 맞춥니다(default #17324d · braun #1C1C1E). */
+ * 기본값은 기존 네이비/화이트. meta theme-color 도 같은 순간에 맞춥니다(default #17324d · braun #1C1C1E — 헤더 실제 배경색과 같은 값). */
 (function () {
   try {
     var t = localStorage.getItem('mj_theme');
     var th = (t === 'braun') ? 'braun' : 'default';
     document.documentElement.setAttribute('data-theme', th);
-    var mt = document.getElementById('metaThemeColor');
+    var mt = document.getElementById('metaThemeColor') || document.querySelector('meta[name="theme-color"]');
     if (mt) mt.setAttribute('content', th === 'braun' ? '#1C1C1E' : '#17324d');
   } catch (e) {}
 })();
@@ -48,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=122">
-<link rel="stylesheet" href="css/theme-braun.css?v=122">
+<link rel="stylesheet" href="css/app.css?v=123">
+<link rel="stylesheet" href="css/theme-braun.css?v=123">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -85,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v122</div>
+      <div class="s">v123</div>
     </div>
   </div>
   <div class="tbar">
@@ -771,6 +772,23 @@
   </div>
 </div>
 
+<!-- ───── v123 — 📋 과제 미완료 목록 모달 (오늘의 수업 입력 툴바 `과제 미완료 N` 칩 → 열림) ─────
+     · 학생별 가장 최근 [과제: …] 태그가 `미완료` 또는 `부분` 인 학생을 날짜 최신순으로 모아 보여 줍니다.
+     · 줄을 누르면 그 날짜의 「오늘의 수업 입력」 그 학생 줄로 이동합니다.
+     · 🔒 교사 메모(F열)의 태그에서 모으는 내부 목록입니다 — 학부모 문자에는 나가지 않습니다. -->
+<div class="modal hidden" id="hwModal" role="dialog" aria-modal="true" aria-labelledby="hwTitle">
+  <div class="sheet hw">
+    <div class="mhead hwhead">
+      <b id="hwTitle">📋 과제 미완료 목록</b>
+      <span class="mhint" id="hwHint">최근 과제 체크가 미완료·부분인 학생</span>
+      <span class="mcount" id="hwCount"></span>
+      <button class="mclose" id="hwClose" type="button" title="닫기">✕</button>
+    </div>
+    <div class="mbody hwbody" id="hwBody"></div>
+    <div class="mfoot hwfoot">학생 줄의 <b>완료 / 부분 / 미완료</b> 칩은 🔒 교사 메모에 <b>[과제: …]</b> 태그로 저장되며 학부모 문자에는 나가지 않습니다. <b>과제 미완료</b> 목록은 학생마다 가장 최근 태그 기준으로 모읍니다.</div>
+  </div>
+</div>
+
 <!-- ───── v91 — 🖨️ 출력됨 · ↪️ 이어서 보관 팝오버 (학생 줄 「🖨️ 출력」/「🖨️ 출력됨 · 단원」 · 「↪️ 이어서 · 내용」 → 저장 · 수정 · 오늘 진도에 넣기 · 해제) ───── -->
 <div class="modal hidden" id="prnPop">
   <div class="sheet prnpop" role="dialog" aria-labelledby="prnTitle">
@@ -932,21 +950,21 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=122"></script>
-<script src="js/08-datepicker.js?v=122"></script>
-<script src="js/10-core.js?v=122"></script>
-<script src="js/20-cache.js?v=122"></script>
-<script src="js/30-queue.js?v=122"></script>
-<script src="js/40-exams.js?v=122"></script>
-<script src="js/45-common.js?v=122"></script>
-<script src="js/50-input.js?v=122"></script>
-<script src="js/55-roster.js?v=122"></script>
-<script src="js/60-lookup.js?v=122"></script>
-<script src="js/65-files.js?v=122"></script>
-<script src="js/70-note.js?v=122"></script>
-<script src="js/75-daily.js?v=122"></script>
-<script src="js/80-todo.js?v=122"></script>
-<script src="js/90-events.js?v=122"></script>
-<script src="js/99-boot.js?v=122"></script>
+<script src="js/00-api.js?v=123"></script>
+<script src="js/08-datepicker.js?v=123"></script>
+<script src="js/10-core.js?v=123"></script>
+<script src="js/20-cache.js?v=123"></script>
+<script src="js/30-queue.js?v=123"></script>
+<script src="js/40-exams.js?v=123"></script>
+<script src="js/45-common.js?v=123"></script>
+<script src="js/50-input.js?v=123"></script>
+<script src="js/55-roster.js?v=123"></script>
+<script src="js/60-lookup.js?v=123"></script>
+<script src="js/65-files.js?v=123"></script>
+<script src="js/70-note.js?v=123"></script>
+<script src="js/75-daily.js?v=123"></script>
+<script src="js/80-todo.js?v=123"></script>
+<script src="js/90-events.js?v=123"></script>
+<script src="js/99-boot.js?v=123"></script>
 </body>
 </html>

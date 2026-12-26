@@ -47,6 +47,10 @@ function paintSlotF(){
     html += '<button type="button" class="mfchip pn' + (S.slotF === '미출력' ? ' on' : '') + '" data-filter="미출력" title="' +
       esc('오늘 출력할 학생만 보기 — 🖨️ 출력됨 배지가 없고 결석 저장되지 않은 학생 ' + needN + '명') + '">🖨️ 미출력<span class="n">' + needN + '</span></button>';
   }
+  /* v123 — 📋 과제 미완료 N: 학생별 가장 최근 [과제: …] 태그가 미완료·부분인 학생 목록 모달(#hwModal) 열기 (교사 메모 기준 · 학부모 문자 미노출) */
+  var hwN = (typeof hwCount === 'function') ? hwCount() : 0;
+  html += '<button type="button" class="mfchip hwlist' + (HWM.open ? ' on' : '') + '" data-hwlist="1" aria-haspopup="dialog" title="' +
+    esc('과제 미완료 목록 — 최근 과제 체크가 미완료·부분인 학생 ' + hwN + '명을 날짜·과제 내용과 함께 모아 봅니다') + '">📋 과제 미완료<span class="n">' + hwN + '</span></button>';
   html += gsChipHtml('input', 'mfchip');   // v71 — 입력 줄 학년순 정렬 칩
   html += memoChipHtml();                  // v98 — 🔒 교사 메모 열 펼치기/접기 토글 칩 (오늘 메모 있는 학생 수 N 포함)
   wrap.innerHTML = html;
@@ -1632,11 +1636,17 @@ function rowFor(name, idx, total, isSpRow, entry){
         '<span class="qbprev' + (wprev ? '' : ' hidden') + '" data-qbprev' + (wprev ? ' title="' + esc('오늘 클큐 오답번호 · ' + wprev.test) + '"' : '') + '>' + (wprev ? esc(dailyWrongLabel(wprev.wrong)) : '') + '</span>' +   /* v121 — 오답: 3, 7, 11 / 만점 */
       '</div>' +
       '<textarea rows="1" placeholder="오늘 다룬 진도 (교재·단원·페이지)">' + esc(content) + '</textarea></td>' +
-    '<td class="note"><textarea rows="1" placeholder="과제·특이사항">' + esc(note) + '</textarea></td>' +
+    /* v123 — 과제 칸 위 선택형 3칩 `완료 / 부분 / 미완료` (다시 누르면 해제) → 🔒 교사 메모(F열)에 [과제: …] 태그로 저장 · 안 누르면 기존 자유입력 그대로 */
+    '<td class="note">' +
+      (typeof hwChipsHtml === 'function' ? hwChipsHtml(memo) : '') +
+      '<textarea rows="1" placeholder="과제·특이사항">' + esc(note) + '</textarea></td>' +
+    /* v123 — 일일테스트: 시험명 · 점수 칸 아래 빠른 입력 `맞힌 개수 / 전체 개수`(기본 전체 12) · −/+ 스테퍼 · % 자동 표시 */
     '<td class="test"><div class="ttp">' +
       '<input type="text" class="tp-n" autocomplete="off" placeholder="시험명 (예: 고차방정식)" title="시험명만 써도 되고, 점수와 함께 써도 됩니다. 예: 일일테스트, 고차방정식 — 이 내용은 학부모 문자에도 함께 들어갑니다." value="' + esc(tp.name) + '">' +
       '<input type="text" class="tp-s" autocomplete="off" placeholder="점수 (예: 8/10, 85점)" title="점수만 써도 되고, 시험명과 함께 써도 됩니다. 예: 8/10, 85점 — 이 내용은 학부모 문자에도 함께 들어갑니다." value="' + esc(tp.score) + '">' +
-    '</div></td>' +
+    '</div>' +
+      (typeof tsqHtml === 'function' ? tsqHtml(tp.score) : '') +
+    '</td>' +
     '<td class="memo"><textarea rows="1" placeholder="🔒 학부모에게 보내지 않는 메모" title="여기에 쓴 내용은 학부모 문자에 들어가지 않습니다. Alt+Enter로 줄바꿈">' + esc(memo) + '</textarea></td>' +
     '<td class="act"><button class="btnrow' + (rec ? ' on' : '') + (pending ? ' pending' : '') + '" data-act="save">' +
       (pending ? '저장 중…' : (rec ? '수정 저장' : '저장')) + '</button></td>';
@@ -1689,6 +1699,9 @@ function patchRow(tr){
     wqEl.textContent = wq ? dailyWrongLabel(wq.wrong) : '';
     wqEl.title = wq ? ('오늘 클큐 오답번호 · ' + wq.test) : '';
   }
+  /* v123 — 과제 3칩 상태(교사 메모 [과제: …] 태그) · 빠른 점수 입력(% 표시)도 지금 값으로 맞춤 */
+  try { if (typeof hwPaintRow === 'function') hwPaintRow(tr); } catch(eHW0) {}
+  try { if (typeof tsqSyncFromScore === 'function'){ var ts0 = tr.querySelector('td.test .tp-s'); if (ts0) tsqSyncFromScore(tr); } } catch(eTS0) {}
   var mkTag = tr.querySelector('.tag-mk');      // v116 — 같은 날 정규 수업 + 보강: 출석 저장으로 끝났으면 「보강완료」
   if (mkTag){
     var mkDoneNow = extraDoneFor(S.t, S.date, name);
@@ -1734,7 +1747,8 @@ function focusCell(tr, which){
   var el = which === 'note' ? tr.querySelector('td.note textarea')
     : (which === 'test' ? tr.querySelector('td.test .tp-n')
     : (which === 'tscore' ? tr.querySelector('td.test .tp-s')
-    : (which === 'memo' ? tr.querySelector('td.memo textarea') : tr.querySelector('td.today textarea'))));
+    : (which === 'tsq-hit' ? (tr.querySelector('td.test .tsq-hit') || tr.querySelector('td.test .tp-s'))
+    : (which === 'memo' ? tr.querySelector('td.memo textarea') : tr.querySelector('td.today textarea')))));
   if (el){ el.focus(); if (el.select) el.select(); }
 }
 function focusRow(name){
@@ -1810,7 +1824,8 @@ function saveRows(rows, label){
   paintExJump();  // v116 — 보강 예정 칩·보강 미정 줄도 함께 (같은 날 정규 보강은 출석 저장으로 보강완료)
   paintGangboMiss();   // v51 — 결석으로 저장하면 「보강 미정」 줄에도 바로 반영
   try { if (GB.open) renderGbModal(); } catch (eGB0) {}   // v116 — 보강 관리가 열려 있으면 보강완료로 바로 갱신
-  try { paintSlotF(); } catch (ePS1) {}   // v91 · 1안 — 저장(결석 저장됨 등) 뒤 🖨️ 미출력 N 숫자도 바로 맞춥니다
+  try { paintSlotF(); } catch (ePS1) {}   // v91 · 1안 — 저장(결석 저장됨 등) 뒤 🖨️ 미출력 N · 📋 과제 미완료 N 숫자도 바로 맞춥니다
+  try { if (typeof HWM !== 'undefined' && HWM.open) hwRenderModal(); } catch (eHW1) {}   // v123 — 과제 미완료 목록이 열려 있으면 바로 갱신
   if (S.current) renderStudent(S.current, true);
   updateHeader();
   toast(label + ' ' + recs.length + '명 저장됨' + (recs.length > 1 ? ' — 저장 중…' : ''));
@@ -1840,6 +1855,8 @@ function pumpSave(){
     updateLookupCounts();
     if (S.current) renderStudent(S.current, true);
     updateHeader();
+    try { paintSlotF(); } catch (ePS2) {}
+    try { if (typeof HWM !== 'undefined' && HWM.open) hwRenderModal(); } catch (eHW2) {}
     histRefreshSoon(job.teacher);      // v33 — 저장한 그 선생님 이력만 조용히 맞춥니다
     if (job.mkDone && job.mkDone.length && job.teacher === S.t && job.date === S.date){
       try { if (GB.open) renderGbModal(); } catch (eGB1) {}
@@ -1878,6 +1895,19 @@ function onRowAction(e){
     if (e.stopPropagation) e.stopPropagation();
     var sqtr = sqb.closest('tr');
     if (sqtr) stuQuickAct(sqb.dataset.sq, sqtr.dataset.name, S.t);
+    return;
+  }
+  /* v123 — 일일테스트 빠른 점수 −/+ 스테퍼 · 과제 3칩 토글 (저장은 그 줄의 저장 버튼) */
+  var tsqb = e.target.closest && e.target.closest('[data-tsq-act]');
+  if (tsqb){
+    var tsr = tsqb.closest('tr');
+    if (tsr && typeof tsqStep === 'function') tsqStep(tsr, tsqb.dataset.tsqAct === 'inc' ? 1 : -1);
+    return;
+  }
+  var hwb = e.target.closest && e.target.closest('[data-hw]');
+  if (hwb){
+    var htr = hwb.closest('tr');
+    if (htr && typeof hwToggle === 'function') hwToggle(htr, hwb.dataset.hw);
     return;
   }
   var btn = e.target.closest('[data-act]');

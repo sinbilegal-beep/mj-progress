@@ -402,6 +402,8 @@ function histPreloadRun(){
       histIngest(res);
       histCacheSet(res.hv);
       if ($('#histLoading') && S.current) renderStudent(S.current, true);   // 기다리던 화면이 있으면 바로
+      try { paintSlotF(); } catch(ePS3) {}                                   // v123 — 전체 기록 도착 뒤 📋 과제 미완료 N 칩 숫자 맞춤
+      try { if (typeof HWM !== 'undefined' && HWM.open) hwRenderModal(); } catch(eHW3) {}
     }
     histWaitFlush();
   }, function(){
@@ -418,6 +420,8 @@ function histRefreshQuiet(t, done){
       histReplaceTeacher(who, res.records);
       histCacheSet(res.hv);
       if (S.current) renderStudent(S.current, true);
+      try { if (who === S.t) paintSlotF(); } catch(ePS4) {}                  // v123 — 📋 과제 미완료 N 칩 숫자 맞춤
+      try { if (who === S.t && typeof HWM !== 'undefined' && HWM.open) hwRenderModal(); } catch(eHW4) {}
     }
     if (done) done();
   }, function(){ if (done) done(); });
@@ -572,6 +576,8 @@ function renderStudent(name, silent){
       '<span class="lksline">' + lkLineHtml(name) + '</span>' +
       lkNoteHtml(name) +
     '</div>' +
+    /* v123 — 📈 일일테스트 점수 추이 (점수 기록이 1건 이상일 때만 · SVG 꺾은선 + 평균·최근 배지) */
+    (typeof testScoreTrendHtml === 'function' ? testScoreTrendHtml(name) : '') +
     fileVaultHtml(name);   // v77 — 📁 학생 자료함 (대상 반: 정현 · 민지애 · 학생을 고를 때 지연 로딩)
 
   if (!total && !list.length){

@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v122)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v123)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -127,34 +127,42 @@
  * v122 — 🔒 학부모 진도표 링크 유효기간 (서버 배포 143 · 프론트 + Apps Script): 학부모 링크(?p=) 토큰에 열람 만료 시각(exp)을 넣어 서명(`{exp}.{sig32}` · 0=상시)
  *        · 📩 학부모 문자 카드 🔗 진도표 링크를 켜면 기간 칩 3일 / 7일(기본) / 30일 / 상시 — 바꾸면 문자 본문 링크가 곧바로 새 토큰으로 (끝에 「(M월 D일까지 열람 가능)」)
  *        · 구 영구 토큰(exp 없음)은 서버에서 일괄 만료 → p.html 「열람 기간이 만료된 링크입니다」 · 유효 링크엔 「열람 가능: ~MM.DD까지」 · 만료 토큰은 localStorage 캐시도 보여 주지 않음
- *        · 서버 apiParentLink(teacher, student, days) · apiNoteLinksAll(days) · apiParentReport(expired) · PR122 캐시 · 앱 표기 v122 · 에셋 ?v=122 · SW 캐시 mj-shell-v58
+ *        · 서버 apiParentLink(teacher, student, days) · apiNoteLinksAll(days) · apiParentReport(expired) · PR122 캐시 · 앱 표기 v122 · 에셋 ?v=123 · SW 캐시 mj-shell-v58
+ * v123 — 📈 점수·과제 구조화 + 추이 그래프 + 아이폰 상단 뿌연 현상 수정 (화면 전용 · 서버 배포 143 그대로 · 시트 변경 0)
+ *        · 일일테스트 점수 빠른 입력 `맞힌 개수 / 전체 개수`(기본 전체 12 · −/+ 스테퍼 · 직접 입력) — 예 10/12 → 83.3% 자동 표시, 점수 칸(.tp-s)에 `10/12` 로 기록
+ *        · 기존 자유입력 호환 파싱 — `10/12` · `8/10` · `85점` · `74.9점` · `83%` · `85` · ClassIQ `시험명 | 58.4점` → 백분율(0~100)
+ *        · 🔍 학생별 진도 조회 — 일일테스트 점수 기록이 1건 이상이면 SVG 꺾은선 점수 추이 그래프 + 평균·최근 요약 배지 (기본·브라운 테마 · 390px 가로 스크롤 0)
+ *        · 과제 칸 선택형 3칩 `완료 / 부분 / 미완료` (다시 누르면 해제) → 🔒 교사 메모(F열)에 `[과제: 완료]`·`[과제: 부분]`·`[과제: 미완료]` 태그로 저장(중복 덮어쓰기 · 학부모 문자 미노출 · clqStrip 으로 방어)
+ *        · 오늘의 수업 입력 상단 필터 바 `📋 과제 미완료 N` 칩 → 최근 미완료(미완료·부분) 학생 목록 모달 #hwModal (날짜·학생명·과제 내용 · 누르면 그 날짜 줄로 이동)
+ *        · 📱 아이폰 상단 뿌연 현상 수정 — apple-mobile-web-app-status-bar-style=black-translucent · 헤더 불투명 배경 + padding-top:env(safe-area-inset-top) · html 배경 = 헤더 색 · theme-color 동적 일치(기본 #17324d · 브라운 #1C1C1E) · 모바일 하단 저장 바 불투명 #fff · p.html theme-color #f2f5f9
+ *        · 앱 표기 v123 · 에셋 ?v=123 · SW 캐시 mj-shell-v59
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v58';
+const CACHE_NAME = 'mj-shell-v59';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=122',
-  './css/theme-braun.css?v=122',
-  './js/00-api.js?v=122',
-  './js/08-datepicker.js?v=122',
-  './js/10-core.js?v=122',
-  './js/20-cache.js?v=122',
-  './js/30-queue.js?v=122',
-  './js/40-exams.js?v=122',
-  './js/45-common.js?v=122',
-  './js/50-input.js?v=122',
-  './js/55-roster.js?v=122',
-  './js/60-lookup.js?v=122',
-  './js/65-files.js?v=122',
-  './js/70-note.js?v=122',
-  './js/75-daily.js?v=122',
-  './js/80-todo.js?v=122',
-  './js/90-events.js?v=122',
-  './js/99-boot.js?v=122',
+  './css/app.css?v=123',
+  './css/theme-braun.css?v=123',
+  './js/00-api.js?v=123',
+  './js/08-datepicker.js?v=123',
+  './js/10-core.js?v=123',
+  './js/20-cache.js?v=123',
+  './js/30-queue.js?v=123',
+  './js/40-exams.js?v=123',
+  './js/45-common.js?v=123',
+  './js/50-input.js?v=123',
+  './js/55-roster.js?v=123',
+  './js/60-lookup.js?v=123',
+  './js/65-files.js?v=123',
+  './js/70-note.js?v=123',
+  './js/75-daily.js?v=123',
+  './js/80-todo.js?v=123',
+  './js/90-events.js?v=123',
+  './js/99-boot.js?v=123',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

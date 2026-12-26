@@ -187,11 +187,11 @@ function tokClear(){
  * 저장·동기화 뒤에는 메모리·저장본을 함께 고치고, 🔒 잠금·세션만료면 즉시 지웁니다.
  */
 /** v34 — 지금 앱 표기 버전. 서버 응답(version)과 맞을 때만 저장본을 씁니다. */
-var APPVER = 'v122';   // v122 — 🔒 학부모 진도표 링크 유효기간: 3일/7일(기본)/30일/상시 선택 칩 · 만료 시각 포함 토큰 · 구 영구 토큰 일괄 만료 · p.html 만료 안내
+var APPVER = 'v123';   // v123 — 📈 점수·과제 구조화(빠른 점수 입력·SVG 점수 추이 그래프·과제 3칩·과제 미완료 목록) + 📱 아이폰 상단 뿌연 현상 수정
 /** v33~v57 저장본도 그대로 받아 줍니다 — 부팅 응답 모양이 같은 동안은 한 번 더 기다리지 않게. (v58) */
 /* 부팅 캐시(기기에 남아 있는 마지막 화면 데이터)의 버전 검사 —
  * 지금 버전과, 모양이 같은 예전 버전(v33~v71)의 저장본까지 받아 새로고침 없이 바로 열립니다. */
-function verOK(v){ return v === APPVER || v === 'v121' || v === 'v120' || v === 'v119' || v === 'v118' || v === 'v117' || v === 'v116' || v === 'v115' || v === 'v114' || v === 'v113' || v === 'v112' || v === 'v111' || v === 'v110' || v === 'v109' || v === 'v108' || v === 'v107' || v === 'v106' || v === 'v105' || v === 'v104' || v === 'v103' || v === 'v102' || v === 'v101' || v === 'v100' || v === 'v99' || v === 'v98' || v === 'v97b' || v === 'v97' || v === 'v96' || v === 'v95' || v === 'v94' || v === 'v93' || v === 'v92' || v === 'v91' || v === 'v90' || v === 'v89' || v === 'v33' || v === 'v34' || v === 'v35' || v === 'v36' || v === 'v37' || v === 'v38' || v === 'v39' || v === 'v40' || v === 'v41' || v === 'v42' || v === 'v43' || v === 'v44' || v === 'v45' || v === 'v46' || v === 'v47' || v === 'v48' || v === 'v49' || v === 'v50' || v === 'v51' || v === 'v52' || v === 'v53' || v === 'v54' || v === 'v55' || v === 'v56' || v === 'v57' || v === 'v58' || v === 'v59' || v === 'v60' || v === 'v61' || v === 'v62' || v === 'v63' || v === 'v64' || v === 'v65' || v === 'v66' || v === 'v67' || v === 'v68' || v === 'v69' || v === 'v70' || v === 'v71' || v === 'v72' || v === 'v73' || v === 'v74' || v === 'v75' || v === 'v76' || v === 'v77' || v === 'v78' || v === 'v79' || v === 'v80' || v === 'v81' || v === 'v82' || v === 'v83' || v === 'v84' || v === 'v85' || v === 'v86' || v === 'v87' || v === 'v88'; }
+function verOK(v){ return v === APPVER || v === 'v122' || v === 'v121' || v === 'v120' || v === 'v119' || v === 'v118' || v === 'v117' || v === 'v116' || v === 'v115' || v === 'v114' || v === 'v113' || v === 'v112' || v === 'v111' || v === 'v110' || v === 'v109' || v === 'v108' || v === 'v107' || v === 'v106' || v === 'v105' || v === 'v104' || v === 'v103' || v === 'v102' || v === 'v101' || v === 'v100' || v === 'v99' || v === 'v98' || v === 'v97b' || v === 'v97' || v === 'v96' || v === 'v95' || v === 'v94' || v === 'v93' || v === 'v92' || v === 'v91' || v === 'v90' || v === 'v89' || v === 'v33' || v === 'v34' || v === 'v35' || v === 'v36' || v === 'v37' || v === 'v38' || v === 'v39' || v === 'v40' || v === 'v41' || v === 'v42' || v === 'v43' || v === 'v44' || v === 'v45' || v === 'v46' || v === 'v47' || v === 'v48' || v === 'v49' || v === 'v50' || v === 'v51' || v === 'v52' || v === 'v53' || v === 'v54' || v === 'v55' || v === 'v56' || v === 'v57' || v === 'v58' || v === 'v59' || v === 'v60' || v === 'v61' || v === 'v62' || v === 'v63' || v === 'v64' || v === 'v65' || v === 'v66' || v === 'v67' || v === 'v68' || v === 'v69' || v === 'v70' || v === 'v71' || v === 'v72' || v === 'v73' || v === 'v74' || v === 'v75' || v === 'v76' || v === 'v77' || v === 'v78' || v === 'v79' || v === 'v80' || v === 'v81' || v === 'v82' || v === 'v83' || v === 'v84' || v === 'v85' || v === 'v86' || v === 'v87' || v === 'v88'; }
 var HISTKEY = 'mj_hist_v33';
 function histCacheGet(){
   try {
@@ -260,6 +260,8 @@ function k3(teacher, date, name){ return teacher + '|' + date + '|' + name; }
  * 상단 #btnTheme 버튼(글자·aria-pressed·title) · meta theme-color 를 맞춥니다. */
 var THEME_KEY = 'mj_theme';
 var THEME = 'default';
+/* v123 — 아이폰 상단 상태바 색(meta theme-color)과 헤더 실제 배경색을 정확히 맞춥니다 (기본 #17324d = header.top --navy · 브라운 #1C1C1E = header.top) */
+var THEME_COLORS = { 'default': '#17324d', 'braun': '#1C1C1E' };
 function themeNorm(v){ return v === 'braun' ? 'braun' : 'default'; }
 function themeStored(){
   try { return themeNorm(localStorage.getItem(THEME_KEY)); } catch(e){ return 'default'; }
@@ -276,8 +278,12 @@ function themeApply(v){
       ? '화면 테마: 브라운 — 누르면 기본(네이비/화이트)으로 바뀝니다'
       : '화면 테마: 기본 — 누르면 브라운(인더스트리얼)으로 바뀝니다';
   }
+  /* v123 — meta[name="theme-color"] 도 테마가 바뀌는 그 순간 헤더 색으로 동적 갱신 (기본 #17324d · 브라운 #1C1C1E) */
+  var tc = THEME_COLORS[THEME] || THEME_COLORS['default'];
   var mt = document.getElementById('metaThemeColor');
-  if (mt) { try { mt.setAttribute('content', THEME === 'braun' ? '#1C1C1E' : '#17324d'); } catch(e){} }
+  if (!mt && document.querySelector) { try { mt = document.querySelector('meta[name="theme-color"]'); } catch(eQ){} }
+  if (mt) { try { mt.setAttribute('content', tc); } catch(e){} }
+  try { if (document.documentElement && document.documentElement.style && document.documentElement.style.setProperty) document.documentElement.style.setProperty('--hdr-bg', tc); } catch(eS){}
   return THEME;
 }
 /** 테마를 정하고(기본값) 기기에 기억합니다 — themeSet('braun') / themeSet('default') (예전 값 'notion' 등은 default 로) */

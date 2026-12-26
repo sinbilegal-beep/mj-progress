@@ -703,6 +703,8 @@ function wire(){
     if (go){ openSpSchedFromInput(); return; }
     var mt = e.target.closest('[data-memotog]');   // v98 — 🔒 교사 메모 열 펼치기/접기 토글 칩
     if (mt){ memoToggle(); return; }
+    var hwl = e.target.closest('[data-hwlist]');   // v123 — 📋 과제 미완료 N 칩 → #hwModal
+    if (hwl){ hwOpenModal(); return; }
     var g = e.target.closest('[data-gs]');   // v71 — 학년순 칩
     if (g){ gsCycle('input'); paintSlotF(); renderRows(); return; }
     var b = e.target.closest('[data-filter]');
@@ -764,6 +766,12 @@ function wire(){
     tr.classList.toggle('has-memo', !!(memoEl && String(memoEl.value || '').trim()));   // v98 — 접힌 모바일에선 값 있는 메모만 표시
     S.drafts[k2(S.date, tr.dataset.name)] = { content: ta.value, note: ni.value,
       test: testOf(tr), memo: memoEl ? memoEl.value : '' };
+    /* v123 — 빠른 점수 입력 ↔ 점수 칸 동기화 · 과제 3칩은 교사 메모 태그에 맞춤 */
+    try {
+      if (e.target.classList && e.target.classList.contains('tp-s') && typeof tsqSyncFromScore === 'function') tsqSyncFromScore(tr);
+      else if (e.target.classList && (e.target.classList.contains('tsq-hit') || e.target.classList.contains('tsq-tot')) && typeof tsqQuickInput === 'function') tsqQuickInput(tr, e.target.classList.contains('tsq-hit') ? 'hit' : 'tot');
+    } catch(eTS) {}
+    try { if (e.target === memoEl && typeof hwPaintRow === 'function') hwPaintRow(tr); } catch(eHW) {}
   });
 
   $('#tbody').addEventListener('click', onRowAction);
@@ -903,6 +911,14 @@ function wire(){
   });
   if ($('#dailyWrongRec')) $('#dailyWrongRec').addEventListener('click', dailyWrongRecord);
 
+  /* v123 — 📋 과제 미완료 목록 모달 (#hwModal) — 닫기 · 바깥 클릭 · 줄 누르면 그 날짜 줄로 이동 */
+  if ($('#hwClose')) $('#hwClose').addEventListener('click', hwCloseModal);
+  if ($('#hwModal')) $('#hwModal').addEventListener('click', function(e){ if (e.target === this) hwCloseModal(); });
+  if ($('#hwBody')) $('#hwBody').addEventListener('click', function(e){
+    var b = e.target.closest('[data-hwjump]');
+    if (b) hwJump(b.dataset.hwjump);
+  });
+
   /* v91 — 🖨️ 출력됨 보관 팝오버 (#prnPop) — 저장(보관) · 수정 · ✅ 사용 완료(해제) */
   if ($('#prnClose')) $('#prnClose').addEventListener('click', prnClosePop);
   if ($('#prnPop')) $('#prnPop').addEventListener('click', function(e){ if (e.target === this) prnClosePop(); });
@@ -983,8 +999,9 @@ function wire(){
     var inNote = e.target.matches('td.note textarea');
     var inTest = e.target.matches('td.test .tp-n');
     var inScore = e.target.matches('td.test .tp-s');
+    var inTsq = (e.target.matches && e.target.matches('td.test .tsq input'));   // v123 — 맞힌/전체 칸도 같은 Enter·Tab 흐름
     var inMemo = e.target.matches('td.memo textarea');
-    if (!inToday && !inNote && !inTest && !inScore && !inMemo) return;
+    if (!inToday && !inNote && !inTest && !inScore && !inTsq && !inMemo) return;
     if (e.altKey && e.key === 'Enter' && e.target.tagName === 'TEXTAREA'){
       // Alt+Enter: 이 칸 안에서 줄바꿈 (다음 학생으로 넘어가지 않음)
       e.preventDefault();
@@ -1021,7 +1038,7 @@ function wire(){
       var j = rows2.indexOf(tr);
       if (e.shiftKey){
         if (inMemo) focusCell(tr, 'tscore');
-        else if (inScore) focusCell(tr, 'test');
+        else if (inScore || inTsq) focusCell(tr, 'test');
         else if (inTest) focusCell(tr, 'note');
         else if (inNote) focusCell(tr, 'today');
         else focusCell(rows2[j - 1], MEMO_OPEN ? 'memo' : 'tscore');   // v98 — 교사 메모 열이 접혀 있으면 이전 줄의 점수 칸으로
@@ -1029,6 +1046,7 @@ function wire(){
         if (inToday) focusCell(tr, 'note');
         else if (inNote) focusCell(tr, 'test');
         else if (inTest) focusCell(tr, 'tscore');
+        else if (inScore) focusCell(tr, 'tsq-hit');
         else focusCell(rows2[j + 1], 'today');
       }
     }
@@ -1045,6 +1063,8 @@ function wire(){
     // v110 — ❄️ 특강 일정표 팝오버 · ＋ 추가 모달도 Esc 로 닫힙니다
     if (e.key === 'Escape' && typeof SPPOP !== 'undefined' && SPPOP){ e.preventDefault(); spPopClose(); return; }
     if (e.key === 'Escape' && typeof SPADD !== 'undefined' && SPADD.open){ e.preventDefault(); spAddClose(); return; }
+    // v123 — 📋 과제 미완료 목록 모달도 Esc 로 닫힙니다
+    if (e.key === 'Escape' && typeof HWM !== 'undefined' && HWM.open){ e.preventDefault(); hwCloseModal(); return; }
     // v92 — ⋮ 학생 줄 메뉴는 Esc 로 닫힙니다
     if (e.key === 'Escape' && typeof RM !== 'undefined' && RM.open){ e.preventDefault(); rowMenuClose(); return; }
     // v119 — 📝 일일테스트 모달도 Esc 로 닫힙니다

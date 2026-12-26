@@ -1732,3 +1732,65 @@ html[data-theme="braun"] .mlinkdays .mld.on{background:#1C1C1E;border-color:#1C1
 @media (max-width:768px){
   html[data-theme="braun"] .mlinkdays .mld{height:28px;padding:0 11px;font-size:11.5px}
 }
+
+/* ═══════════════ v123 — 📈 점수·과제 구조화 + 추이 그래프 (브라운 테마 · html[data-theme="braun"] 스코프만)
+   · 기본 테마 블록(css/app.css 끝)과 같은 구조 — 빠른 점수 입력(.tsq) · 과제 3칩(.hwbar/.hwc) · #hwModal · 점수 추이(.sctrend).
+   · 아이폰 상태바·html 배경도 헤더와 같은 #1C1C1E 로 고정(상단 뿌연 현상 수정). */
+html[data-theme="braun"]{background:#EAE9E4;--hdr-bg:#1C1C1E}
+
+/* 1) 일일테스트 점수 빠른 입력 */
+html[data-theme="braun"] td.test .tsq .tsqb{background:#EAE9E4;border:1px solid #B9B8B2;border-radius:4px;color:#1C1C1E}
+html[data-theme="braun"] td.test .tsq .tsqb:hover{background:#D8D7D1;border-color:#9C9B95;color:#1C1C1E}
+html[data-theme="braun"] td.test .tsq .tsqi{background:#fff;border:1px solid #B9B8B2;border-radius:4px;color:#1C1C1E;font-family:var(--br-mono)}
+html[data-theme="braun"] td.test .tsq .tsqi::placeholder{color:#52524E}
+html[data-theme="braun"] td.test .tsq .tsqi:focus{outline:none;border-color:#FF5500;box-shadow:0 0 0 2px rgba(255,85,0,.22)}
+html[data-theme="braun"] td.test .tsq .tsqs{color:#33332F}
+html[data-theme="braun"] td.test .tsq .tsqp{color:#1C1C1E;font-family:var(--br-mono)}
+html[data-theme="braun"] td.test .tsq .tsqp.none{color:#5B5B57}
+
+/* 2) 과제 선택형 3칩 */
+html[data-theme="braun"] td.note .hwc{background:#EAE9E4;border:1px solid #B9B8B2;border-radius:4px;color:#1C1C1E}
+html[data-theme="braun"] td.note .hwc:hover{background:#D8D7D1;border-color:#9C9B95;color:#1C1C1E}
+html[data-theme="braun"] td.note .hwc.on[data-hw="완료"]{background:#3F7A4E;border-color:#3F7A4E;color:#fff}
+html[data-theme="braun"] td.note .hwc.on[data-hw="부분"]{background:#C98A12;border-color:#C98A12;color:#1C1C1E}
+html[data-theme="braun"] td.note .hwc.on[data-hw="미완료"]{background:#C43D2F;border-color:#C43D2F;color:#fff}
+
+/* 3) 📋 과제 미완료 목록 모달 (#hwModal) */
+html[data-theme="braun"] #hwModal{background:rgba(10,10,12,.65)}
+html[data-theme="braun"] #hwModal .sheet.hw{background:#F7F6F2;border:1px solid #CFCEC8;border-radius:8px;color:#1C1C1E}
+html[data-theme="braun"] #hwModal .mhead.hwhead{border-bottom:1px solid #CFCEC8}
+html[data-theme="braun"] .hwrow{background:#F7F6F2;border:1px solid #CFCEC8;border-radius:6px}
+html[data-theme="braun"] .hwrow:hover{background:#EAE9E4;border-color:#9C9B95}
+html[data-theme="braun"] .hwrow .hwrowd{color:#33332F;font-family:var(--br-mono)}
+html[data-theme="braun"] .hwrow .hwrwho{color:#1C1C1E}
+html[data-theme="braun"] .hwrow .hwrwho small{color:#33332F}
+html[data-theme="braun"] .hwrow .hwrowb{border-radius:4px;font-family:var(--br-cond);letter-spacing:.04em;font-size:11.5px}
+html[data-theme="braun"] .hwrow .hwrowb.hw-miss{background:#C43D2F;border:1px solid #C43D2F;color:#fff}
+html[data-theme="braun"] .hwrow .hwrowb.hw-part{background:#C98A12;border:1px solid #C98A12;color:#1C1C1E}
+html[data-theme="braun"] .hwrow .hwrowc{color:#33332F}
+html[data-theme="braun"] .hwrow .hwrowc.none{color:#5B5B57}
+html[data-theme="braun"] .hwrow .hwrowc .hwrkind{background:#DCE6F0;border:1px solid #9DB7D3;color:#173C63;border-radius:3px}
+html[data-theme="braun"] .hwlist-empty{background:#EAE9E4;border:1px dashed #9C9B95;color:#33332F}
+html[data-theme="braun"] #hwModal .hwfoot{color:#33332F}
+
+/* 4) 🔍 학생별 진도 조회 — 일일테스트 점수 추이 그래프 */
+html[data-theme="braun"] .sctrend{background:#F7F6F2;border:1px solid #CFCEC8;border-radius:8px}
+html[data-theme="braun"] .scthead .sctt{color:#1C1C1E;font-family:var(--br-cond);letter-spacing:.03em}
+html[data-theme="braun"] .scthead .sctn{color:#33332F}
+html[data-theme="braun"] .scthead .sctb{border-radius:4px;height:24px;font-family:var(--br-cond);letter-spacing:.03em;font-size:11.5px}
+html[data-theme="braun"] .scthead .sctb b{font-family:var(--br-mono);font-size:12px}
+html[data-theme="braun"] .scthead .sctb.avg{background:#DCE6F0;border:1px solid #9DB7D3;color:#173C63}
+html[data-theme="braun"] .scthead .sctb.recent{background:#DCE8DD;border:1px solid #9FBF9F;color:#1F4A2A}
+html[data-theme="braun"] .sctsvg .sctgrid{stroke:#CFCEC8}
+html[data-theme="braun"] .sctsvg .sctarea{fill:#3A6EA5;opacity:.10}
+html[data-theme="braun"] .sctsvg .sctline{stroke:#3A6EA5}
+html[data-theme="braun"] .sctsvg .sctdot{fill:#F7F6F2;stroke:#3A6EA5}
+html[data-theme="braun"] .sctsvg .sctdot.last{fill:#3A6EA5}
+html[data-theme="braun"] .sctsvg .sctylbl,html[data-theme="braun"] .sctsvg .sctxlbl{fill:#33332F;font-family:var(--br-mono)}
+html[data-theme="braun"] .sctsvg .sctvlbl{fill:#173C63;font-family:var(--br-mono)}
+html[data-theme="braun"] .sctsvg .sctvlbl.last{fill:#1F4A2A}
+html[data-theme="braun"] .sctfoot{color:#33332F}
+@media (max-width:768px){
+  html[data-theme="braun"] .scthead .sctb{height:23px;font-size:11.5px}
+  html[data-theme="braun"] .scthead .sctb b{font-size:12.5px}
+}

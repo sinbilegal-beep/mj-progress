@@ -7,6 +7,7 @@
   }
   *{box-sizing:border-box}
   html,body{height:100%}
+  html{background:var(--bg,#eef1f6)}   /* v123 — 캔버스 배경은 본문 배경색 그대로(맨 아래·짧은 화면이 어둡게 보이지 않게) · 상태바 뒤는 header.top 의 불투명 배경 + safe-area-inset-top 이 덮습니다 */
   body{margin:0;background:var(--bg);color:var(--ink);
     font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",system-ui,-apple-system,"Segoe UI",sans-serif;
     font-size:14px;-webkit-font-smoothing:antialiased;}
@@ -15,8 +16,12 @@
   .hidden{display:none !important}
 
   /* ── 상단 ── */
-  header.top{height:60px;display:flex;align-items:center;gap:18px;padding:0 20px;
-    background:var(--navy);color:#fff;box-shadow:0 1px 0 rgba(0,0,0,.15);flex-wrap:nowrap}
+  /* v123 — 📱 아이폰 상단 뿌연 현상 수정: 헤더는 불투명 단색 · 상태바(black-translucent) 뒤까지 padding-top:env(safe-area-inset-top) 로 헤더 배경이 덮습니다
+     · 반투명 배경·backdrop-filter 없음 · position/z-index 로 본문이 헤더 위로 비치지 않게 고정 */
+  header.top{height:auto;min-height:calc(60px + env(safe-area-inset-top, 0px));display:flex;align-items:center;gap:18px;
+    padding:env(safe-area-inset-top, 0px) 20px 0;
+    background:var(--hdr-bg,#17324d);color:#fff;box-shadow:0 1px 0 rgba(0,0,0,.15);flex-wrap:nowrap;
+    position:relative;z-index:40;isolation:isolate;-webkit-backdrop-filter:none;backdrop-filter:none}
   /* v50 — 헤더 안의 요소는 줄어들지 않습니다. 예전에는 폭이 모자라면 flex 가 버튼을 짜부라뜨려
      「명/단」「정/현」처럼 글자가 세로로 꺾이고 화면 밖으로 잘렸습니다(iPad 12.9 가로 1366). */
   .brand{display:flex;align-items:center;gap:10px;min-width:206px;flex:0 0 auto;cursor:pointer}
@@ -1075,7 +1080,7 @@
              그래서 2줄 배치를 모든 769px 이상 폭에 그대로 씁니다(예전 1800px 상한 제거).
      ══════════════════════════════════════════════════════════════ */
   @media (min-width: 769px){
-    header.top{height:auto;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 16px 10px}
+    header.top{height:auto;min-height:0;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:calc(9px + env(safe-area-inset-top, 0px)) 16px 10px}
     .brand{min-width:0}
     .brand .t{font-size:14.5px}
     .tbar{padding:3px 6px 3px 10px}
@@ -1111,7 +1116,7 @@
     main{height:auto;overflow:visible}
 
     /* ── 상단 헤더: 브랜드 → 탭(5개·한 줄) → 선생님 → 도구 ── */
-    header.top{height:auto;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px 11px}
+    header.top{height:auto;min-height:0;flex-wrap:wrap;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top, 0px)) 12px 11px}
     .brand{flex:1 1 100%;min-width:0;gap:8px}
     .logo{width:30px;height:30px;border-radius:8px}
     .brand .t{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1476,7 +1481,7 @@
 
   /* ── v31 접속 잠금 ── */
   body.locked header.top, body.locked main, body.locked .modal{display:none !important}
-  #lock{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:22px;
+  #lock{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:calc(22px + env(safe-area-inset-top, 0px)) 22px 22px;
     background:radial-gradient(circle at 50% -10%, #27486b 0%, #16273d 52%, #0c1726 100%);
     -webkit-font-smoothing:antialiased}
   #lock.hidden{display:none}
@@ -2861,8 +2866,8 @@ input[type=date]::-webkit-inner-spin-button{display:none}
   /* ── 하단 고정 저장 바 — [선택 저장 0] [전체 일괄 저장] 50:50 (오늘의 수업 입력 탭 안에서만 보임) ── */
   #view-input .bar::after{content:'';position:fixed;left:0;right:0;bottom:0;
     height:calc(68px + env(safe-area-inset-bottom,0px));z-index:30;pointer-events:none;
-    background:rgba(255,255,255,.95);border-top:1px solid #dbe4f0;box-shadow:0 -6px 18px rgba(15,23,42,.10);
-    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+    background:#fff;border-top:1px solid #dbe4f0;box-shadow:0 -6px 18px rgba(15,23,42,.10);
+    -webkit-backdrop-filter:none;backdrop-filter:none}   /* v123 — 반투명·블러 제거(불투명 흰색) */
   #view-input .bar #btnSel,#view-input .bar #btnAll{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));
     z-index:31;height:48px;margin:0;padding:0 8px;border-radius:12px;font-size:14.5px;font-weight:800;
     white-space:nowrap;box-shadow:0 2px 8px rgba(15,23,42,.12)}
@@ -3639,4 +3644,109 @@ td.today .qbprev{display:inline-flex;align-items:center;height:23px;border-radiu
   .mlinkdays{padding:6px 10px 0;gap:5px}
   .mlinkdays .mldlbl{font-size:10.5px}
   .mlinkdays .mld{height:28px;padding:0 11px;font-size:11.5px}
+}
+
+/* ═══════════════ v123 — 📈 점수·과제 구조화 + 추이 그래프 (기본 테마)
+   · 일일테스트 빠른 입력 `맞힌 개수 / 전체 개수`(.tsq) — 기본 전체 12 · −/+ 스테퍼 · 0~12 입력 · 10/12 → 83.3% 자동 표시.
+     바뀌면 점수 칸(.tp-s)에 `10/12` 로 기록되어 저장·학부모 문자·기존 자유입력과 100% 호환됩니다.
+   · 과제 선택형 3칩 `완료 / 부분 / 미완료`(.hwbar · .hwc) — 🔒 교사 메모(F열)에 `[과제: 완료]`·`[과제: 부분]`·`[과제: 미완료]` 태그로 저장(다시 누르면 해제 · 학부모 문자 미노출).
+   · `📋 과제 미완료 N` 칩 → #hwModal — 학생별 가장 최근 태그가 미완료·부분인 학생 목록.
+   · 🔍 학생별 진도 조회 점수 추이 그래프(.sctrend · .sctsvg svg) — SVG 꺾은선 + 평균·최근 배지. 390px 가로 스크롤 0.
+   · 브라운 테마는 theme-braun.css 끝 v123 블록. */
+
+/* 1) 일일테스트 점수 빠른 입력 */
+td.test .tsq{display:flex;align-items:center;gap:2px;margin-top:4px;min-width:0;flex-wrap:wrap;row-gap:2px}
+td.test .tsq .tsqb{flex:0 0 auto;width:20px;height:26px;padding:0;border:1px solid #dbe3ee;border-radius:6px;
+  background:#fff;color:#41566f;font-family:inherit;font-size:13px;font-weight:800;line-height:1;cursor:pointer}
+td.test .tsq .tsqb:hover{background:#f4f8ff;border-color:#bed3f2;color:#1d4fd7}
+td.test .tsq .tsqi{flex:0 0 auto;width:24px;height:26px;padding:0;border:1px solid #dbe3ee;border-radius:6px;
+  background:#fff;text-align:center;font-family:inherit;font-size:11.5px;font-weight:800;color:#17324d;
+  font-variant-numeric:tabular-nums;letter-spacing:0}
+td.test .tsq .tsq-tot{width:26px;color:#41566f}
+td.test .tsq .tsqi::placeholder{color:#9db4d2;font-weight:600;font-size:11px}
+td.test .tsq .tsqi:focus{outline:2px solid #c7ddfa;border-color:#9cbdec;background:#fff}
+td.test .tsq .tsqs{flex:0 0 auto;font-size:11px;font-weight:800;color:#94a3b8;padding:0 1px}
+td.test .tsq .tsqp{flex:0 0 auto;min-width:0;margin-left:auto;padding-left:2px;text-align:right;font-size:11px;font-weight:800;
+  color:#1d4fd7;letter-spacing:-.2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.test .tsq .tsqp.none{color:#b3bdcb;font-weight:700}
+
+/* 2) 과제 선택형 3칩 */
+td.note .hwbar{display:flex;align-items:center;gap:3px;margin:0 0 4px;flex-wrap:nowrap;min-width:0}
+td.note .hwc{flex:1 1 0;min-width:0;height:23px;padding:0 4px;border:1px solid #e1e8f2;border-radius:6px;
+  background:#f8fafd;color:#64748b;font-family:inherit;font-size:10.5px;font-weight:800;letter-spacing:-.2px;
+  line-height:1;white-space:nowrap;cursor:pointer;transition:.12s}
+td.note .hwc:hover{background:#eef5ff;border-color:#b7cdf5;color:#1d4fd7}
+td.note .hwc.on[data-hw="완료"]{background:#e7f6ec;border-color:#8fd0a8;color:#0b7a3e}
+td.note .hwc.on[data-hw="부분"]{background:#fff4e5;border-color:#f0c48f;color:#8a5a14}
+td.note .hwc.on[data-hw="미완료"]{background:#fdecec;border-color:#f0b4b4;color:#c92a2a}
+
+/* 3) 📋 과제 미완료 목록 모달 (#hwModal) */
+#hwModal .sheet.hw{width:min(560px,95vw);max-height:86vh;border-radius:16px;
+  box-shadow:0 24px 64px rgba(10,25,45,.34)}
+#hwModal .mhead.hwhead{padding:13px 16px 11px}
+#hwModal .hwbody{padding:12px 14px 14px;overflow:auto;display:flex;flex-direction:column;gap:7px}
+.hwlist-empty{padding:26px 12px;text-align:center;font-size:12.5px;font-weight:700;color:var(--muted);
+  border:1px dashed #d7e0ec;border-radius:10px;background:#fafcff}
+.hwrow{display:grid;grid-template-columns:78px minmax(0,1fr) auto;grid-template-areas:"date who badge" "date note note";
+  gap:3px 9px;align-items:center;width:100%;text-align:left;border:1px solid #e2e8f2;border-radius:10px;
+  background:#fff;padding:9px 11px;font-family:inherit;cursor:pointer}
+.hwrow:hover{border-color:#b7cdf5;background:#f7faff}
+.hwrow .hwrowd{grid-area:date;align-self:start;font-size:11.5px;font-weight:800;color:#41536b;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.hwrow .hwrwho{grid-area:who;font-size:13.5px;font-weight:800;color:#17324d;letter-spacing:-.2px;
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hwrow .hwrwho small{margin-left:5px;font-size:10.5px;font-weight:700;color:#8a97a8;letter-spacing:0}
+.hwrow .hwrowb{grid-area:badge;display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:20px;
+  font-size:10.5px;font-weight:800;white-space:nowrap}
+.hwrow .hwrowb.hw-miss{background:#fdecec;border:1px solid #f0b4b4;color:#c92a2a}
+.hwrow .hwrowb.hw-part{background:#fff4e5;border:1px solid #f0c48f;color:#8a5a14}
+.hwrow .hwrowc{grid-area:note;font-size:12px;font-weight:600;color:#526279;line-height:1.45;word-break:break-word}
+.hwrow .hwrowc.none{color:#a7b3c2}
+.hwrow .hwrowc .hwrkind{margin-right:4px;font-size:10px;font-weight:800;color:#3f6fb0;background:#eef5ff;
+  border:1px solid #cfe0f7;border-radius:4px;padding:0 4px}
+
+/* 4) 🔍 학생별 진도 조회 — 일일테스트 점수 추이 그래프 */
+.sctrend{margin:14px 0 4px;padding:12px 14px 10px;border:1px solid #dbe6f5;border-radius:12px;background:#f7faff}
+.scthead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.scthead .sctt{font-size:12.5px;font-weight:800;color:#17324d;letter-spacing:-.2px}
+.scthead .sctn{font-size:10.5px;font-weight:700;color:#8a97a8}
+.scthead .sctb{display:inline-flex;align-items:baseline;gap:4px;height:24px;padding:0 9px;border-radius:20px;
+  font-size:10.5px;font-weight:800;white-space:nowrap}
+.scthead .sctb b{font-size:12.5px;font-variant-numeric:tabular-nums}
+.scthead .sctb.avg{margin-left:auto;background:#eef5ff;border:1px solid #cfe0f7;color:#1d4fd7}
+.scthead .sctb.recent{background:#e7f6ec;border:1px solid #b7e1c4;color:#0b7a3e}
+.sctsvg{width:100%;overflow:hidden}
+.sctsvg svg{display:block;width:100%;height:auto;max-width:520px;margin:0 auto}
+.sctsvg .sctgrid{stroke:#dbe6f5;stroke-width:1;stroke-dasharray:3 3}
+.sctsvg .sctarea{fill:#2563eb;opacity:.08}
+.sctsvg .sctline{fill:none;stroke:#2563eb;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sctsvg .sctdot{fill:#fff;stroke:#2563eb;stroke-width:2}
+.sctsvg .sctdot.last{fill:#2563eb}
+.sctsvg .sctylbl,.sctsvg .sctxlbl{fill:#8a97a8;font-size:9px;font-weight:700;font-family:inherit}
+.sctsvg .sctvlbl{fill:#1d4fd7;font-size:9.5px;font-weight:800;font-family:inherit}
+.sctsvg .sctvlbl.last{fill:#0b7a3e}
+.sctfoot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:3px;
+  font-size:10.5px;font-weight:600;color:#8a97a8}
+
+@media (max-width:768px){
+  td.test .tsq{gap:3px;margin-top:6px}
+  td.test .tsq .tsqb{width:32px;height:34px;font-size:16px;border-radius:8px}
+  td.test .tsq .tsqi{width:34px;height:34px;font-size:13.5px;border-radius:8px}
+  td.test .tsq .tsq-tot{width:36px}
+  td.test .tsq .tsqi::placeholder{font-size:12px}
+  td.test .tsq .tsqs{font-size:13px}
+  td.test .tsq .tsqp{font-size:13px}
+  td.note .hwbar{gap:4px;margin-bottom:5px}
+  td.note .hwc{height:30px;font-size:12px;border-radius:7px}
+  #hwModal{padding:14px 10px}
+  #hwModal .sheet.hw{width:94vw;max-height:88vh;border-radius:12px}
+  #hwModal .mhead.hwhead{padding:12px 13px 10px}
+  #hwModal .hwbody{padding:10px 11px 12px}
+  .hwrow{grid-template-columns:66px minmax(0,1fr) auto;padding:10px;gap:3px 7px}
+  .hwrow .hwrwho{font-size:14px}
+  .sctrend{padding:11px 10px 8px}
+  .scthead .sctt{font-size:12px}
+  .scthead .sctb.avg{margin-left:0}
+  .scthead .sctb{height:22px;padding:0 8px;font-size:10.5px}
+  .sctfoot{font-size:10px}
 }
