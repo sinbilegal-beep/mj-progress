@@ -756,13 +756,13 @@ function msgSrcOf(name, date){
   var base = rec ? ((rec.content || '') + '\u0001' + (rec.note || '') + '\u0001' + (rec.test || '')) : '';
   // v39 — 전달 한 줄이나 일정 포함 여부가 바뀌면 고친 문구도 다시 만듭니다.
   // v43 — 진도율 포함 여부·진도 내용이 바뀌어도 다시 만듭니다.
-  // v45 — 상세 진도표 링크 칩을 켜고 꾸어도 다시 만듭니다.
+  // v45 — 상세 진도표 링크 칩을 켜고 꾸어도 다시 만듭니다. · v122 — 고른 열람 기간(3·7·30일·상시)의 토큰이 바뀌어도 다시 만듭니다.
   // v116 — 같은 날 정규 수업 + 보강(정규 줄에 + 보강 배지) 여부가 바뀌면 문구도 다시 만듭니다.
   var wd0 = dayOfDate(date) || '';
   var mk0 = (MSGK !== '특강' && wd0 && inRoster(name, wd0) && extraOf(name, date, wd0)) ? '1' : '0';
   return base + '\u0002' + msgNoteOf(name, date) + '\u0002' + (msgSchOn(name, date) ? '1' : '0') +
     '\u0002' + (msgRateOn(name, date) ? noteRateLine(name) : '') +
-    '\u0002' + (msgLinkOn(name, date) ? noteLinkUrl(name) : '') + '\u0002' + mk0;
+    '\u0002' + (msgLinkOn(name, date) ? noteLinkUrl(name, date) : '') + '\u0002' + mk0;
 }
 /** 문자 탭의 학생 줄 — 입력 탭과 같은 목록 (보강예약·누적기록 보강 + v55 특강 포함) */
 function msgEntries(date, day){ return viewEntries(day, date); }
@@ -1125,8 +1125,8 @@ function buildMsgAt(name, date, shift){
   var schLine = msgSchOn(name, date) ? msgSchLine(name, date) : '';
   // v43 — 이미 기록된 개념노트 진도율 한 줄 (기록이 없거나 칩을 끄면 빈 문자열)
   var rateLine = msgRateOn(name, date) ? noteRateLine(name) : '';
-  // v45 — 칩을 켰을 때만 들어가는 학부모용 상세 진도표 주소 한 줄 (기본 OFF)
-  var linkLine = msgLinkOn(name, date) ? noteLinkLine(name) : '';
+  // v45 — 칩을 켰을 때만 들어가는 학부모용 상세 진도표 주소 한 줄 (기본 OFF) · v122 — 고른 기간의 만료 시각 포함 토큰 + 기간 안내
+  var linkLine = msgLinkOn(name, date) ? noteLinkLine(name, date) : '';
   if (st === 'blank'){
     if (!noteLine && !schLine && !rateLine && !linkLine){
       // 아직 기록이 없는 학생은 항목 없이 「정리 중」 안내 한 줄만 보냅니다.
@@ -1272,7 +1272,8 @@ function msgToolsHtml(name, date){
     '<input type="text" class="msgnote" maxlength="120" spellcheck="false" autocomplete="off" value="' +
     esc(msgNoteOf(name, date)) + '" placeholder="전달 한 줄 (선택) — 적으면 문구 안에 &quot;• 안내 : …&quot;로 들어갑니다"' +
     ' title="전달 한 줄을 적으면 문자 본문에 「• 안내 : …」 줄이 들어갑니다 (복사에도 그대로)">' +
-    '</div>';
+    '</div>' +
+    noteLinkDaysHtml(name, date);   // v122 — 🔗 진도표 링크를 켰을 때만: 3일 / 7일(기본) / 30일 / 상시
 }
 
 /** 카드 안 문구 칩 (출석·결석에 따라 다른 칩, 미입력은 안내 문구) */

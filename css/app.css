@@ -3628,3 +3628,15 @@ td.today .qbprev{display:inline-flex;align-items:center;height:23px;border-radiu
   .dwacts .dwrec{height:38px;font-size:13px}
   td.today .qbprev{height:27px;font-size:11.5px;padding:0 9px}
 }
+
+/* ═══════════════ v122 — 🔒 학부모 진도표 링크 유효기간 (기본 테마)
+   · 「📩 학부모 문자」 카드에서 🔗 진도표 링크를 켰을 때만 보이는 기간 선택 칩 — 3일 / 7일(기본) / 30일 / 상시 */
+.mlinkdays{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:6px 12px 0}
+.mlinkdays .mldlbl{flex:0 0 auto;margin-right:1px;font-size:10.5px;font-weight:800;letter-spacing:.1px;color:#7d8ea6}
+.mlinkdays .mld{height:24px;padding:0 10px;font-size:11px;font-weight:700}
+.mlinkdays .mld.on{background:#1d4fd7;border-color:#1d4fd7;color:#fff;font-weight:800}
+@media (max-width:768px){
+  .mlinkdays{padding:6px 10px 0;gap:5px}
+  .mlinkdays .mldlbl{font-size:10.5px}
+  .mlinkdays .mld{height:28px;padding:0 11px;font-size:11.5px}
+}

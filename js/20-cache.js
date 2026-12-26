@@ -9,7 +9,7 @@
  * 받아 오는 동안 화면은 그대로 동작하고, 도착하면 지금 보고 있는 화면만 다시 그립니다.
  */
 var NLZKEY = 'mj_nlazy_v73';
-var NLZVER = 89;   // v89 — 교재목차 개편(중2-1·중3-1)을 기기에 캐시된 옛 목차 없이 한 번 새로 받습니다
+var NLZVER = 90;   // v122 — 학부모 진도표 토큰에 만료 시각(exp) — 기기에 캐시된 구 영구 토큰(v=89)을 버리고 한 번 새로 받습니다
 /** 부팅 응답에 개념노트 묶음이 들어 있는가 (옛 캐시·옛 테스트 모양 판별) */
 function nlazyHasPack(res){
   if (!res || typeof res !== 'object') return false;
@@ -70,11 +70,18 @@ function nlazyRestore(){
   S.bookProg = d.bookProg || {};
   S.bookProgAt = d.bookProgAt || {};
   S.bookUnitAt = d.bookUnitAt || {};
+  var stale = 0;
   if (d.noteLinks) Object.keys(d.noteLinks).forEach(function(t){
     var m = S.noteLinks[t] || (S.noteLinks[t] = {});
     var src = d.noteLinks[t] || {};
-    Object.keys(src).forEach(function(n){ m[n] = src[n]; });
+    Object.keys(src).forEach(function(n){
+      if (pvTokAlive(src[n])) m[n] = src[n];     // v122 — 살아 있는 토큰만
+      else stale++;                              // v122 — 만료·구 영구 토큰은 버림
+    });
   });
+  /* v122 — 기기에 캐시된 토큰에 만료됐거나 구 영구 토큰이 섞여 있으면 'ready' 로 찍지 않습니다.
+     그러면 탭을 열 때 nlazyEnsure 가 apiNoteLinksAll 을 다시 받아 새 토큰으로 바꿉니다. */
+  if (stale > 0) return false;
   S.noteLazy = 'ready';
   return true;
 }

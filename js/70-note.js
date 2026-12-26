@@ -133,21 +133,90 @@ function noteRateLine(name){
  * 서버가 HMAC 으로 만든 학생별 토큰(S.noteLinks)을 붙여 학부모가 여는 읽기 전용 주소를 만듭니다.
  * 학부모는 0529 비밀번호 없이 그 학생 한 명의 진도표만 봅니다(주소를 아는 사람만).
  * 문자에는 **보내고 싶을 때만** 카드의 「🔗 진도표 링크」 칩을 눌러 한 줄을 넣습니다(기본 OFF).
+ * v122 — 토큰에 열람 만료 시각(exp)이 들어갑니다: "{exp}.{sig32}" · exp 0 = 상시.
+ *        🔗 진도표 링크를 켜면 기간 칩(3일 / 7일(기본) / 30일 / 상시)이 나오고,
+ *        기간을 바꾸면 그 학생 문자 본문의 링크가 곧바로 새 토큰으로 바뀝니다.
+ *        토큰은 서버(apiParentLink)가 지금 시각 기준으로 새로 발급합니다(S.pvLinks).
+ *        기간 없던 구 영구 토큰(32자)은 서버에서 일괄 만료됩니다.
  */
 var PV_URL = 'https://sinbilegal-beep.github.io/mj-progress/p.html';   // v75 — 새 링크는 p.html?p=토큰 으로 바로 (기존 /?p= 도 호환)
+var PV_DAYS = [3, 7, 30, 0];                  // v122 — 열람 기간 선택지(일) · 0 = 상시
+var PV_DAYS_LBL = { '3': '3일', '7': '7일', '30': '30일', '0': '상시' };
 function noteTokenOf(name){
   var t = (S.noteLinks || {})[S.t] || {};
   return String(t[name] == null ? '' : t[name]);
 }
-/** 그 학생의 학부모용 진도표 주소 — 토큰이 없으면 '' */
-function noteLinkUrl(name){
-  var tk = noteTokenOf(name);
+/** v122 — 토큰에서 만료 시각(초) 꺼내기 — 구 영구 토큰(exp 없음)·형식 오류는 -1 */
+function pvTokExp(tok){
+  var m = String(tok == null ? '' : tok).trim().toLowerCase().match(/^(\d{1,12})\.[0-9a-f]{32}$/);
+  return m ? Number(m[1]) : -1;
+}
+/** v122 — 아직 살아 있는 토큰인지 — 상시(0)는 언제나 true · 구 영구 토큰·만료는 false */
+function pvTokAlive(tok, nowMs){
+  var e = pvTokExp(tok);
+  if (e === 0) return true;
+  if (e < 0) return false;
+  return ((nowMs == null ? Date.now() : nowMs) / 1000) <= e;
+}
+/** v122 — 지금(KST)부터 days 일 뒤 23:59:59 의 epoch 초 (서버 pvExpForDays_ 와 같은 계산) */
+function pvExpOfDays(days, nowMs){
+  var d = Number(days) || 0;
+  if (d <= 0) return 0;
+  var kst = new Date((nowMs == null ? Date.now() : nowMs) + 9 * 3600 * 1000);
+  return Math.floor(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate() + d, 14, 59, 59) / 1000);
+}
+/** v122 — 만료 시각(초) → 화면 표시 — 같은 해면 'MM.DD', 해가 다르면 'YYYY.MM.DD' */
+function pvExpLabel(exp){
+  var e = Number(exp) || 0;
+  if (e <= 0) return '';
+  var d = new Date(e * 1000 + 9 * 3600 * 1000), now = new Date(Date.now() + 9 * 3600 * 1000);
+  var p2 = function(n){ return (n < 10 ? '0' : '') + n; };
+  var s = d.getUTCFullYear() + '.' + p2(d.getUTCMonth() + 1) + '.' + p2(d.getUTCDate());
+  return (d.getUTCFullYear() === now.getUTCFullYear()) ? s.slice(5) : s;
+}
+/** v122 — 그 학생·기간의 진도표 토큰 (S.pvLinks — apiParentLink 가 준 것). 없거나 만료면 '' */
+function pvLinkTok(name, days){
+  var t = (S.pvLinks || {})[S.t] || {};
+  var o = t[name] || {};
+  var tk = String(o[String(days)] == null ? '' : o[String(days)]);
+  return pvTokAlive(tk) ? tk : '';
+}
+/** v122 — 서버가 준 기간별 토큰(links: {'3':{token}…} 또는 토큰 문자열)을 S.pvLinks 에 담습니다 */
+function pvLinkStore(teacher, name, links){
+  if (!links || typeof links !== 'object') return;
+  var m = S.pvLinks || (S.pvLinks = {});
+  var t = m[teacher] || (m[teacher] = {});
+  var o = t[name] || (t[name] = {});
+  Object.keys(links).forEach(function(d){
+    var v = links[d];
+    var tk = (v && typeof v === 'object') ? v.token : v;
+    if (tk) o[String(d)] = String(tk);
+  });
+}
+/** v122 — 이 학생 문자의 진도표 링크 열람 기간(일) — 기본 7일 */
+function msgLinkDaysOf(name, date){
+  var m = S.msgLinkDays || {};
+  var v = m[msgKeyOf(date, name)];
+  return (v === 0 || v === 3 || v === 30 || v === 7) ? v : 7;
+}
+/** v122 — 그 학생의 학부모용 진도표 주소 — 그 문자에 고른 기간의 토큰. 없으면 '' */
+function noteLinkUrl(name, date){
+  var d = (date === undefined) ? 7 : msgLinkDaysOf(name, date);
+  var tk = pvLinkTok(name, d);
   return tk ? PV_URL + '?p=' + tk : '';
 }
+/** v122 — 링크 줄 끝에 붙이는 열람 기간 안내 — ' (1월 2일까지 열람 가능)' · 상시면 '' */
+function pvLinkDaysNote(tok){
+  var e = pvTokExp(tok);
+  if (!(e > 0)) return '';
+  var d = new Date(e * 1000 + 9 * 3600 * 1000);        // Asia/Seoul 기준
+  return ' (' + (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일까지 열람 가능)';
+}
 /** 문자 본문에 들어가는 한 줄 — 주소가 없으면 '' */
-function noteLinkLine(name){
-  var u = noteLinkUrl(name);
-  return u ? '• 상세 진도표 : ' + u : '';
+function noteLinkLine(name, date){
+  var u = noteLinkUrl(name, date);
+  if (!u) return '';
+  return '• 상세 진도표 : ' + u + pvLinkDaysNote(u.slice(u.indexOf('?p=') + 3));
 }
 /** 저장 응답(res.link)으로 받은 토큰을 그 선생님·학생 자리에 기억해 둡니다 */
 function noteSetLink(teacher, name, token){
@@ -165,9 +234,46 @@ function msgLinkOn(name, date){
 function noteLinkChipHtml(name, date){
   if (!noteTokenOf(name) || !noteRateOf(name)) return '';
   var on = msgLinkOn(name, date);
+  var tip = on
+    ? ('누르면 이 학생 문자에서 학부모용 진도표 주소 줄을 뺍니다 — ' + (noteLinkUrl(name, date) || ''))
+    : '누르면 이 학생 문자에 학부모용 진도표 주소 줄을 넣습니다. 넣은 뒤 열람 기간(3일 · 7일 · 30일 · 상시)을 고릅니다';
   return '<button type="button" class="chipsch' + (on ? ' on' : '') + '" data-mlink="1" aria-pressed="' +
-    (on ? 'true' : 'false') + '" title="' + esc(noteLinkUrl(name)) + ' — 누르면 이 학생 문자에 학부모용 진도표 주소 줄을 ' +
-    (on ? '뺍니다' : '넣습니다') + '">' + (on ? '🔗 진도표 링크 포함' : '🔗 진도표 링크') + '</button>';
+    (on ? 'true' : 'false') + '" title="' + esc(tip) + '">' + (on ? '🔗 진도표 링크 포함' : '🔗 진도표 링크') + '</button>';
+}
+/** v122 — 🔗 진도표 링크를 켰을 때만 보이는 기간 선택 칩 (3일 / 7일(기본) / 30일 / 상시) */
+function noteLinkDaysHtml(name, date){
+  if (!noteTokenOf(name) || !noteRateOf(name) || !msgLinkOn(name, date)) return '';
+  var cur = msgLinkDaysOf(name, date);
+  return '<div class="mlinkdays" role="group" aria-label="진도표 링크 열람 기간">' +
+    '<span class="mldlbl">열람 기간</span>' +
+    PV_DAYS.map(function(d){
+      var on = (d === cur);
+      return '<button type="button" class="chipsch mld' + (on ? ' on' : '') + '" data-mldays="' + d + '" aria-pressed="' + (on ? 'true' : 'false') + '"' +
+        ' title="' + esc(d === 0 ? '기한 없이 계속 열람할 수 있는 링크' : ('지금부터 ' + d + '일 뒤 23:59까지 열람할 수 있는 링크 — ~' + pvExpLabel(pvExpOfDays(d)) + '까지')) + '">' + PV_DAYS_LBL[String(d)] + '</button>';
+    }).join('') +
+    '</div>';
+}
+var PVBUSY = {};       // v122 — 같은 카드의 토큰 요청이 겹치지 않게
+/** v122 — 서버에서 그 학생의 기간별 진도표 토큰(3·7·30·0)을 받아 S.pvLinks 에 담습니다. cb(true) 이면 바로 쓸 수 있음 */
+function pvEnsureLinks(name, date, cb){
+  var t = S.t, d = msgLinkDaysOf(name, date);
+  if (pvLinkTok(name, d)){ if (cb) cb(true); return; }
+  call('apiParentLink', [{ teacher: t, student: name, days: d }], function(res){
+    if (!res || !res.ok){
+      toast((res && res.message) ? res.message : (name + ' 학부모 진도표 링크를 만들지 못했습니다.'), true);
+      if (cb) cb(false);
+      return;
+    }
+    pvLinkStore(t, name, res.links);
+    if (res.token && res.days !== undefined){          // links 가 없는 응답도 대비
+      var mm = S.pvLinks || (S.pvLinks = {}); var tt = mm[t] || (mm[t] = {}); var oo = tt[name] || (tt[name] = {});
+      oo[String(res.days)] = String(res.token);
+    }
+    if (cb) cb(true);
+  }, function(){
+    toast(name + ' 학부모 진도표 링크를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', true);
+    if (cb) cb(false);
+  });
 }
 
 /** v73 — 개념노트 지연 묶음이 아직 도착하지 않았을 때 카드에 보여 주는 안내 칩.

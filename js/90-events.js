@@ -560,18 +560,66 @@ function wire(){
         : name + ' 문자에서 개념노트 진도율 줄을 뺐습니다.');
       return;
     }
-    // v45 — 「🔗 진도표 링크」 칩: 이 학생 문자에 학부모용 진도표 주소 한 줄을 넣었다가 뺏니다(기본 OFF)
+    // v45 · v122 — 「🔗 진도표 링크」 칩: 켜면 그 학생·기간의 만료 시각 포함 토큰을 서버에서 받아 링크 줄을 넣고,
+    //   기간 칩(3일·7일·30일·상시)을 보여 줍니다 (기본 OFF)
     if (e.target.closest('[data-mlink]')){
       var lnk = msgKeyOf(M.date, name);
-      if (!noteLinkUrl(name)){ toast(name + ' 학생의 진도표 주소를 아직 만들지 못했습니다. 진도를 한 번 저장한 뒤 다시 시도해 주세요.', true); return; }
-      S.msgLink = S.msgLink || {};
-      if (msgLinkOn(name, M.date)) delete S.msgLink[lnk]; else S.msgLink[lnk] = 1;
-      delete S.msgs[lnk];
-      unsent(lnk);
-      repaintMsgCard(name);
-      toast(msgLinkOn(name, M.date)
-        ? name + ' 문자에 상세 진도표 링크를 넣었습니다.'
-        : name + ' 문자에서 상세 진도표 링크를 뺐습니다.');
+      if (msgLinkOn(name, M.date)){                      // 끄기
+        delete S.msgLink[lnk];
+        if (S.msgLinkDays) delete S.msgLinkDays[lnk];     // 다음에 다시 켜면 기본 7일로
+        delete S.msgs[lnk];
+        unsent(lnk);
+        repaintMsgCard(name);
+        toast(name + ' 문자에서 상세 진도표 링크를 뺐습니다.');
+        return;
+      }
+      if (!noteTokenOf(name) || !noteRateOf(name)){
+        toast(name + ' 학생의 진도표 주소를 아직 만들지 못했습니다. 진도를 한 번 저장한 뒤 다시 시도해 주세요.', true);
+        return;
+      }
+      var dl = msgLinkDaysOf(name, M.date);
+      var onOk = function(){
+        S.msgLink = S.msgLink || {};
+        S.msgLink[lnk] = 1;
+        delete S.msgs[lnk];
+        unsent(lnk);
+        repaintMsgCard(name);
+        toast(name + ' 문자에 상세 진도표 링크를 넣었습니다. (열람 기간 ' + PV_DAYS_LBL[String(dl)] + ')');
+      };
+      if (pvLinkTok(name, dl)){ onOk(); return; }        // 이미 받아 둔 토?이 있으면 바로
+      if (PVBUSY[lnk]) return;
+      PVBUSY[lnk] = 1;
+      toast(name + ' 진도표 링크를 만드는 중입니다…');
+      pvEnsureLinks(name, M.date, function(ok){
+        delete PVBUSY[lnk];
+        if (ok) onOk();
+      });
+      return;
+    }
+    // v122 — 기간 칩(3일 / 7일 / 30일 / 상시): 그 학생 문자 속 진도표 링크를 고른 기간 토큰으로 바꿉니다
+    if (e.target.closest('[data-mldays]')){
+      var db = e.target.closest('[data-mldays]');
+      if (!msgLinkOn(name, M.date)) return;
+      var nd = Number(db.dataset.mldays);
+      if (PV_DAYS.indexOf(nd) < 0) return;
+      var dk = msgKeyOf(M.date, name);
+      S.msgLinkDays = S.msgLinkDays || {};
+      S.msgLinkDays[dk] = nd;
+      delete S.msgs[dk];
+      unsent(dk);
+      if (pvLinkTok(name, nd)){
+        repaintMsgCard(name);
+        toast(name + ' 진도표 링크 열람 기간을 ' + PV_DAYS_LBL[String(nd)] + '로 바꿨습니다.');
+        return;
+      }
+      if (PVBUSY[dk]) return;
+      PVBUSY[dk] = 1;
+      pvEnsureLinks(name, M.date, function(ok){
+        delete PVBUSY[dk];
+        if (!ok) return;
+        repaintMsgCard(name);
+        toast(name + ' 진도표 링크 열람 기간을 ' + PV_DAYS_LBL[String(nd)] + '로 바꿨습니다.');
+      });
       return;
     }
       var pill = e.target.closest('[data-mcat]');
