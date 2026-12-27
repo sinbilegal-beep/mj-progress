@@ -49,6 +49,11 @@ function call(fn, args, ok, fail){
       return;
     }
     if (r && r.ok === false && r.error === 'unauthorized'){ lockNow('세션이 만료되었습니다. 비밀번호를 다시 입력해 주세요.'); return; }
+    if (r && r.ok === false && r.error === 'forbidden'){   // v125 — 서버 권한 분리(원장 전용·타 반 차단)
+      var eF = new Error(r.message || '이 작업을 할 수 있는 권한이 없습니다.');
+      fail ? fail(eF) : toast(eF.message, true);
+      return;
+    }
     if (r && r.ok === false && r.error === 'server_error'){
       var e2 = new Error(r.message || '서버 오류');
       fail ? fail(e2) : toast('오류: ' + e2.message, true);

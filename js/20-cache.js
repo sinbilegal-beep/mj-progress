@@ -138,7 +138,13 @@ function nlazyPaint(){
 /** 첫 로딩·동기화 응답을 선생님별로 나눠 담습니다. 이후 선생님 전환은 서버 호출 없음. */
 function applyBoot(res){
   S.boot = res;
+  /* v125 — 역할(원장/선생님)·선생님 메타(서버가 정한 값). 없으면(구서버) 원장으로 봅니다 */
+  S.role = (res.role === 'teacher') ? 'teacher' : 'admin';
+  S.authTeacher = String(res.authTeacher || '');
+  S.teachersMeta = (res.teachersMeta || []).slice();
+  try { authMetaSet(S.role, S.authTeacher); } catch (eAM2) {}
   S.teachers = (res.teachers && res.teachers.length ? res.teachers : ['']).slice();
+  if (S.role === 'teacher' && S.authTeacher){ S.teachers = [S.authTeacher]; res.teachers = S.teachers.slice(); }
   S.sum = res.sum || null;        // v32 — 학생별 요약(횟수·결석·최근일·월별 건수)
   S.slim = !!res.slim;            // v32 — 경량 부팅이면 조회 탭은 지연 로드
   S.adj = {};                     // v32 — 저장 보정값은 새 부팅에서 초기화
@@ -186,6 +192,7 @@ function applyBoot(res){
   syncLabel(false);
   S.lastSync = Date.now();
   $('#sheetLink').href = res.sheetUrl || '#';
+  try { paintRoleUi(); } catch (eRU) {}   // v125 — 원장/선생님 화면 분리
   updateHeader();
 }
 
@@ -205,10 +212,14 @@ function setTeacherInner(t){
 function paintTeacherSel(){
   var sel = $('#teacherSel');
   if (!sel) return;
-  sel.innerHTML = S.teachers.map(function(t){
+  var isT125 = (typeof authIsTeacher === 'function' && authIsTeacher());   // v125 — 선생님 역할은 본인 이름으로 고정
+  var list125 = isT125 ? [S.authTeacher || S.t] : S.teachers;
+  sel.innerHTML = list125.map(function(t){
     return '<option value="' + esc(t) + '"' + (t === S.t ? ' selected' : '') + '>' + esc(t) + '</option>';
   }).join('');
-  document.title = '엠앤제이 수업진도 관리 · ' + S.t;
+  sel.disabled = !!isT125;
+  sel.title = isT125 ? '내 반 전용 — 본인 반으로 고정되어 있습니다' : '선생님을 바꾸면 그 선생님 반 학생과 기록만 보입니다';
+  document.title = '엠앤제이 수업진도 관리 · ' + S.t + (isT125 ? ' · 내 반 전용' : '');
   syncLabel(false);
 }
 /** v33 — 동기화 버튼에 지금 선택된 선생님 이름을 보여 줍니다(그 선생님 데이터만 새로 받음). */
@@ -227,6 +238,7 @@ function syncLabel(busy){
 /** 상단에서 선생님 전환 — 캐시만 다시 그립니다(0ms). 고른 선생님은 이 PC에 기억합니다. */
 function setTeacher(t){
   if (!t) return;
+  if (typeof authIsTeacher === 'function' && authIsTeacher() && t !== S.authTeacher){ paintTeacherSel(); return; }   // v125 — 선생님 역할은 전환 불가
   if (t === S.t){ paintTeacherSel(); return; }
   var prevT = S.t;
   setTeacherInner(t);

@@ -21,6 +21,9 @@ var TKEY = 'mj_teacher_v8';   // 마지막으로 고른 선생님 (이 PC에 기
 
 var S = {
   boot: null,
+  role: 'admin',         // v125 — 이 토큰의 역할 ('admin' | 'teacher'). 화면 숨김용일 뿐 실제 권한은 서버가 강제합니다
+  authTeacher: '',       // v125 — teacher 역할일 때 본인 이름 (원장은 '')
+  teachersMeta: [],      // v125 — 선생님DB 메타 [{name, role, roleLabel, hasPin, active}] (PIN 해시 없음)
   t: '',
   teachers: [],
   allDays: {},
@@ -173,12 +176,42 @@ function tokClear(){
   MEMTOK = '';
   try { localStorage.removeItem(AKEY); } catch(e){}
   try { sessionStorage.removeItem(AKEY); } catch(e){}
+  try { authMetaClear(); } catch(eAM) {}   // v125 — 역할 기억도 함께 지웁니다
   bootCacheClear();   // v32 — 잠글 때 마지막 화면 데이터도 함께 지웁니다(보안)
   histCacheClear();   // v33 — 받아 둔 전체 기록도 함께 지웁니다
   nlazyCacheClear();  // v73 — 개념노트 지연 묶음(진도·링크 토큰)도 함께 지웁니다
   try { if (typeof prnCacheClear === 'function') prnCacheClear(); } catch (e) {}   // v92 — 🖨️ 출력보관 기기 캐시도 함께 지웁니다(보안)
   try { if (typeof prosCacheClear === 'function') prosCacheClear(); } catch (e) {}   // v94 — 🎯 예비생·상담 기기 캐시도 함께 지웁니다(보안)
 }
+
+/* ── v125 · 🔐 역할(원장 admin / 선생님 teacher) 기기 기억 ─────────────────────
+ * 로그인 응답(role·authTeacher)이나 부팅 응답의 값을 localStorage 에 둡니다.
+ * 화면 숨김·선생님 선택기 고정에만 쓰고, 실제 권한 강제는 100% 서버 토큰이 합니다. */
+var AUTHMETA_KEY = 'mj_authmeta_v125';
+function authMetaGet(){
+  try {
+    var o = JSON.parse(localStorage.getItem(AUTHMETA_KEY) || 'null');
+    if (!o || typeof o !== 'object') return { role: 'admin', teacher: '' };
+    return { role: (o.role === 'teacher') ? 'teacher' : 'admin', teacher: String(o.teacher || '') };
+  } catch(e){ return { role: 'admin', teacher: '' }; }
+}
+function authMetaSet(role, teacher){
+  var next = { role: (role === 'teacher') ? 'teacher' : 'admin', teacher: String(teacher || '') };
+  var prev = authMetaGet();
+  try { localStorage.setItem(AUTHMETA_KEY, JSON.stringify(next)); } catch(e){}
+  /* 역할(또는 teacher)이 바뀌면 남아 있던 옛 화면 캐시를 버립니다 — 원장 캐시가 선생님 화면에 그려지지 않게 */
+  if (prev.role !== next.role || prev.teacher !== next.teacher){
+    try { bootCacheClear(); } catch(e1){}
+    try { histCacheClear(); } catch(e2){}
+    try { nlazyCacheClear(); } catch(e3){}
+    try { if (typeof prnCacheClear === 'function') prnCacheClear(); } catch(e4){}
+    try { if (typeof prosCacheClear === 'function') prosCacheClear(); } catch(e5){}
+  }
+  return next;
+}
+function authMetaClear(){ try { localStorage.removeItem(AUTHMETA_KEY); } catch(e){} }
+function authIsTeacher(){ return (typeof S !== 'undefined' && S.role === 'teacher'); }
+function authIsAdmin(){ return !authIsTeacher(); }
 
 /* ── v33 학생별 전체 이력 캐시 (즉시 조회) ─────────────────────
  * 앱이 화면을 그린 직후 백그라운드에서 apiHistAll 을 딱 한 번 불러 누적기록 전체를
@@ -187,11 +220,11 @@ function tokClear(){
  * 저장·동기화 뒤에는 메모리·저장본을 함께 고치고, 🔒 잠금·세션만료면 즉시 지웁니다.
  */
 /** v34 — 지금 앱 표기 버전. 서버 응답(version)과 맞을 때만 저장본을 씁니다. */
-var APPVER = 'v124';   // v124 — 📝 일일테스트 버튼·오답 배지 위치 이동(오늘 진도 입력 → 일일테스트 칸 시험명 입력칸 위)
+var APPVER = 'v125';   // v125 — 🔒 선생님별 PIN + 원장/선생님 권한 분리(선생님은 본인 반만 · 원장은 선생님·PIN 관리)
 /** v33~v57 저장본도 그대로 받아 줍니다 — 부팅 응답 모양이 같은 동안은 한 번 더 기다리지 않게. (v58) */
 /* 부팅 캐시(기기에 남아 있는 마지막 화면 데이터)의 버전 검사 —
  * 지금 버전과, 모양이 같은 예전 버전(v33~v71)의 저장본까지 받아 새로고침 없이 바로 열립니다. */
-function verOK(v){ return v === APPVER || v === 'v123' || v === 'v122' || v === 'v121' || v === 'v120' || v === 'v119' || v === 'v118' || v === 'v117' || v === 'v116' || v === 'v115' || v === 'v114' || v === 'v113' || v === 'v112' || v === 'v111' || v === 'v110' || v === 'v109' || v === 'v108' || v === 'v107' || v === 'v106' || v === 'v105' || v === 'v104' || v === 'v103' || v === 'v102' || v === 'v101' || v === 'v100' || v === 'v99' || v === 'v98' || v === 'v97b' || v === 'v97' || v === 'v96' || v === 'v95' || v === 'v94' || v === 'v93' || v === 'v92' || v === 'v91' || v === 'v90' || v === 'v89' || v === 'v33' || v === 'v34' || v === 'v35' || v === 'v36' || v === 'v37' || v === 'v38' || v === 'v39' || v === 'v40' || v === 'v41' || v === 'v42' || v === 'v43' || v === 'v44' || v === 'v45' || v === 'v46' || v === 'v47' || v === 'v48' || v === 'v49' || v === 'v50' || v === 'v51' || v === 'v52' || v === 'v53' || v === 'v54' || v === 'v55' || v === 'v56' || v === 'v57' || v === 'v58' || v === 'v59' || v === 'v60' || v === 'v61' || v === 'v62' || v === 'v63' || v === 'v64' || v === 'v65' || v === 'v66' || v === 'v67' || v === 'v68' || v === 'v69' || v === 'v70' || v === 'v71' || v === 'v72' || v === 'v73' || v === 'v74' || v === 'v75' || v === 'v76' || v === 'v77' || v === 'v78' || v === 'v79' || v === 'v80' || v === 'v81' || v === 'v82' || v === 'v83' || v === 'v84' || v === 'v85' || v === 'v86' || v === 'v87' || v === 'v88'; }
+function verOK(v){ return v === APPVER || v === 'v124' || v === 'v123' || v === 'v122' || v === 'v121' || v === 'v120' || v === 'v119' || v === 'v118' || v === 'v117' || v === 'v116' || v === 'v115' || v === 'v114' || v === 'v113' || v === 'v112' || v === 'v111' || v === 'v110' || v === 'v109' || v === 'v108' || v === 'v107' || v === 'v106' || v === 'v105' || v === 'v104' || v === 'v103' || v === 'v102' || v === 'v101' || v === 'v100' || v === 'v99' || v === 'v98' || v === 'v97b' || v === 'v97' || v === 'v96' || v === 'v95' || v === 'v94' || v === 'v93' || v === 'v92' || v === 'v91' || v === 'v90' || v === 'v89' || v === 'v33' || v === 'v34' || v === 'v35' || v === 'v36' || v === 'v37' || v === 'v38' || v === 'v39' || v === 'v40' || v === 'v41' || v === 'v42' || v === 'v43' || v === 'v44' || v === 'v45' || v === 'v46' || v === 'v47' || v === 'v48' || v === 'v49' || v === 'v50' || v === 'v51' || v === 'v52' || v === 'v53' || v === 'v54' || v === 'v55' || v === 'v56' || v === 'v57' || v === 'v58' || v === 'v59' || v === 'v60' || v === 'v61' || v === 'v62' || v === 'v63' || v === 'v64' || v === 'v65' || v === 'v66' || v === 'v67' || v === 'v68' || v === 'v69' || v === 'v70' || v === 'v71' || v === 'v72' || v === 'v73' || v === 'v74' || v === 'v75' || v === 'v76' || v === 'v77' || v === 'v78' || v === 'v79' || v === 'v80' || v === 'v81' || v === 'v82' || v === 'v83' || v === 'v84' || v === 'v85' || v === 'v86' || v === 'v87' || v === 'v88'; }
 var HISTKEY = 'mj_hist_v33';
 function histCacheGet(){
   try {
@@ -233,13 +266,19 @@ function bootCacheGet(){
     if (!raw) return null;
     var o = JSON.parse(raw);
     if (!o || !o.res || !o.res.ok || !verOK(o.res.version)) return null;
+    /* v125 — 기억된 역할(원장/선생님)과 다른 캐시는 쓰지 않습니다 */
+    var curM = (typeof authMetaGet === 'function') ? authMetaGet() : { role: 'admin', teacher: '' };
+    var oRole = o.role || ((o.res && o.res.role) || 'admin');
+    if (oRole !== curM.role) return null;
+    if (oRole === 'teacher' && String(o.teacher || (o.res && o.res.authTeacher) || '') !== curM.teacher) return null;
     return o.res;
   } catch(e){ return null; }
 }
 function bootCacheSet(res){
   try {
     if (!res || !res.ok || !verOK(res.version)) return;
-    var str = JSON.stringify({ t: Date.now(), res: res });
+    var str = JSON.stringify({ t: Date.now(), role: (typeof S !== 'undefined' ? (S.role || 'admin') : 'admin'),
+      teacher: (typeof S !== 'undefined' ? (S.authTeacher || '') : ''), res: res });   // v125 — 역할별 캐시 구분
     if (str.length > 900000) return;      // 너무 크면 저장하지 않습니다(방어)
     localStorage.setItem(BOOTKEY, str);
   } catch(e){}

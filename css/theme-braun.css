@@ -1809,3 +1809,13 @@ html[data-theme="braun"] td.test .dtbar .qb:hover,html[data-theme="braun"] td.te
   html[data-theme="braun"] td.test .dtbar .qb{height:30px;font-size:12px;padding:0 10px;border-radius:4px}
   html[data-theme="braun"] td.test .qbprev{height:30px;font-size:12px;padding:0 10px}
 }
+
+/* ═══════════════ v125 — 🔐 역할 배지 · 🔒 선생님·PIN 관리 (브라운) ═══════════════ */
+html[data-theme="braun"] .tbar .rolebadge{background:#2E2F33;border:1px solid #6C6C68;color:#FFD37A;border-radius:4px}
+html[data-theme="braun"] .tbar .rolebadge.teacher{background:#1E3448;border-color:#3A6EA5;color:#BFE3FF}
+html[data-theme="braun"] .pinrow{background:#EAE9E4;border-color:#CFCEC8;border-radius:4px}
+html[data-theme="braun"] .pinrow.admin{background:#F4EEDC;border-color:#D9CBA4}
+html[data-theme="braun"] .pinrow .pinname{color:#1C1C1E}
+html[data-theme="braun"] .pinrow .pinin,html[data-theme="braun"] .pinadd input{background:#DCDBD5;border-color:#B9B8B2;border-radius:4px;color:#1C1C1E}
+html[data-theme="braun"] .pinrow .pbadge{border-radius:4px}
+html[data-theme="braun"] .pinmsg{border-radius:4px}

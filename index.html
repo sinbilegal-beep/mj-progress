@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=124">
-<link rel="stylesheet" href="css/theme-braun.css?v=124">
+<link rel="stylesheet" href="css/app.css?v=125">
+<link rel="stylesheet" href="css/theme-braun.css?v=125">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,12 +86,14 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v124</div>
+      <div class="s">v125</div>
     </div>
   </div>
   <div class="tbar">
     <span class="tlbl">👨‍🏫 선생님</span>
     <select id="teacherSel" title="선생님을 바꾸면 그 선생님 반 학생과 기록만 보입니다"></select>
+    <!-- v125 — 역할 배지: 원장(모든 반) / 선생님(내 반 전용 · 본인 반 고정) -->
+    <span class="rolebadge hidden" id="roleBadge" title="원장 — 모든 반과 선생님·PIN 관리">원장</span>
     <button class="tadd" id="btnTeacherAdd" title="새 선생님 추가 (빈 명단에서 시작합니다)">+ 선생님 추가</button>
     <button class="tadd trename" id="btnTeacherRename" title="지금 선택된 선생님의 이름을 바꿉니다 (학생 명단·수업기록도 새 이름으로 이어집니다)">✏️<span class="tt"> 이름 수정</span></button>
   </div>
@@ -444,6 +446,23 @@
             <button type="button" class="btn primary mini rtmgo" id="rtmGo">⇄ 반 이동</button>
           </div>
           <div class="rtmmsg" id="rtmMsg"></div>
+        </div>
+      </div>
+      <!-- v125 — 🔒 선생님·PIN 관리 (원장 전용 · 기본 접힘): 정현·민지애 원장 배지 · 새 선생님 이름 + 4자리 PIN 추가 · PIN 재설정/삭제 -->
+      <div class="rtmove pinbox hidden" id="pinSection">
+        <button type="button" class="rtmhead" id="pinToggle" aria-expanded="false" aria-controls="pinBody" title="추가 선생님의 4자리 PIN 발급·재설정·삭제 (원장 전용)">
+          <span class="ar" id="pinAr">▸</span> <b>🔒 선생님·PIN 관리</b>
+          <span class="rtmsub">추가 선생님 PIN 발급 · 재설정 · 삭제 — 원장 전용</span>
+        </button>
+        <div class="rtmbody hidden" id="pinBody">
+          <div class="pinlist" id="pinList"></div>
+          <div class="pinadd">
+            <input id="pinNewName" maxlength="20" autocomplete="off" placeholder="새 선생님 이름" aria-label="새 선생님 이름">
+            <input id="pinNewPin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4자리 PIN" aria-label="새 선생님 4자리 PIN">
+            <button type="button" class="btn primary mini" id="btnPinAdd">+ 선생님 추가</button>
+          </div>
+          <div class="pinmsg" id="pinMsg"></div>
+          <div class="pinnote">원장(<b>정현·민지애</b>)은 기존 공용 비밀번호로 로그인합니다. 추가한 선생님은 <b>본인 4자리 PIN</b>으로 들어오면 <b>본인 반 학생·기록만</b> 보고 쓸 수 있고, 예비생·상담 · 할일·메모 · 선생님·PIN 관리는 보이지 않습니다. PIN 은 서버에 해시로만 저장됩니다.</div>
         </div>
       </div>
       <div class="mfoot">요일 칩은 <b>5시 → 7시 → 해제</b> 순으로 바뀝니다. <b>토요일은 10시 → 12시 → 해제</b> 순입니다. <b>요일을 고르지 않고 추가하면 🌱 신입생</b>으로 들어가고, 요일을 모두 해제하면 <b>⏸️ 휴원생</b>으로 내려갑니다. <b>📅 수업 시작일</b>을 정한 학생은 그날부터 수업 목록에 나오고, 이름 옆 <b>📅 배지</b>를 누르면 바꾸거나 지울 수 있습니다. 명단에서 제외해도 누적기록의 과거 수업 내용은 지워지지 않습니다.</div>
@@ -950,21 +969,21 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=124"></script>
-<script src="js/08-datepicker.js?v=124"></script>
-<script src="js/10-core.js?v=124"></script>
-<script src="js/20-cache.js?v=124"></script>
-<script src="js/30-queue.js?v=124"></script>
-<script src="js/40-exams.js?v=124"></script>
-<script src="js/45-common.js?v=124"></script>
-<script src="js/50-input.js?v=124"></script>
-<script src="js/55-roster.js?v=124"></script>
-<script src="js/60-lookup.js?v=124"></script>
-<script src="js/65-files.js?v=124"></script>
-<script src="js/70-note.js?v=124"></script>
-<script src="js/75-daily.js?v=124"></script>
-<script src="js/80-todo.js?v=124"></script>
-<script src="js/90-events.js?v=124"></script>
-<script src="js/99-boot.js?v=124"></script>
+<script src="js/00-api.js?v=125"></script>
+<script src="js/08-datepicker.js?v=125"></script>
+<script src="js/10-core.js?v=125"></script>
+<script src="js/20-cache.js?v=125"></script>
+<script src="js/30-queue.js?v=125"></script>
+<script src="js/40-exams.js?v=125"></script>
+<script src="js/45-common.js?v=125"></script>
+<script src="js/50-input.js?v=125"></script>
+<script src="js/55-roster.js?v=125"></script>
+<script src="js/60-lookup.js?v=125"></script>
+<script src="js/65-files.js?v=125"></script>
+<script src="js/70-note.js?v=125"></script>
+<script src="js/75-daily.js?v=125"></script>
+<script src="js/80-todo.js?v=125"></script>
+<script src="js/90-events.js?v=125"></script>
+<script src="js/99-boot.js?v=125"></script>
 </body>
 </html>

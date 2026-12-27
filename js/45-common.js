@@ -489,6 +489,7 @@ function lockTry(){
     if (b){ b.disabled = false; b.textContent = '열기'; }
     if (res && res.ok && res.token){
       tokSet(res.token);
+      try { authMetaSet(res.role || 'admin', res.authTeacher || ''); } catch (eAM3) {}   // v125 — 역할 저장(바뀌면 옛 화면 캐시 버림)
       lockMsg('', false);
       lockHide();
       startApp((res.bootstrap && res.bootstrap.ok) ? res.bootstrap : null);
@@ -509,6 +510,7 @@ function lockTryOld(pin){
     if (b){ b.disabled = false; b.textContent = '열기'; }
     if (res && res.ok && res.token){
       tokSet(res.token);
+      try { authMetaSet(res.role || 'admin', res.authTeacher || ''); } catch (eAM4) {}
       lockMsg('', false);
       lockHide();
       startApp();
@@ -681,7 +683,10 @@ function readyPing(){
 /** v33 — 동기화 응답에서 **그 선생님 몫만** 기존 상태에 반영합니다(다른 선생님 데이터·화면은 그대로). */
 function mergeBootTeacher(res, t){
   if (!res || !res.ok) return false;
+  if (res.role){ S.role = (res.role === 'teacher') ? 'teacher' : 'admin'; S.authTeacher = String(res.authTeacher || ''); }   // v125
+  if (res.teachersMeta) S.teachersMeta = res.teachersMeta.slice();
   if (res.teachers && res.teachers.length) S.teachers = res.teachers.slice();
+  if (S.role === 'teacher' && S.authTeacher) S.teachers = [S.authTeacher];
   if (!S.allDays[t]) S.allDays[t] = {};
   S.allDays[t] = (res.days || {})[t] || S.allDays[t] || {};
   S.slots[t] = (res.slots || {})[t] || {};
@@ -713,6 +718,7 @@ function mergeBootTeacher(res, t){
   if (t === S.t){
     setTeacherInner(t);
     paintTeacherSel();
+    try { paintRoleUi(); } catch (eRU2) {}
   }
   S.lastSync = Date.now();
   return true;

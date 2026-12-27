@@ -66,6 +66,7 @@ function openRoster(){
   S.rosterNewOpen = true;    // v37 — 모달을 열면 🌱 신입생은 펼치고 ⏸️ 휴원생은 접습니다
   S.rosterWonOpen = false;
   RSM.open = false;          // v114 — ⇄ 선생님 반 이동 섹션은 열 때마다 기본 접힘
+  try { PINMG.open = false; PINMG.confirmName = ''; pinMsgShow('', ''); pinPaint(); } catch(ePin0) {}   // v125 — 🔒 선생님·PIN 관리도 기본 접힘
   renderRoster();
   paintSpMode();             // v55 — ❄️ 방학특강 모드 스위치 상태
   spPaintDirty();            // v56 — «변경 N명 · 닫으면 저장»
@@ -1703,7 +1704,7 @@ function paintProspectBadge(){
 
 /** 탭 표시(버튼 on · 패널 hidden · 재원생 전용(학년순·명단 수·❄️ 방학특강 모드 줄) 숨김 · 머리 힌트 글)만 맞춥니다 */
 function paintRosterTabDom(){
-  var tab = (PR.tab === 'pros') ? 'pros' : 'stu';
+  var tab = (PR.tab === 'pros' && !(typeof authIsTeacher === 'function' && authIsTeacher())) ? 'pros' : 'stu';   // v125 — 선생님 역할에는 예비생·상담 탭 없음
   var isPros = (tab === 'pros');
   var tabs = $('#rosterTabs');
   if (tabs){
@@ -1725,6 +1726,7 @@ function paintRosterTabDom(){
 
 /** 명단 관리 탭 전환 — 'stu'(👥 재원생 명단) | 'pros'(🎯 예비생·상담) */
 function setRosterTab(tab){
+  if (typeof authIsTeacher === 'function' && authIsTeacher()) tab = 'stu';   // v125 — 선생님 역할은 예비생·상담 탭으로 못 감
   var isPros = (tab === 'pros');
   PR.tab = isPros ? 'pros' : 'stu';
   paintRosterTabDom();
@@ -2389,4 +2391,171 @@ function rsmApplySnapshot(res){
   try { updateHeader(); } catch(e6) {}
   if (!$('#rosterModal').classList.contains('hidden')) renderRoster();
   scheduleRowsRefresh();
+}
+
+/* ═══════════════ v125 · 🔐 역할 화면 분리(원장 / 선생님) + 🔒 선생님·PIN 관리 ═══════════════
+ *  - 원장(admin): 기존 화면 그대로 + 명단 관리 안 🔒 선생님·PIN 관리 접힘 섹션.
+ *  - 선생님(teacher): 본인 반 전용 — 상단 선택기 고정 · '내 반 전용' 배지 ·
+ *    📝 할일 · 🎯 예비생·상담 · ⇄ 반 이동 · 🔒 선생님·PIN 관리 · 시트 열기 · 선생님 추가/이름 수정 숨김.
+ *    (화면 숨김일 뿐, 실제 데이터 격리·쓰기 차단은 전부 서버가 합니다) */
+function paintRoleUi(){
+  var isT = (typeof authIsTeacher === 'function') && authIsTeacher();
+  var show = function(sel, on){
+    var el = $(sel); if (!el) return;
+    if (on) el.classList.remove('hidden'); else el.classList.add('hidden');
+  };
+  show('#btnTeacherAdd', !isT);
+  show('#btnTeacherRename', !isT);
+  show('#sheetLink', !isT);
+  show('#tabTodo', !isT);
+  if (isT && typeof CURTAB !== 'undefined' && CURTAB === 'todo'){ try { showTab('input'); } catch(e0) {} }
+  show('#rtabPros', !isT);
+  show('#rtMove', !isT);
+  show('#pinSection', !isT);
+  var rb = $('#roleBadge');
+  if (rb){
+    rb.classList.remove('hidden');
+    rb.textContent = isT ? '내 반 전용' : '원장';
+    if (isT) rb.classList.add('teacher'); else rb.classList.remove('teacher');
+    rb.title = isT ? '내 반 전용 — 내 반 학생과 기록만 보입니다' : '원장 — 모든 반과 선생님·PIN 관리';
+  }
+  var sel = $('#teacherSel');
+  if (sel){
+    sel.disabled = !!isT;
+    sel.title = isT ? '내 반 전용 — 본인 반으로 고정되어 있습니다' : '선생님을 바꾸면 그 선생님 반 학생과 기록만 보입니다';
+  }
+  if (!isT) pinPaint();
+}
+
+var PINMG = { open: false, busy: false, msg: '', msgKind: '', confirmName: '' };
+
+function pinMsgShow(text, kind){
+  PINMG.msg = text || ''; PINMG.msgKind = kind || '';
+  var el = $('#pinMsg');
+  if (!el) return;
+  el.innerHTML = text || '';
+  el.className = 'pinmsg' + (kind ? ' ' + kind : '');
+}
+
+/** 선생님·PIN 관리 목록 그리기 — 정현·민지애 원장 배지 · 추가 선생님 PIN 재설정/삭제 */
+function pinPaint(){
+  if (typeof authIsAdmin === 'function' && !authIsAdmin()) PINMG.open = false;
+  var body = $('#pinBody'); if (body) body.classList.toggle('hidden', !PINMG.open);
+  var ar = $('#pinAr'); if (ar) ar.textContent = PINMG.open ? '▾' : '▸';
+  var tg = $('#pinToggle'); if (tg && tg.setAttribute) tg.setAttribute('aria-expanded', PINMG.open ? 'true' : 'false');
+  var list = $('#pinList'); if (!list) return;
+  var meta = S.teachersMeta || [];
+  if (!meta.length){ list.innerHTML = '<div class="pinnone">선생님 목록을 불러오는 중…</div>'; return; }
+  list.innerHTML = meta.map(function(m){
+    var isAdm = (m.role === 'admin');
+    var h = '<div class="pinrow ' + (isAdm ? 'admin' : 'teacher') + '" data-name="' + esc(m.name) + '">';
+    h += '<span class="pinname">' + esc(m.name) + '</span>';
+    h += '<span class="pbadge ' + (isAdm ? 'admin' : 'teacher') + '">' + (isAdm ? '원장' : '선생님') + '</span>';
+    if (isAdm){
+      h += '<span class="pinst on">공용 PIN</span>';
+    } else {
+      h += '<span class="pinst' + (m.hasPin ? ' on' : '') + '">' + (m.hasPin ? 'PIN 있음' : 'PIN 없음') + '</span>';
+      h += '<input class="pinin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="새 4자리 PIN" aria-label="' + esc(m.name) + ' 새 4자리 PIN">';
+      h += '<button type="button" class="btn ghost mini pinsave" data-pinact="save" data-name="' + esc(m.name) + '">PIN 재설정</button>';
+      h += '<button type="button" class="btn ghost mini pindel' + (PINMG.confirmName === m.name ? ' confirm' : '') + '" data-pinact="del" data-name="' + esc(m.name) + '">' + (PINMG.confirmName === m.name ? '정말 삭제' : '삭제') + '</button>';
+    }
+    h += '</div>';
+    return h;
+  }).join('');
+  pinMsgShow(PINMG.msg, PINMG.msgKind);
+}
+
+function pinToggle(){
+  if (typeof authIsAdmin === 'function' && !authIsAdmin()) return;
+  PINMG.open = !PINMG.open;
+  PINMG.confirmName = '';
+  pinMsgShow('', '');
+  pinPaint();
+  if (PINMG.open) pinLoad();
+}
+
+/** 최신 선생님 메타 불러오기 (원장 전용 API) */
+function pinLoad(){
+  if (typeof authIsAdmin === 'function' && !authIsAdmin()) return;
+  call('apiTeacherList', [], function(res){
+    if (!res || !res.ok) return;
+    if (res.teachersMeta) S.teachersMeta = res.teachersMeta.slice();
+    if (res.teachers && res.teachers.length && authIsAdmin()){ S.teachers = res.teachers.slice(); paintTeacherSel(); }
+    pinPaint();
+  }, function(err){ pinMsgShow('선생님 목록을 불러오지 못했습니다: ' + esc((err && err.message) || err), 'err'); });
+}
+
+function pinAdd(){
+  if (typeof authIsAdmin === 'function' && !authIsAdmin()) return;
+  if (PINMG.busy) return;
+  var nameEl = $('#pinNewName'), pinEl = $('#pinNewPin');
+  var name = String((nameEl && nameEl.value) || '').trim();
+  var pin = String((pinEl && pinEl.value) || '').replace(/\s+/g, '');
+  if (!name){ pinMsgShow('새 선생님 이름을 입력해 주세요.', 'warn'); if (nameEl) nameEl.focus(); return; }
+  if (!/^\d{4}$/.test(pin)){ pinMsgShow('PIN 은 숫자 4자리로 입력해 주세요.', 'warn'); if (pinEl) pinEl.focus(); return; }
+  pinSave(name, pin, true);
+}
+
+/** PIN 저장 — apiSaveTeacherPin (새 선생님이면 추가 · 있으면 PIN 재설정) */
+function pinSave(name, pin, isNew){
+  if (typeof authIsAdmin === 'function' && !authIsAdmin()) return;
+  if (PINMG.busy) return;
+  PINMG.busy = true;
+  call('apiSaveTeacherPin', [{ name: name, pin: pin }], function(res){
+    PINMG.busy = false;
+    if (!res || !res.ok){
+      var m = (res && res.message) || '저장하지 못했습니다.';
+      pinMsgShow(esc(m), 'err');
+      toast(m, true);
+      return;
+    }
+    if (res.teachersMeta) S.teachersMeta = res.teachersMeta.slice();
+    if (res.teachers && res.teachers.length && authIsAdmin()){ S.teachers = res.teachers.slice(); paintTeacherSel(); }
+    PINMG.confirmName = '';
+    if (isNew){ var n = $('#pinNewName'); if (n) n.value = ''; var p = $('#pinNewPin'); if (p) p.value = ''; }
+    pinPaint();
+    pinMsgShow('🔒 ' + esc(name) + ' 선생님 ' + (isNew ? '추가 · PIN 설정 완료' : 'PIN 재설정 완료'), 'ok');
+    toast(name + (isNew ? ' 선생님을 추가했습니다.' : ' 선생님 PIN 을 바꿨습니다.'));
+  }, function(err){
+    PINMG.busy = false;
+    var m = (err && err.message) || String(err);
+    pinMsgShow('저장하지 못했습니다: ' + esc(m), 'err');
+    toast('저장하지 못했습니다: ' + m, true);
+  });
+}
+
+/** 선생님 삭제 — 첫 클릭은 확인(한 번 더), 두 번째 클릭에 apiTeacherRemove */
+function pinDeleteClick(name){
+  if (typeof authIsAdmin === 'function' && !authIsAdmin()) return;
+  if (PINMG.busy) return;
+  if (PINMG.confirmName !== name){
+    PINMG.confirmName = name;
+    pinPaint();
+    pinMsgShow('⚠️ <b>' + esc(name) + '</b> 선생님을 삭제하려면 <b>정말 삭제</b>를 한 번 더 누르세요. (학생·기록이 남아 있으면 삭제할 수 없습니다)', 'warn');
+    return;
+  }
+  PINMG.confirmName = '';
+  PINMG.busy = true;
+  call('apiTeacherRemove', [{ name: name }], function(res){
+    PINMG.busy = false;
+    if (!res || !res.ok){
+      pinPaint();
+      var m = (res && res.message) || '삭제하지 못했습니다.';
+      pinMsgShow(esc(m), 'err');
+      toast(m, true);
+      return;
+    }
+    if (res.teachers){ S.teachers = res.teachers.slice(); }
+    S.teachersMeta = (S.teachersMeta || []).filter(function(m){ return m.name !== name; });
+    if (authIsAdmin() && S.teachers.length && S.teachers.indexOf(S.t) < 0){ try { setTeacher(S.teachers[0]); } catch(eT) {} }
+    paintTeacherSel();
+    pinPaint();
+    pinMsgShow('🗑️ ' + esc(name) + ' 선생님을 삭제했습니다.', 'ok');
+    toast(name + ' 선생님을 삭제했습니다.');
+    pinLoad();
+  }, function(err){
+    PINMG.busy = false;
+    pinPaint();
+    pinMsgShow('삭제하지 못했습니다: ' + esc((err && err.message) || err), 'err');
+  });
 }

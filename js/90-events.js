@@ -957,6 +957,23 @@ function wire(){
   if ($('#rtmTo')) $('#rtmTo').addEventListener('change', function(){ rsmResetConfirm(); rsmPaintGo(); rsmMsg(''); });
   if ($('#rtmRecords')) $('#rtmRecords').addEventListener('change', function(){ rsmResetConfirm(); rsmPaintGo(); rsmMsg(''); });
   if ($('#rtmGo')) $('#rtmGo').addEventListener('click', rsmGo);
+  // v125 — 🔒 선생님·PIN 관리 (명단 관리 하단 접힘 · 원장 전용)
+  if ($('#pinToggle')) $('#pinToggle').addEventListener('click', pinToggle);
+  if ($('#btnPinAdd')) $('#btnPinAdd').addEventListener('click', pinAdd);
+  if ($('#pinNewPin')) $('#pinNewPin').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); pinAdd(); } });
+  if ($('#pinNewName')) $('#pinNewName').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); var p = $('#pinNewPin'); if (p) p.focus(); } });
+  if ($('#pinNewPin')) $('#pinNewPin').addEventListener('input', function(){ this.value = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 4); });
+  if ($('#pinList')) $('#pinList').addEventListener('click', function(e){
+    var b = e.target.closest('[data-pinact]');
+    if (!b) return;
+    var nm = b.getAttribute('data-name') || '';
+    if (b.getAttribute('data-pinact') === 'del'){ pinDeleteClick(nm); return; }
+    var row = b.closest ? b.closest('.pinrow') : null;
+    var inp = row ? row.querySelector('.pinin') : null;
+    var pin = String((inp && inp.value) || '').replace(/\s+/g, '');
+    if (!/^\d{4}$/.test(pin)){ pinMsgShow('PIN 은 숫자 4자리로 입력해 주세요.', 'warn'); if (inp) inp.focus(); return; }
+    pinSave(nm, pin, false);
+  });
   if ($('#rtmSearch')) $('#rtmSearch').addEventListener('keydown', function(e){
     if (e.key === 'Enter'){ e.preventDefault(); var s = $('#rtmStu'); if (s) s.focus(); }
   });
