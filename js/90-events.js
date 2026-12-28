@@ -865,8 +865,18 @@ function wire(){
       if (sqn) stuQuickAct(sq.dataset.sq, sqn, S.t);
       return;
     }
+    /* v132 — 📈 일일테스트 추이 그래프 1안: 과목 필터 칩 · 점/기록 줄 클릭 → 상세 줄(날짜 · 과목 색점 · 시험지명 · 점수) */
+    var sc = e.target.closest ? e.target.closest('[data-sctsubj]') : null;
+    if (sc){ sctSubjPick(S.current, sc.getAttribute('data-sctsubj')); return; }
+    var sd = e.target.closest ? e.target.closest('[data-sctdot]') : null;
+    if (sd){ sctPointPick(S.current, sd.getAttribute('data-sctdot')); return; }
     var b = e.target.closest('[data-noteopen]');
     if (b) noteOpen(b.dataset.noteopen);
+  });
+  /* v132 — 추이 그래프 점에 PC 마우스 올리면(hover) 상세 줄이 그 점으로 바뀝니다 */
+  if ($('#detail')) $('#detail').addEventListener('mouseover', function(e){
+    var sd = e.target && e.target.closest ? e.target.closest('[data-sctdot]') : null;
+    if (sd && S.current) sctPointPick(S.current, sd.getAttribute('data-sctdot'));
   });
   /* v88 — 🎯 오늘 상담 배지 → 🎯 예비생·상담 탭 · 개념노트 위 빠른 선택 칩(최근 뽑은 단원 · 다음 단원) */
   if ($('#todayConsultBar')) $('#todayConsultBar').addEventListener('click', function(e){

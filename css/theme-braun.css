@@ -1871,3 +1871,29 @@ html[data-theme="braun"] .last .lnote a.lnote-dl{background:#EAE9E4;border:1px s
 html[data-theme="braun"] .last .lnote a.lnote-dl:hover{background:#2F6B3F;border-color:#2F6B3F;color:#fff}
 html[data-theme="braun"] .last .lnote .lnote-t{color:#55554F}
 html[data-theme="braun"] .last .lnote .lnote-more{background:#EAE9E4;border-color:#9DB7A6;color:#1F4A2A;border-radius:4px}
+
+/* ═══════════════ v132 — 📈 일일테스트 추이 그래프 1안 (브라운 테마 · html[data-theme="braun"] 스코프만)
+   · 기본 테마 블록(css/app.css 끝)과 같은 구조 — .sctchips/.sctchip · .sctdetail · .sctall/.sctone · .sctlegend · .sctlist/.sctrow. */
+html[data-theme="braun"] .sctrend{--sct-dotbg:#F7F6F2}
+html[data-theme="braun"] .sctchip{background:#EAE9E4;border-color:#B9B8B2;color:#1C1C1E;border-radius:4px;font-family:var(--br-cond);letter-spacing:.03em;font-size:12px}
+html[data-theme="braun"] .sctchip:hover{background:#DCDBD5;border-color:#9C9B95}
+html[data-theme="braun"] .sctchip.on{background:#3A6EA5;border-color:#3A6EA5;color:#fff}
+html[data-theme="braun"] .sctdetail{background:#fff;border-color:#CFCEC8;border-radius:4px;color:#33332F}
+html[data-theme="braun"] .sctdetail .sctdd{color:#1C1C1E;font-family:var(--br-mono)}
+html[data-theme="braun"] .sctdetail .sctdsub{background:#DCE6F0;border-color:#9DB7D3;color:#173C63;border-radius:4px;font-family:var(--br-cond);font-size:11px}
+html[data-theme="braun"] .sctdetail .sctdname{color:#1C1C1E}
+html[data-theme="braun"] .sctdetail .sctdscore{color:#1F4A2A;font-family:var(--br-mono)}
+html[data-theme="braun"] .sctdetail .sctdraw{color:#55554F;font-family:var(--br-mono)}
+html[data-theme="braun"] .sctsvg svg.sctall .sctline{stroke:#8A8983;opacity:.85}
+html[data-theme="braun"] .sctlegend{color:#33332F}
+html[data-theme="braun"] .sctlist{border-top-color:#CFCEC8}
+html[data-theme="braun"] .sctrow{color:#1C1C1E;border-bottom-color:#DDDBD4}
+html[data-theme="braun"] .sctrow:hover{background:#EFEEEA}
+html[data-theme="braun"] .sctrow.on{background:#E1E5EA}
+html[data-theme="braun"] .sctrow .sctrd{color:#55554F;font-family:var(--br-mono)}
+html[data-theme="braun"] .sctrow .sctrscore{color:#173C63;font-family:var(--br-mono)}
+html[data-theme="braun"] .sctrow.on .sctrscore{color:#1F4A2A}
+@media (max-width:768px){
+  html[data-theme="braun"] .sctchip{height:30px;font-size:12px}
+  html[data-theme="braun"] .sctrow{min-height:34px;font-size:12px}
+}

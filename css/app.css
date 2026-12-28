@@ -3899,3 +3899,50 @@ td.test .dtbar a.qbnote:hover{background:#e2f5ea;border-color:#9dd5b8;color:#085
   td.last .lnote a.lnote-dl{height:32px;font-size:12px;padding:0 10px;border-radius:8px}
   td.last .lnote .lnote-more{height:30px;font-size:11.5px;padding:0 9px;border-radius:8px}
 }
+
+/* ═══════════════ v132 — 📈 일일테스트 추이 그래프 1안 (기본 테마)
+   · 과목 필터 칩(.sctchips/.sctchip) · 점 상세 줄(#sctDetail/.sctdetail) · 전체 모드 옅은 점선 + 과목별 색 점(.sctall) ·
+     과목 선택 모드 진한 실선(.sctone) · 범례(.sctlegend) · 그래프 아래 기록 목록(.sctlist/.sctrow).
+   · 기본 테마 공통(PC ≥769px · 모바일 ≤768px). 브라운 테마는 theme-braun.css 끝 v132 블록. */
+.sctrend{--sct-dotbg:#fff}
+.sctchips{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 7px}
+.sctchip{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border:1px solid #cdd9ea;border-radius:14px;background:#fff;
+  color:#315070;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;line-height:1;transition:.12s}
+.sctchip:hover{border-color:#9db8e0;background:#f1f6ff}
+.sctchip.on{background:#1d4fd7;border-color:#1d4fd7;color:#fff}
+.sctchip:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+.sctsw{display:inline-block;flex:0 0 auto;width:8px;height:8px;border-radius:50%}
+.sctchip.on .sctsw{box-shadow:0 0 0 1.5px #fff}
+.sctdetail{display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;min-height:30px;padding:6px 9px;margin-bottom:6px;
+  border:1px solid #dbe6f5;border-radius:9px;background:#fff;font-size:11.5px;font-weight:600;color:#40566e;line-height:1.35}
+.sctdetail .sctdd{font-weight:800;color:#17324d;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sctdetail .sctdsub{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:9px;background:#eef5ff;border:1px solid #cfe0f7;color:#1d4fd7;font-size:10px;font-weight:800;white-space:nowrap}
+.sctdetail .sctdname{flex:1 1 120px;min-width:0;overflow-wrap:anywhere;color:#17324d}
+.sctdetail .sctdscore{font-weight:800;color:#0b7a3e;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sctdetail .sctdraw{color:#8a97a8;font-size:10.5px;font-weight:700;white-space:nowrap}
+.sctdetail .sctdhint{color:#8a97a8;font-weight:600}
+.sctsvg .sctdot{pointer-events:none}
+.sctsvg .scttap{fill:transparent;cursor:pointer}
+.sctsvg .sctdot.sel{stroke-width:3.4}
+.sctsvg svg.sctall .sctline{stroke:#94a3b8;stroke-width:1.6;stroke-dasharray:4 4;opacity:.8}
+.sctsvg svg.sctone .sctline{stroke-width:2.4}
+.sctlegend{display:flex;flex-wrap:wrap;gap:3px 10px;justify-content:center;margin:1px 0 4px;font-size:10px;font-weight:700;color:#51667d}
+.sctlegend .sctlg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.sctlist{display:flex;flex-direction:column;margin-top:6px;border-top:1px dashed #dbe6f5}
+.sctrow{display:flex;align-items:center;gap:6px;width:100%;min-height:30px;padding:5px 4px;border:0;border-bottom:1px solid #e7eef8;background:transparent;
+  font-family:inherit;font-size:11.5px;font-weight:600;color:#1e293b;text-align:left;cursor:pointer;line-height:1.3}
+.sctrow:hover{background:#f2f7ff}
+.sctrow.on{background:#eaf2ff}
+.sctrow:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
+.sctrow .sctrd{flex:0 0 auto;color:#8a97a8;font-weight:700;font-size:10.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sctrow .sctrname{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.sctrow .sctrscore{flex:0 0 auto;font-weight:800;color:#1d4fd7;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sctrow.on .sctrscore{color:#0b7a3e}
+@media (max-width:768px){
+  .sctchip{height:30px;font-size:12px;padding:0 10px}
+  .sctdetail{font-size:12px;padding:7px 9px}
+  .sctdetail .sctdsub{font-size:10.5px}
+  .sctrow{min-height:34px;font-size:12px;padding:6px 4px}
+  .sctrow .sctrd{font-size:11px}
+  .sctlegend{font-size:10.5px}
+}

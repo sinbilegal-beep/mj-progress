@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=131">
-<link rel="stylesheet" href="css/theme-braun.css?v=131">
+<link rel="stylesheet" href="css/app.css?v=132">
+<link rel="stylesheet" href="css/theme-braun.css?v=132">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v131</div>
+      <div class="s">v132</div>
     </div>
   </div>
   <div class="tbar">
@@ -752,7 +752,7 @@
      · 과목 칩(교재목차 13과목) → 단원 목록(0101~ · 오늘 진도와 무관하게 지난 단원 자유 선택) → 회차 (1)(B)·(2)(B)[·(3)(B)]
      · 고른 시험지 이름(예: 공통수학2 0101.두 점 사이의 거리(1)(B))을 보여 주고,
        Drive PDF File ID 가 아직 없으면 `📄 PDF 대기`(한컴 PDF 업로드 후 연결됩니다),
-       js/75-daily.js 의 DAILY_TEST_PDF_MAP 에 { id: 시험지 PDF, sol: _해설지.pdf } ID 를 채우면(v128 — 5과목 166쌍 연결됨)
+       js/75-daily.js 의 DAILY_TEST_PDF_MAP 에 { id: 시험지 PDF, sol: _해설지.pdf } ID 를 채우면(v132 — 6과목 214쌍 연결됨)
        `📄 시험지 PDF` · `📘 해설지` · `🖨️ 인쇄` 버튼으로 자동 전환됩니다.
      · `📝 시험명 칸에 넣기` → 그 학생 오늘 줄 「일일테스트」 시험명 칸에 1탭으로 넣고(저장은 줄의 저장 버튼) · `🖨️ 출력 체크` → 이 기기에 학생별 체크.
      · v121 `#dailyWrong` — 클큐 오답번호: 선택한 시험지 이름 자동 표시 · 틀린 번호 입력칸(inputmode=text) · 1~12번 미니 칩 토글
@@ -770,7 +770,11 @@
        `https://drive.google.com/uc?export=download&id=<ID>` 로 바로 받습니다(라벨 `📥 바로 다운로드` · 🖨️ 출력 버튼은 그대로).
      · v131 🔍 학생별 진도 조회 「오답노트 모음」 — 그 학생 누적기록의 [오답노트] 태그를 최신 날짜순으로 모아(날짜 · 시험지명 · 📥 다운로드 · 🖨️ 출력).
      · v131 📥 직전 오답노트 — 「오늘의 수업 입력」 학생 카드 「지난 수업 내용」 칸(td.last)에 오늘 줄을 뺀 가장 최근 [오답노트] 1건을
-       `📥 직전 오답노트`(Drive 바로 다운로드)로 표시 · 여러 건이면 `+N건`(누르면 학생별 진도 조회 오답노트 모음). -->
+       `📥 직전 오답노트`(Drive 바로 다운로드)로 표시 · 여러 건이면 `+N건`(누르면 학생별 진도 조회 오답노트 모음).
+     · v132 📝 일일테스트 PDF 공통수학1 48쌍(96개) 연결 — 6과목 214쌍(공통수학2 45 · 대수 34 · 중3-1 27 · 중3-2 17 · 중2-1 43 · 공통수학1 48).
+       회차 0103:3 · 0104:4 · 0105:3 · 0201:4 · 0209 일차부등식·0211 연립이차부등식은 1회뿐이라 회차 버튼 하나 `(B)` · 시험지 이름도 `공통수학1 0209.일차부등식(B)`.
+     · v132 📈 일일테스트 추이 그래프 1안 — 🔍 학생별 진도 조회: 과목 필터 칩(전체 + 기록에 있는 과목 · 기타) · 전체 모드는 과목별 색 점·옅은 점선·범례 ·
+       과목을 고르면 그 과목만 진한 실선 · 점 클릭/탭(PC hover) 상세 줄(날짜 · 과목 색점 · 시험지명 · 점수) · 그래프 아래 최신순 기록 목록. -->
 <div class="modal hidden" id="dailyModal">
   <div class="sheet daily" role="dialog" aria-labelledby="dailyTitle">
     <div class="mhead dailyhead">
@@ -985,21 +989,21 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=131"></script>
-<script src="js/08-datepicker.js?v=131"></script>
-<script src="js/10-core.js?v=131"></script>
-<script src="js/20-cache.js?v=131"></script>
-<script src="js/30-queue.js?v=131"></script>
-<script src="js/40-exams.js?v=131"></script>
-<script src="js/45-common.js?v=131"></script>
-<script src="js/50-input.js?v=131"></script>
-<script src="js/55-roster.js?v=131"></script>
-<script src="js/60-lookup.js?v=131"></script>
-<script src="js/65-files.js?v=131"></script>
-<script src="js/70-note.js?v=131"></script>
-<script src="js/75-daily.js?v=131"></script>
-<script src="js/80-todo.js?v=131"></script>
-<script src="js/90-events.js?v=131"></script>
-<script src="js/99-boot.js?v=131"></script>
+<script src="js/00-api.js?v=132"></script>
+<script src="js/08-datepicker.js?v=132"></script>
+<script src="js/10-core.js?v=132"></script>
+<script src="js/20-cache.js?v=132"></script>
+<script src="js/30-queue.js?v=132"></script>
+<script src="js/40-exams.js?v=132"></script>
+<script src="js/45-common.js?v=132"></script>
+<script src="js/50-input.js?v=132"></script>
+<script src="js/55-roster.js?v=132"></script>
+<script src="js/60-lookup.js?v=132"></script>
+<script src="js/65-files.js?v=132"></script>
+<script src="js/70-note.js?v=132"></script>
+<script src="js/75-daily.js?v=132"></script>
+<script src="js/80-todo.js?v=132"></script>
+<script src="js/90-events.js?v=132"></script>
+<script src="js/99-boot.js?v=132"></script>
 </body>
 </html>

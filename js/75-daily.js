@@ -4,8 +4,9 @@
  * 「오늘의 수업 입력」 학생 줄 「📝 일일테스트 · 학부모 문자 포함」 칸 시험명 입력칸 위 `📝 시험지·오답` 버튼 → #dailyModal
  *   (v124 부터 이 위치 — 그 전에는 「오늘 진도 입력」 칸 위 `📝 일일테스트` 버튼이었습니다).
  *   · 과목 칩(교재목차 13과목) → 단원 목록(0101~ · 오늘 진도·개념노트와 무관하게 지난 단원 자유 선택)
- *     → 회차 (1)(B) · (2)(B) [· (3)(B) · (4)(B) — 유형 20개+ 단원: 공통수학2 0203 · 중3-2 0101 · 중2-1 0101·0102·0103·0105·0304].
- *   · 고른 시험지 이름은 `과목 코드.단원(회차)(B)` — 예: `공통수학2 0101.두 점 사이의 거리(1)(B)`.
+ *     → 회차 (1)(B) · (2)(B) [· (3)(B) · (4)(B) — 유형 20개+ 단원: 공통수학2 0203 · 중3-2 0101 · 중2-1 0101·0102·0103·0105·0304 · 공통수학1 0103·0104·0105·0201]
+ *       [· 1회짜리 단원은 `(B)` 하나 — 공통수학1 0209 일차부등식 · 0211 연립이차부등식 (v132)].
+ *   · 고른 시험지 이름은 `과목 코드.단원(회차)(B)` — 예: `공통수학2 0101.두 점 사이의 거리(1)(B)` (1회짜리 단원은 회차 번호 없이 `(B)`).
  *     (교재목차의 중단원 이름으로 만듭니다 — 드라이브 PDF 파일 이름과 같습니다.)
  *   · v127 — 드라이브 PDF 5과목(공통수학2 45쌍 · 대수 34쌍 · 중3-1 26쌍 · 중3-2 17쌍 · 중2-1 43쌍 = 165쌍)을
  *     아래 DAILY_TEST_PDF_MAP 에 연결했습니다. 연결된 회차는 `📄 시험지 PDF` · `📘 해설지` · `🖨️ 인쇄` 버튼이
@@ -53,15 +54,31 @@
  *   · 📥 바로 다운로드 — Drive 파일 ID가 있는 [오답노트] 태그는 #dailyNote 첫 버튼·학생 줄 .qbnote 배지를
  *     `https://drive.google.com/uc?export=download&id=<ID>`(dailyNoteDownloadUrl)로 바꿉니다(클릭 1번에 다운로드 · 🖨️ 출력 버튼 그대로).
  *   · 🔍 학생별 진도 조회 「오답노트 모음」 — 그 학생 누적기록의 [오답노트] 태그를 최신 날짜순으로 모아(날짜 · 시험지명 · 📥 다운로드 · 🖨️ 출력).
+ *
+ * v132 — 📝 일일테스트 PDF 공통수학1 48쌍(96개) 추가 — 6과목 214쌍
+ *   · DAILY_TEST_PDF_MAP 에 공통수학1 22단원 48쌍을 더합니다(공통수학2 45 + 대수 34 + 중3-1 27 + 중3-2 17 + 중2-1 43 + 공통수학1 48 = 214쌍).
+ *   · 회차 — 0103:3 · 0104:4 · 0105:3 · 0201:4 는 DAILY_TEST_EXTRA_ROUNDS. 0209 일차부등식 · 0211 연립이차부등식은 PDF 가 1회뿐이라
+ *     EXTRA_ROUNDS 값 1 → 회차 버튼 하나 `(B)` · 시험지 이름도 `공통수학1 0209.일차부등식(B)` (회차 번호 없음 · 드라이브 파일 이름과 같음).
+ *   · 키는 앱 이름(dailyTestName · 교재목차 중단원 이름) — 드라이브 파일 이름은 공백이 없는 곳이 많아(다항식의계산 · 이차방정식의풀이 · 최대최소 …)
+ *     줄 끝 주석에 적었습니다. 화면 전용(v132) — 서버(gs/) 변경 0 · 시트 변경 0.
+ *   · 📈 일일테스트 추이 그래프 1안 — 과목 필터 칩(전체 + 기록에 있는 과목 · 판별 불가 기타) · 전체 모드는 과목별 색 점 + 옅은 점선 + 범례 ·
+ *     과목을 고르면 그 과목만 진한 실선 · 점 클릭/탭(PC hover) 상세 줄(날짜 · 과목 색점 · 시험지명 · 점수) · 그래프 아래 최신순 기록 목록.
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v128)
+ * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v132)
  *   · 키  = 시험지 이름 `과목 코드.단원(회차)(B)` (dailyTestName 이 만드는 이름)
  *   · 값  = { id: 시험지 PDF File ID, sol: _해설지.pdf File ID }
  *           Google Drive 주소 `…/file/d/<ID>/view` 의 그 부분
  *   · 2026-12-28 드라이브 `_00.일일테스트` 안 5과목 PDF 폴더를 전수 스캔해 채웠습니다.
- *     공통수학2 45쌍 · 대수 34쌍 · 중3-1 27쌍 · 중3-2 17쌍 · 중2-1 43쌍 = 166쌍 (시험지 + _해설지 한 쌍씩)
+ *     1) 2026-12-28 오전 5과목 — 공통수학2 45쌍 · 대수 34쌍 · 중3-1 27쌍 · 중3-2 17쌍 · 중2-1 43쌍 = 166쌍
+ *     2) v132 2026-12-28 16:28 KST `_00.일일테스트/공통수학1 일일테스트 PDF` 전수(96 PDF · 48쌍 · 중복 0 · 짝 누락 0) —
+ *        공통수학1 22단원 48쌍. 합계 6과목 214쌍(시험지 + _해설지 한 쌍씩).
+ *     · 공통수학1 — 0103 항등식 3회 · 0104 나머지정리와 인수정리 4회 · 0105 인수분해 3회 · 0201 복소수 4회.
+ *       0209 일차부등식 · 0211 연립이차부등식은 시험지가 1회뿐(`공통수학1 0209.일차부등식(B).pdf` · `공통수학1 0211.연립이차부등식(B).pdf`)
+ *       이라 회차 번호 없이 `(B)` 키로 연결합니다(DAILY_TEST_EXTRA_ROUNDS 값 1).
+ *       나머지 단원은 2회씩. 드라이브 파일 이름은 공백이 없는 경우가 많아(`다항식의계산` · `이차방정식의풀이` · `이차함수의최대최소` 등)
+ *       키는 앱 이름(dailyTestName)으로 두고, 실제 PDF 파일 이름은 줄 끝 주석에 적었습니다.
  *     · 대수는 같은 이름 PDF 가 두 번씩 올라와 있습니다 — 문제 1(0304(2)) · 해설지 4(0101(1)·0104(2)·0303(1)·0305(2)).
  *       둘 중 더 늦게 올라온 파일(2026-12-28 12:29 KST)을 씁니다. (페이지 수·내용 거의 같음)
  *     · v130 — 현님이 2026-12-28 15:53~15:56 KST 에 대수 5건을 새 파일로 교체해 그 Drive File ID 로 갱신했습니다
@@ -245,20 +262,73 @@ var DAILY_TEST_PDF_MAP = {
   '중2-1 0404.일차함수와 일차방정식의 관계(2)(B)': { id: '1i6o6GsOAHwG2CQcAkeyqCv8nsymufNbA', sol: '1tajxX5w-4z0wR9B54Q7Dcwp759N91V7-' },   // 드라이브 PDF 파일 이름: 중2-1 0404.일차함수와 일차방정식의 관계(2)(B)
   '중2-1 0405.연립일차방정식의 해와 두 직선의 위치 관계(1)(B)': { id: '1F0zXEcRF-s6lEKZh968wUlAnuQEiQynq', sol: '1Kju9VUlgLiygVHvbHT1Usy7cZdSux23Z' },   // 드라이브 PDF 파일 이름: 중2-1 0405.연립일차방정식의 해와 두 직선의 위치 관계(1)(B)
   '중2-1 0405.연립일차방정식의 해와 두 직선의 위치 관계(2)(B)': { id: '1sIqmyqJevImoWEm0uHRKOBPjY-L2iLeq', sol: '1Vnf-A7kh7xbeAI9i0b6Quknb5MGT4-c7' },   // 드라이브 PDF 파일 이름: 중2-1 0405.연립일차방정식의 해와 두 직선의 위치 관계(2)(B)
+  '공통수학1 0101.다항식의 계산(1)(B)': { id: '1aFzo0a-rw9xutP46RmLlHyHk25zaL1Be', sol: '19xZGifvXu3DFUi4SdqWKnSm_xRi5cLjl' },
+  '공통수학1 0101.다항식의 계산(2)(B)': { id: '1iZPZZyCee-EDrolLNeBpyAXJPtTLTBxV', sol: '1T1dmT7WE48YcdNcBGDLxMIP0bYRdueVx' },
+  '공통수학1 0102.다항식의 나눗셈(1)(B)': { id: '1pN0msDd2AvZUMCnO033n59_CwL--RS4G', sol: '1kwKKpue3-DwQNz87Gg5OVZ9ncFthRBIC' },
+  '공통수학1 0102.다항식의 나눗셈(2)(B)': { id: '1bKpwO5ZpTTkcZArk0Y3e3-gIB4W3Zckb', sol: '1__XrD0qLFAk0nJFW1z10v6EdWRgaLZ8P' },
+  '공통수학1 0103.항등식(1)(B)': { id: '1SL8KtaPcyjW5UQvLA-E0fw-yyFP0ZwLy', sol: '1vPvcUHf6B9clXdVK4HUzM7TiWuJjJJn7' },
+  '공통수학1 0103.항등식(2)(B)': { id: '1d5WCgQhl0C3Ongd0ifQHBBTkYXDjWJmp', sol: '1yIAoDrIndOATM1HqdaWH02Ot9hfrIY6p' },
+  '공통수학1 0103.항등식(3)(B)': { id: '1kocXJS5wXWChkDCNXC1FrJF96C7nl21f', sol: '1c0rhzPwjuTbBD-Mp1pKDsuyH0OcJr4aC' },
+  '공통수학1 0104.나머지정리와 인수정리(1)(B)': { id: '1HoPKendJ9UPdyM73GM4lmKqDYzuUqbN0', sol: '1zltlT_mwXKH1_KIIBprlLnlioOrv7zcD' },   // 드라이브 파일 이름: 공통수학1 0104.나머지정리와인수정리(1)(B)
+  '공통수학1 0104.나머지정리와 인수정리(2)(B)': { id: '1sy0JD-gRZQsJAqdKyiCj8mYId3NeDYCU', sol: '19Qu_lk7OEYQjNxlwx0-dt17qnxrMA6XB' },   // 드라이브 파일 이름: 공통수학1 0104.나머지정리와인수정리(2)(B)
+  '공통수학1 0104.나머지정리와 인수정리(3)(B)': { id: '1VmeSNt6VlhjtmSVF1_ScZrSI8wtdwFR0', sol: '1oukpwLOKSPYJcezrerx15apr_cJ9B1H5' },   // 드라이브 파일 이름: 공통수학1 0104.나머지정리와인수정리(3)(B)
+  '공통수학1 0104.나머지정리와 인수정리(4)(B)': { id: '12VSWG_LTr52pQW_5tYGiC0Cwvx9BgxXl', sol: '1RJ9w8j484j3kMH_CrxqVYmR61poYxnhX' },   // 드라이브 파일 이름: 공통수학1 0104.나머지정리와인수정리(4)(B)
+  '공통수학1 0105.인수분해(1)(B)': { id: '131hoolQ-oWyVuhOfT73Qot7fueXua8oU', sol: '1zRi_rfzWN_gsXKknwWyEEGUhu5reNAZ6' },
+  '공통수학1 0105.인수분해(2)(B)': { id: '1qUnNwzzFd1y402jM8YeEJSzLeqK6BU7I', sol: '1AUqhHgI_nuNZAR0IGqsJlyNjA5MegOfI' },
+  '공통수학1 0105.인수분해(3)(B)': { id: '1I7nFdnmgc16vt0X9lhXqxpu7kLkl0HEz', sol: '1kNNTf2-gA2Vw2mC-7YTQEG3JSFEV3hjy' },
+  '공통수학1 0201.복소수(1)(B)': { id: '1cc2hdqHSjQljx0WXcqJ-0oOe3IiJcGRp', sol: '1XIcFPqDRtK8o4b1NQ_A1PsUpFImdnNxg' },
+  '공통수학1 0201.복소수(2)(B)': { id: '1YbBIlFtGLiAvb-ovlOBVjlSAlg74Kggz', sol: '155_acrYOLhGBCoTSpseEL5oWa1v0fzg1' },
+  '공통수학1 0201.복소수(3)(B)': { id: '1MG0hz1EuQEp_WaNytUTJdgfboq9eSqxy', sol: '1O1s4KbhoyMf7mYxhh684lsbbiO_kcRwC' },
+  '공통수학1 0201.복소수(4)(B)': { id: '1fvCqxTha3xahgkKPhW0eKnNY4DVTKyNJ', sol: '1Q3C2aMTsPcWP0Pf4lzsTfpoEKe9bKcNp' },
+  '공통수학1 0202.이차방정식의 풀이(1)(B)': { id: '1zR3VDrBTCeffAnyOhVX4tl_nk0we02SQ', sol: '18bbsv32r-tfwMW84eB478G2jwFCsiakB' },   // 드라이브 파일 이름: 공통수학1 0202.이차방정식의풀이(1)(B)
+  '공통수학1 0202.이차방정식의 풀이(2)(B)': { id: '1DOGhnL2gVLeRL2qpLgeepNtgh7S9IoWA', sol: '1wEnFrXvIT9-4ogPRFs1vEMATKEZUWJIe' },   // 드라이브 파일 이름: 공통수학1 0202.이차방정식의풀이(2)(B)
+  '공통수학1 0203.이차방정식의 활용(1)(B)': { id: '1yf-7IX-e1nJqZ2rG2ka_JoxjfeU0nKG9', sol: '1Ra5_jG4EEPCkzqH2UhZ4e0LjOcGtUMik' },   // 드라이브 파일 이름: 공통수학1 0203.이차방정식의활용(1)(B)
+  '공통수학1 0203.이차방정식의 활용(2)(B)': { id: '14dPH5CfJo6yajfQS2fBQne4pyA-6j1f8', sol: '1Vy9UBAFqf5Ix6Z680rTYO0j17Qfnfii8' },   // 드라이브 파일 이름: 공통수학1 0203.이차방정식의활용(2)(B)
+  '공통수학1 0204.이차방정식과 이차함수(1)(B)': { id: '1_mL7sCbh-vdbFmX8H0L7aerOUsc0WeAx', sol: '1EaJ1bKijEY4FBqXUlVvkNObYOpnx-cbC' },   // 드라이브 파일 이름: 공통수학1 0204.이차방정식과이차함수(1)(B)
+  '공통수학1 0204.이차방정식과 이차함수(2)(B)': { id: '1uQdGsEONhDZbKbh8nIa8MLT3ni72ZY31', sol: '1pCZtwyP4crvz7aTz4M-WAnUUlFANf8je' },   // 드라이브 파일 이름: 공통수학1 0204.이차방정식과이차함수(2)(B)
+  '공통수학1 0205.이차함수의 최대·최소(1)(B)': { id: '1XNn9M3-oPUq77qXYDdFkRgo4aNvX04p4', sol: '14lRRkOyPJuHdyIuPKNuANp_Bhnz5GOyW' },   // 드라이브 파일 이름: 공통수학1 0205.이차함수의최대최소(1)(B)
+  '공통수학1 0205.이차함수의 최대·최소(2)(B)': { id: '1JDmzNPjX-zqVV0g6Mf_nTzgYVoQe_B7V', sol: '1QvkNSHMd8gWOnp6yzurEZ1yCRoSgO5DG' },   // 드라이브 파일 이름: 공통수학1 0205.이차함수의최대최소(2)(B)
+  '공통수학1 0206.고차방정식(1)(B)': { id: '14jJidUr87UuOaLdmCJPr0t3tAqUmD9CQ', sol: '1aFRoUUeO9AzaLTDV9FqQ8UOl7dqDmZtg' },
+  '공통수학1 0206.고차방정식(2)(B)': { id: '1Gl1jwN4Jm3-u7_Ns16a1SxtLWxgozUZR', sol: '1UCJCszdzXOb0rVp52vjL4C1ESdAP6sf6' },
+  '공통수학1 0207.고차방정식의 활용(1)(B)': { id: '1oPan658SCIScG84gK2g6lnPNm0r467s3', sol: '1BXWdo_yKay7MXSYIrwbMiW6HiXzPFTjv' },   // 드라이브 파일 이름: 공통수학1 0207.고차방정식의활용(1)(B)
+  '공통수학1 0207.고차방정식의 활용(2)(B)': { id: '1f7vMea4ROMHXCon_n_SWPkNh7CT7OnOy', sol: '1T75UoQ11wOFu-AO-vktPrRXWw5OqqH59' },   // 드라이브 파일 이름: 공통수학1 0207.고차방정식의활용(2)(B)
+  '공통수학1 0208.연립이차방정식(1)(B)': { id: '1zKJJ2ljJhIlkg-UTThKvyHs3ipZFmLL1', sol: '1ImGn4jlKaq6cUq9W3RXyanx_bt9ci1f7' },
+  '공통수학1 0208.연립이차방정식(2)(B)': { id: '1wc0672RaxLi0AawhhbONRhHZakUrUoF4', sol: '1TeAWWWfTAguva2lMN5cXSRUZUKVcJd71' },
+  '공통수학1 0209.일차부등식(B)': { id: '1xIaV9PCXmhxm0ek_DzzpOrHLVeVHhwrf', sol: '1XMxtGdVtPLDR3_jwBPoKfJWN7XOc77OK' },
+  '공통수학1 0210.이차부등식(1)(B)': { id: '1aHmV7Gbn-HnSidwryH8mi_0yZ5o2B9_e', sol: '1ssk5VZj_FdJ2huPXX8deL0kQMKaiCuER' },
+  '공통수학1 0210.이차부등식(2)(B)': { id: '1oPWphdyI-2HWlyglROLnT89zP7CNNb1G', sol: '1SksJlx_dyPUX0MqV8TlBg8MgdHaiCsVP' },
+  '공통수학1 0211.연립이차부등식(B)': { id: '1VY4YF2Z5EZo8fK1hHQxFVnO3qhn1U81z', sol: '10-M7rFYP-5dL511-ciIYzEDLeZud2xzu' },
+  '공통수학1 0301.경우의 수(1)(B)': { id: '1KLgulYjI7gvudptZcnXUrAWQby178JrT', sol: '1ALJ39IgXJoKqtFYJwOf88-50OhT3V5vx' },   // 드라이브 파일 이름: 공통수학1 0301.경우의수(1)(B)
+  '공통수학1 0301.경우의 수(2)(B)': { id: '1WbKP8nvbVCK2OAod7pZJz01kLhnHtNlp', sol: '1DhFqFV8fZ0qSjeNG9AhA3CCIQcFbOpmk' },   // 드라이브 파일 이름: 공통수학1 0301.경우의수(2)(B)
+  '공통수학1 0302.순열(1)(B)': { id: '1_--r3X-cqP8qPs-FdwB45oSc-kRhpZ37', sol: '1WTRQbsBOrHhDvDQFreQfTwF6i44jlYmH' },
+  '공통수학1 0302.순열(2)(B)': { id: '1iVoUHrO9OukUtLDNmEpOZlzEK6f1JnTl', sol: '1JBAV4oLoyMIxQCNxaQdIuunA8wn_UQ_t' },
+  '공통수학1 0303.조합(1)(B)': { id: '1IAYIXnUCV10lreCQed-E03yivLUpEvWx', sol: '1g5NUXlQdH8lRXif0VrprFzFRVFzS3Q4A' },
+  '공통수학1 0303.조합(2)(B)': { id: '11WwrhE543tNs_IAZkwmslNE7o2c0EEuJ', sol: '1sdLCBK_az_cJwN5_Nk6V3vBG0Laj8ssX' },
+  '공통수학1 0401.행렬의 뜻(1)(B)': { id: '1FM4AoLIST2GwidMo9MwXWNI5rSjaEjAD', sol: '1IYE2BGBGrUeUN_1CnE2DYegzv59Rbn8_' },   // 드라이브 파일 이름: 공통수학1 0401.행렬의뜻(1)(B)
+  '공통수학1 0401.행렬의 뜻(2)(B)': { id: '1ZOY7sN1ZW1QZDynskCMyhXlEaMKSEl2m', sol: '1WtFBLT55WdSpyx7GjJuHFBu3koDR5mda' },   // 드라이브 파일 이름: 공통수학1 0401.행렬의뜻(2)(B)
+  '공통수학1 0402.행렬의 덧셈과 뺄셈, 실수배(1)(B)': { id: '1GyBzfT3HZ5nOEMfDX1R7AEhh_9yZwms4', sol: '1mss0eS12wpYyTaf9W1OGVC7JkdRy0pnr' },   // 드라이브 파일 이름: 공통수학1 0402.행렬의덧셈과뺄셈,실수배(1)(B)
+  '공통수학1 0402.행렬의 덧셈과 뺄셈, 실수배(2)(B)': { id: '17YfuGMtPWkw8YU-MNRMY55CuspoLbD22', sol: '1uOSrD2iZUcBHncGUKdYa7DpQRe11lKEF' },   // 드라이브 파일 이름: 공통수학1 0402.행렬의덧셈과뺄셈,실수배(2)(B)
+  '공통수학1 0403.행렬의 곱셈(1)(B)': { id: '11bB7jlyJmeuLegSUTAGAwIUR64h_AAFK', sol: '10ZgPeuvysVrbdJnPDKnish4aJ9oABKq2' },   // 드라이브 파일 이름: 공통수학1 0403.행렬의곱셈(1)(B)
+  '공통수학1 0403.행렬의 곱셈(2)(B)': { id: '1q44gEdtvRMYawH5t7CUNCVyrugFxAXjF', sol: '1xrrzFLNVwLMI2F1zYwAuLp8cbifkP_ob' },   // 드라이브 파일 이름: 공통수학1 0403.행렬의곱셈(2)(B)
 };
 
-/* 회차가 기본 2개보다 많은 단원 — 실제 드라이브 PDF 파일 기준(v128):
+/* 회차 수 — 기본 2회 · 값이 2보다 크면 그만큼, 1이면 단일 회차(v132). 실제 드라이브 PDF 파일 기준(v132):
  *   · 공통수학2 0203 집합의 연산 (3)(B) 3종
  *   · 중3-2 0101 삼각비 (3)(B) 3종
  *   · 중3-1 0201 다항식의 곱셈 (3)(B) 3종  ← v128: (3)(B) PDF 가 올라와 3회차로 복귀
  *   · 중2-1 0101 유리수와 소수의 분류 4종 · 0102 순환소수의 분수 변환과 계산 3종 · 0103 거듭제곱과 지수법칙 3종
  *   · 중2-1 0105 다항식의 계산과 식의 변형 4종 · 0304 연립일차방정식의 활용 3종
+ *   · 공통수학1 0103 항등식 3종 · 0104 나머지정리와 인수정리 4종 · 0105 인수분해 3종 · 0201 복소수 4종  ← v132
+ *   · 공통수학1 0209 일차부등식 1종 · 0211 연립이차부등식 1종  ← v132: PDF 가 `…일차부등식(B)` · `…연립이차부등식(B)` 하나뿐
+ *     → 값 1 은 회차 버튼 하나 `(B)` · 시험지 이름도 회차 번호 없이 `과목 코드.단원(B)` (dailyTestName · dailyRoundsFor).
  * v126 에서 2회차로 되돌렸던 중3-1 0201 은 v128 에서 (3)(B) PDF 가 드라이브에 올라와(2026-12-28 14:01 KST)
  * 다시 3회차가 되었습니다(ClassIQ 27종 = 27쌍 완주).
  * 나중에 다른 단원도 (3)(B) PDF 가 생기면 DAILY_TEST_PDF_MAP 에 ID 를 넣거나
  * 여기에 `'과목 코드': N` 한 줄을 더하면 회차 버튼이 늘어납니다. */
 var DAILY_TEST_EXTRA_ROUNDS = { '공통수학2 0203': 3, '중3-2 0101': 3, '중3-1 0201': 3,
-  '중2-1 0101': 4, '중2-1 0102': 3, '중2-1 0103': 3, '중2-1 0105': 4, '중2-1 0304': 3 };
+  '중2-1 0101': 4, '중2-1 0102': 3, '중2-1 0103': 3, '중2-1 0105': 4, '중2-1 0304': 3,
+  '공통수학1 0103': 3, '공통수학1 0104': 4, '공통수학1 0105': 3, '공통수학1 0201': 4,
+  '공통수학1 0209': 1, '공통수학1 0211': 1 };
 var DAILY_TEST_ROUND_MAX = 5;
 
 var DAILY_KEY_LAST = 'mj_daily_last_v1';   // 기기에 마지막으로 고른 과목·단원·회차
@@ -269,13 +339,20 @@ var DAILY = { open: false, name: '', kind: '', subj: '', code: '', round: 1, wro
 
 /* ───────────── 시험지 이름 · PDF 맵 도우미 (검사하기 쉬운 순수 함수) ───────────── */
 
-/** 시험지 이름 — `과목 코드.단원(회차)(B)` (예: `공통수학2 0101.두 점 사이의 거리(1)(B)`) */
+/** 시험지 이름 — `과목 코드.단원(회차)(B)` (예: `공통수학2 0101.두 점 사이의 거리(1)(B)`)
+ *  v132 — 1회짜리 단원(DAILY_TEST_EXTRA_ROUNDS 값 1 · 공통수학1 0209·0211)은 회차 번호 없이 `과목 코드.단원(B)`
+ *  (예: `공통수학1 0209.일차부등식(B)` · 드라이브 파일 이름과 같음). 회차 2 이상은 그대로 `(2)(B)`. */
 function dailyTestName(subj, code, mid, round){
   var s = String(subj == null ? '' : subj).trim();
   var c = String(code == null ? '' : code).trim();
   var m = String(mid == null ? '' : mid).trim();
   var r = Math.max(1, parseInt(round, 10) || 1);
   if (!s || !c || !m) return '';
+  if (r === 1 && typeof DAILY_TEST_EXTRA_ROUNDS !== 'undefined' && DAILY_TEST_EXTRA_ROUNDS &&
+      Object.prototype.hasOwnProperty.call(DAILY_TEST_EXTRA_ROUNDS, s + ' ' + c) &&
+      parseInt(DAILY_TEST_EXTRA_ROUNDS[s + ' ' + c], 10) === 1){
+    return s + ' ' + c + '.' + m + '(B)';
+  }
   return s + ' ' + c + '.' + m + '(' + r + ')(B)';
 }
 
@@ -336,13 +413,17 @@ function dailyUnitMid(subj, code){
   return '';
 }
 
-/** 그 단원의 회차 수 — 기본 2 · DAILY_TEST_EXTRA_ROUNDS(공통수학2 0203 · 중3-2 0101 → 3 · 중2-1 0101·0105 → 4 등) · PDF 맵에 더 높은 회차가 있으면 그 회차까지 */
+/** 그 단원의 회차 수 — 기본 2 · DAILY_TEST_EXTRA_ROUNDS(공통수학2 0203 · 중3-2 0101 → 3 · 중2-1 0101·0105 → 4 등) · PDF 맵에 더 높은 회차가 있으면 그 회차까지
+ *  v132 — EXTRA_ROUNDS 값이 1 이면 단일 회차(공통수학1 0209 일차부등식 · 0211 연립이차부등식) → 1 을 돌려줍니다(기본 2 보다 작아도 그대로). */
 function dailyRoundsFor(subj, code, mid){
   var n = 2;
   if (!subj || !code || !mid) return n;
   var key = String(subj) + ' ' + String(code);
-  var ex = (typeof DAILY_TEST_EXTRA_ROUNDS !== 'undefined' && DAILY_TEST_EXTRA_ROUNDS) ? DAILY_TEST_EXTRA_ROUNDS[key] : 0;
-  if (ex) n = Math.max(n, parseInt(ex, 10) || 0);
+  var exTab = (typeof DAILY_TEST_EXTRA_ROUNDS !== 'undefined' && DAILY_TEST_EXTRA_ROUNDS) ? DAILY_TEST_EXTRA_ROUNDS : null;
+  if (exTab && Object.prototype.hasOwnProperty.call(exTab, key)){
+    var ex = parseInt(exTab[key], 10) || 0;
+    if (ex >= 1) n = ex;
+  }
   for (var r = n + 1; r <= DAILY_TEST_ROUND_MAX; r++){
     if (dailyPdfId(dailyTestName(subj, code, mid, r))) n = r;
   }
@@ -1094,14 +1175,15 @@ function dailyRender(){
     ub.scrollTop = ust;
   }
 
-  /* 회차 — (1)(B) · (2)(B) [· (3)(B)] */
+  /* 회차 — (1)(B) · (2)(B) [· (3)(B)] · 1회짜리 단원은 (B) 하나 (v132) */
   var mid = dailyUnitMid(DAILY.subj, DAILY.code);
   var rn = dailyRoundsFor(DAILY.subj, DAILY.code, mid);
   if (DAILY.round > rn) DAILY.round = 1;
   var rh = '';
   for (i = 1; i <= rn; i++){
     var ron = (i === DAILY.round);
-    rh += '<button type="button" class="drd' + (ron ? ' on' : '') + '" data-dround="' + i + '" aria-pressed="' + (ron ? 'true' : 'false') + '">(' + i + ')(B)</button>';
+    var rtxt = (rn === 1) ? '(B)' : ('(' + i + ')(B)');
+    rh += '<button type="button" class="drd' + (ron ? ' on' : '') + '" data-dround="' + i + '" aria-pressed="' + (ron ? 'true' : 'false') + '">' + rtxt + '</button>';
   }
   var rb = $('#dailyRounds'); if (rb) rb.innerHTML = rh;
 
@@ -1347,62 +1429,145 @@ function tsqStep(tr, delta){
   return val;
 }
 
-/* ───────────── 3) 점수 추이 그래프 (🔍 학생별 진도 조회) ───────────── */
+/* ───────────── 3) 점수 추이 그래프 (🔍 학생별 진도 조회) ─────────────
+ * v132 — 1안 개편: 과목 필터 칩(전체 + 기록에 실제로 있는 과목 · 판별 불가 기타) · 전체 모드 과목별 색 점 + 옅은 점선 + 범례 ·
+ *   과목 선택 시 그 과목만 진한 실선 · 점 클릭/탭(PC hover) 상세 줄(날짜 · 과목 색점 · 시험지명 · 점수) · 그래프 아래 최신순 기록 목록.
+ *   상태: SCT = { name: 학생, subj: '전체' | 과목, sel: 고른 점 index(오래된 순 · ''=최신) } — 학생이 바뀌면 전체로 초기화. */
 
-/** 이 학생의 일일테스트 점수 기록 — 오래된 순(그래프용). 점수가 읽히는 기록만 · 최대 12점 표시 */
-function testScoreTrendData(name){
-  var list = (typeof S !== 'undefined' && S && S.idx && S.idx[name]) ? S.idx[name] : [];
-  var pts = [], i, r, p;
+var SCT = { name: '', subj: '전체', sel: '' };
+/** 과목 칩 순서(표시용) — 교재목차 과목 + 기타 */
+var SCT_SUBJECTS = ['중1', '중2-1', '중2-2', '중3-1', '중3-2', '공통수학1', '공통수학2', '대수', '대수(심화)', '미적분1', '미적분2', '기하', '확률과통계', '기타'];
+/** 과목 판별용 — 긴 이름부터(대수(심화) → 대수, 공통수학1 → 공통수학) */
+var SCT_MATCH = ['대수(심화)', '공통수학1', '공통수학2', '확률과통계', '미적분1', '미적분2', '중2-1', '중2-2', '중3-1', '중3-2', '중1', '대수', '기하'];
+/** 과목 고유 색 — 전체 모드 점·범례·상세 줄·목록 색점 공통 */
+var SCT_COLORS = { '중1': '#0d9488', '중2-1': '#2563eb', '중2-2': '#0284c7', '중3-1': '#7c3aed', '중3-2': '#c026d3',
+  '공통수학1': '#dc2626', '공통수학2': '#ea580c', '대수': '#16a34a', '대수(심화)': '#0f766e',
+  '미적분1': '#db2777', '미적분2': '#9f1239', '기하': '#475569', '확률과통계': '#4f46e5', '기타': '#64748b' };
+
+/** 시험지 이름에서 과목 판별 — 앞이 과목(공통수학1 0209.… · 대수 0101.…), 아니면 이름 안에 포함, 그래도 없으면 '기타' */
+function testScoreSubject(testName){
+  var s = String(testName == null ? '' : testName).replace(/\s+/g, ' ').trim();
+  if (!s) return '기타';
+  var i, sub;
+  for (i = 0; i < SCT_MATCH.length; i++){
+    sub = SCT_MATCH[i];
+    if (s === sub || s.indexOf(sub + ' ') === 0 || s.indexOf(sub + '(') === 0 || s.indexOf(sub + '.') === 0) return sub;
+  }
+  for (i = 0; i < SCT_MATCH.length; i++){
+    sub = SCT_MATCH[i];
+    if (s.indexOf(sub) >= 0) return sub;
+  }
+  return '기타';
+}
+/** 과목 색 — 모르는 과목은 기타 색 */
+function testScoreSubjColor(subj){
+  return SCT_COLORS[subj] || SCT_COLORS['기타'];
+}
+/** 과목 목록 정렬 — 과목 칩 순서(SCT_SUBJECTS)대로, 모르는 이름은 끝 */
+function testScoreSubjSort(list){
+  return list.slice().sort(function(a, b){
+    var ia = SCT_SUBJECTS.indexOf(a), ib = SCT_SUBJECTS.indexOf(b);
+    if (ia < 0) ia = 999; if (ib < 0) ib = 998;
+    return ia - ib;
+  });
+}
+
+/** 이 학생의 일일테스트 점수 기록 — 오래된 순(그래프용). 점수가 읽히는 기록만 · 과목 필터 · 최대 12점 표시
+ *  subj 를 주면 그 과목만(없는 과목이면 전체) · 안 주면 SCT 상태(기본 전체). 평균·최근·개수 모두 필터된 기록 기준. */
+function testScoreTrendData(name, subj){
+  var nm = String(name == null ? '' : name);
+  if (SCT.name !== nm){ SCT.name = nm; SCT.subj = '전체'; SCT.sel = ''; }
+  var list = (typeof S !== 'undefined' && S && S.idx && S.idx[nm]) ? S.idx[nm] : [];
+  var all = [], i, r, p, sp, rawScore, tn, sub, j;
   for (i = 0; i < list.length; i++){
     r = list[i];
     if (!r || !String(r.test || '').trim()) continue;
     p = testScoreParse(r.test);
     if (p.pct == null) continue;
-    var sp = testSplit(r.test);
-    pts.push({ date: String(r.date || ''), pct: p.pct, hit: p.hit, total: p.total,
-      label: testScorePctLabel(p.pct), testName: sp.name || '',
-      scoreText: sp.score || String(r.test || '').trim(), kind: r.kind || '' });
+    sp = testSplit(r.test);
+    tn = String(sp.name || '').trim();
+    rawScore = String(sp.score || String(r.test || '')).trim();
+    if (typeof clqStrip === 'function'){ tn = clqStrip(tn); rawScore = clqStrip(rawScore); }
+    sub = testScoreSubject(tn);
+    all.push({ date: String(r.date || ''), pct: p.pct, hit: p.hit, total: p.total,
+      label: testScorePctLabel(p.pct), testName: tn, scoreText: rawScore,
+      subj: sub, color: testScoreSubjColor(sub), kind: r.kind || '' });
   }
-  pts.sort(function(a, b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+  all.sort(function(a, b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+  /* 과목 칩 — 이 학생 기록에 실제로 있는 과목만(과목 순서대로) */
+  var present = [];
+  for (i = 0; i < all.length; i++) if (present.indexOf(all[i].subj) < 0) present.push(all[i].subj);
+  present = testScoreSubjSort(present);
+  var want = (subj == null || subj === '') ? (SCT.name === nm ? SCT.subj : '전체') : String(subj);
+  if (want !== '전체' && present.indexOf(want) < 0) want = '전체';
+  var pts = [];
+  for (i = 0; i < all.length; i++) if (want === '전체' || all[i].subj === want) pts.push(all[i]);
   var totalCount = pts.length;
   var shown = (totalCount > 12) ? pts.slice(totalCount - 12) : pts;
   var sum = 0;
   for (i = 0; i < pts.length; i++) sum += pts[i].pct;
   var avg = totalCount ? (sum / totalCount) : null;
   var last = totalCount ? pts[totalCount - 1] : null;
-  return { name: name, pts: shown, totalCount: totalCount, truncated: totalCount > shown.length,
+  return { name: nm, subj: want, subjects: present, pts: shown, totalCount: totalCount, truncated: totalCount > shown.length,
     avg: avg, avgLabel: avg != null ? testScorePctLabel(avg) : '',
     recent: last, recentLabel: last ? last.label : '', recentDate: last ? last.date : '' };
 }
-/** SVG 꺾은선 점수 추이 — viewBox 320×168 · 0/50/100 눈금 · 날짜 라벨 · 점·수치 라벨 · 최근 점 강조 */
+
+/** 점 상세 줄 내용 — 날짜 · 과목 색점 · 과목 · 시험지명 · 점수(백분율 + 원래 점수 글자) */
+function sctDetailHtml(p){
+  if (!p) return '<span class="sctdhint">점을 누르면 그 시험의 날짜 · 시험지명 · 점수를 여기에 보여 줍니다.</span>';
+  var dt = String(p.date || '').replace(/-/g, '.');
+  var raw = String(p.scoreText || '').trim();
+  var showRaw = (raw && raw !== p.label) ? raw : '';
+  return '<i class="sctsw" style="background:' + esc(p.color || testScoreSubjColor(p.subj)) + '" aria-hidden="true"></i>' +
+    '<b class="sctdd">' + esc(dt || '날짜 없음') + '</b>' +
+    '<span class="sctdsub">' + esc(p.subj || '기타') + '</span>' +
+    '<span class="sctdname">' + esc(p.testName || '시험지 이름 없음') + '</span>' +
+    '<b class="sctdscore">' + esc(p.label || '') + '</b>' +
+    (showRaw ? '<span class="sctdraw">' + esc(showRaw) + '</span>' : '');
+}
+
+/** SVG 꺾은선 점수 추이 — viewBox 320×168 · 0/50/100 눈금 · 날짜 라벨 · 점·수치 라벨 · 고른 점 강조
+ *  전체 모드: 과목별 색 점 + 옅은 회색 점선(sctall) · 과목 선택 모드: 그 과목 색 실선·면(sctone). */
 function testScoreTrendSvg(data){
   var pts = (data && data.pts) || [];
+  var allMode = !data || !data.subj || data.subj === '전체';
+  var selIdx = (data && data.sel != null && data.sel !== '' && +data.sel >= 0) ? +data.sel : (pts.length ? pts.length - 1 : -1);
   var W = 320, H = 168, L = 30, R = 12, T = 18, B = 26;
   var pw = W - L - R, ph = H - T - B, n = pts.length;
   function xAt(i){ return n <= 1 ? (L + pw / 2) : (L + pw * i / (n - 1)); }
   function yAt(p){ if (p < 0) p = 0; if (p > 100) p = 100; return T + (100 - p) / 100 * ph; }
-  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' +
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="' + (allMode ? 'sctall' : 'sctone') + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' +
       esc('일일테스트 점수 추이 — 최근 ' + ((data && data.recentLabel) || '') + ' · 평균 ' + ((data && data.avgLabel) || '')) + '"' +
       ' data-pts="' + esc(pts.map(function(p){ return p.date + ':' + p.label; }).join(',')) + '"' +
-      ' data-avg="' + esc((data && data.avgLabel) || '') + '" data-recent="' + esc((data && data.recentLabel) || '') + '">';
+      ' data-avg="' + esc((data && data.avgLabel) || '') + '" data-recent="' + esc((data && data.recentLabel) || '') + '"' +
+      ' data-subj="' + esc((data && data.subj) || '전체') + '">';
   [0, 50, 100].forEach(function(v){
     var y = yAt(v);
     svg += '<line class="sctgrid" x1="' + L + '" y1="' + y.toFixed(1) + '" x2="' + (W - R) + '" y2="' + y.toFixed(1) + '"></line>' +
       '<text class="sctylbl" x="' + (L - 5) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + v + '</text>';
   });
   var coords = pts.map(function(p, i){ return { x: xAt(i), y: yAt(p.pct) }; });
+  var oneColor = (!allMode && pts.length) ? (pts[0].color || testScoreSubjColor(pts[0].subj)) : '';
   if (n >= 2){
-    var area = 'M ' + coords[0].x.toFixed(1) + ' ' + (T + ph).toFixed(1) + ' ';
-    coords.forEach(function(c){ area += 'L ' + c.x.toFixed(1) + ' ' + c.y.toFixed(1) + ' '; });
-    area += 'L ' + coords[n - 1].x.toFixed(1) + ' ' + (T + ph).toFixed(1) + ' Z';
-    svg += '<path class="sctarea" d="' + area + '"></path>';
-    svg += '<polyline class="sctline" points="' + coords.map(function(c){ return c.x.toFixed(1) + ',' + c.y.toFixed(1); }).join(' ') + '"></polyline>';
+    if (!allMode){
+      var area = 'M ' + coords[0].x.toFixed(1) + ' ' + (T + ph).toFixed(1) + ' ';
+      coords.forEach(function(c){ area += 'L ' + c.x.toFixed(1) + ' ' + c.y.toFixed(1) + ' '; });
+      area += 'L ' + coords[n - 1].x.toFixed(1) + ' ' + (T + ph).toFixed(1) + ' Z';
+      svg += '<path class="sctarea" style="fill:' + esc(oneColor) + '" d="' + area + '"></path>';
+    }
+    svg += '<polyline class="sctline"' + (allMode ? '' : ' style="stroke:' + esc(oneColor) + '"') +
+      ' points="' + coords.map(function(c){ return c.x.toFixed(1) + ',' + c.y.toFixed(1); }).join(' ') + '"></polyline>';
   }
   var showAllVal = n <= 7;
   var labelEvery = n > 6 ? Math.ceil(n / 4) : 1;
   pts.forEach(function(p, i){
-    var c = coords[i], last = (i === n - 1);
-    svg += '<circle class="sctdot' + (last ? ' last' : '') + '" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="' + (last ? 4 : 3.2) + '"></circle>';
+    var c = coords[i], last = (i === n - 1), sel = (i === selIdx);
+    var col = p.color || testScoreSubjColor(p.subj);
+    var dotStyle = 'style="fill:var(--sct-dotbg,#fff);stroke:' + col + '"';
+    svg += '<circle class="sctdot' + (sel ? ' sel' : '') + (last ? ' last' : '') + '" data-scti="' + i + '" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="' + (last ? 4 : 3.2) + '" ' + dotStyle + '></circle>' +
+      '<circle class="scttap" data-sctdot="' + i + '" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="11" aria-label="' +
+      esc('점 상세 — ' + (p.date || '') + ' ' + (p.testName || '') + ' ' + (p.label || '')) + '"></circle>';
     if (showAllVal || last){
       svg += '<text class="sctvlbl' + (last ? ' last' : '') + '" x="' + c.x.toFixed(1) + '" y="' + (c.y - 7).toFixed(1) + '" text-anchor="middle">' + esc(p.label) + '</text>';
     }
@@ -1414,23 +1579,107 @@ function testScoreTrendSvg(data){
   });
   return svg + '</svg>';
 }
-/** 🔍 학생별 진도 조회 상단 — 일일테스트 점수 기록이 1건 이상일 때만 카드 + 그래프 + 평균·최근 배지 */
+
+/** 과목 필터 칩 HTML — 전체 + 이 학생 기록에 있는 과목(색점 포함) */
+function sctChipsHtml(d){
+  var h = '<button type="button" class="sctchip' + (d.subj === '전체' ? ' on' : '') + '" data-sctsubj="전체" aria-pressed="' + (d.subj === '전체' ? 'true' : 'false') + '">전체</button>';
+  for (var i = 0; i < d.subjects.length; i++){
+    var sub = d.subjects[i], on = (d.subj === sub);
+    h += '<button type="button" class="sctchip' + (on ? ' on' : '') + '" data-sctsubj="' + esc(sub) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      '<i class="sctsw" style="background:' + esc(testScoreSubjColor(sub)) + '" aria-hidden="true"></i>' + esc(sub) + '</button>';
+  }
+  return h;
+}
+/** 전체 모드 범례 — 과목별 색점 + 이름 */
+function sctLegendHtml(d){
+  if (d.subj !== '전체' || !d.subjects.length) return '';
+  var h = '';
+  for (var i = 0; i < d.subjects.length; i++){
+    var sub = d.subjects[i];
+    h += '<span class="sctlg"><i class="sctsw" style="background:' + esc(testScoreSubjColor(sub)) + '" aria-hidden="true"></i>' + esc(sub) + '</span>';
+  }
+  return '<div class="sctlegend" aria-label="과목 색 범례">' + h + '</div>';
+}
+/** 그래프 아래 기록 목록 — 현재 필터의 기록을 최신순으로(날짜 · 과목 색점 · 시험지명 · 점수) · 누르면 그 점을 고름 */
+function sctListHtml(d, selIdx){
+  if (!d.pts.length) return '';
+  var h = '<div class="sctlist" aria-label="일일테스트 기록 목록">';
+  for (var k = d.pts.length - 1; k >= 0; k--){
+    var p = d.pts[k], on = (k === selIdx);
+    h += '<button type="button" class="sctrow' + (on ? ' on' : '') + '" data-sctdot="' + k + '" data-sctrow="1" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      '<span class="sctrd">' + esc(String(p.date || '').replace(/-/g, '.')) + '</span>' +
+      '<i class="sctsw" style="background:' + esc(p.color || testScoreSubjColor(p.subj)) + '" aria-hidden="true"></i>' +
+      '<span class="sctrname">' + esc(p.testName || '시험지 이름 없음') + '</span>' +
+      '<b class="sctrscore">' + esc(p.label || '') + '</b></button>';
+  }
+  return h + '</div>';
+}
+
+/** 🔍 학생별 진도 조회 상단 — 일일테스트 점수 기록이 1건 이상일 때만 카드 + 과목 칩 + 상세 줄 + 그래프 + 범례 + 기록 목록 + 평균·최근 배지 */
 function testScoreTrendHtml(name){
   var d = testScoreTrendData(name);
   if (!d || d.totalCount < 1) return '';
+  var n = d.pts.length;
+  var selIdx = (SCT.sel !== '' && +SCT.sel >= 0 && +SCT.sel < n) ? +SCT.sel : (n - 1);
+  SCT.sel = String(selIdx);
+  d.sel = selIdx;
   var rd = d.recentDate ? String(d.recentDate).replace(/-/g, '.') : '';
-  return '<section class="sctrend" id="scoreTrend" data-count="' + d.totalCount + '" data-avg="' + esc(d.avgLabel) + '" data-recent="' + esc(d.recentLabel) + '">' +
+  var selP = d.pts[selIdx] || null;
+  return '<section class="sctrend" id="scoreTrend" data-count="' + d.totalCount + '" data-avg="' + esc(d.avgLabel) + '" data-recent="' + esc(d.recentLabel) + '" data-subj="' + esc(d.subj) + '">' +
     '<div class="scthead">' +
       '<span class="sctt">📈 일일테스트 점수 추이</span>' +
       '<span class="sctn">' + (d.truncated ? ('최근 ' + d.pts.length + '회 / 전체 ' + d.totalCount + '회') : ('전체 ' + d.totalCount + '회')) + '</span>' +
       '<span class="sctb avg">평균 <b>' + esc(d.avgLabel || '—') + '</b></span>' +
       '<span class="sctb recent">최근 <b>' + esc(d.recentLabel || '—') + '</b></span>' +
     '</div>' +
-    '<div class="sctsvg">' + testScoreTrendSvg(d) + '</div>' +
+    '<div class="sctchips" role="group" aria-label="과목 필터">' + sctChipsHtml(d) + '</div>' +
+    '<div class="sctdetail" id="sctDetail" aria-live="polite">' + sctDetailHtml(selP) + '</div>' +
+    '<div class="sctsvg" data-sctmode="' + (d.subj === '전체' ? 'all' : 'one') + '">' + testScoreTrendSvg(d) + '</div>' +
+    sctLegendHtml(d) +
+    sctListHtml(d, selIdx) +
     '<div class="sctfoot"><span>일일테스트 점수를 백분율(%)로 환산한 추이입니다 — 자유입력(8/12 · 85점 · 83%)도 함께 읽습니다.</span>' +
       (d.recent ? '<span>최근 ' + esc(rd) + (d.recent.testName ? ' · ' + esc(d.recent.testName) : '') + '</span>' : '') +
     '</div>' +
   '</section>';
+}
+
+/** 추이 카드 다시 그리기 — #scoreTrend 를 새 HTML 로 바꿉니다(과목 칩 · 점 고르기 뒤) */
+function sctPaint(name){
+  var nm = String(name == null ? '' : name) || (typeof S !== 'undefined' && S && S.current) || '';
+  if (!nm) return;
+  var html = testScoreTrendHtml(nm);
+  if (!html) return;
+  if (typeof document === 'undefined' || !document.getElementById) return;
+  var sec = document.getElementById('scoreTrend');
+  if (!sec) return;
+  if (typeof sec.outerHTML === 'string' && sec.parentNode){
+    sec.outerHTML = html;
+  } else {
+    var inner = html.replace(/^<section[^>]*>/, '').replace(/<\/section>$/, '');
+    sec.innerHTML = inner;
+  }
+}
+/** 과목 칩 클릭 — 그 학생의 필터 과목을 바꾸고 다시 그립니다(최신 점을 기본 선택) */
+function sctSubjPick(name, subj){
+  var nm = String(name == null ? '' : name) || (typeof S !== 'undefined' && S && S.current) || '';
+  if (!nm) return;
+  var v = String(subj == null ? '' : subj) || '전체';
+  if (SCT.name !== nm){ SCT.name = nm; SCT.subj = '전체'; SCT.sel = ''; }
+  if (SCT.subj === v) return;
+  SCT.subj = v; SCT.sel = '';
+  sctPaint(nm);
+}
+/** 점(또는 기록 목록 줄) 고르기 — 상세 줄 표시 · 다시 그립니다(이미 고른 점이면 그대로) */
+function sctPointPick(name, idx){
+  var nm = String(name == null ? '' : name) || (typeof S !== 'undefined' && S && S.current) || '';
+  if (!nm) return;
+  var d = testScoreTrendData(nm);
+  if (!d || !d.totalCount) return;
+  var i = parseInt(idx, 10);
+  if (isNaN(i) || i < 0 || i >= d.pts.length) return;
+  if (SCT.sel === String(i)) return;
+  SCT.sel = String(i);
+  sctPaint(nm);
 }
 
 /* ───────────── 4) 과제 선택형 3칩 — [과제: 완료] · [과제: 부분] · [과제: 미완료] ───────────── */
