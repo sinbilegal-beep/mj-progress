@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=135">
-<link rel="stylesheet" href="css/theme-braun.css?v=135">
+<link rel="stylesheet" href="css/app.css?v=136">
+<link rel="stylesheet" href="css/theme-braun.css?v=136">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v135</div>
+      <div class="s">v136</div>
     </div>
   </div>
   <div class="tbar">
@@ -758,7 +758,7 @@
      · 과목 칩(교재목차 13과목) → 단원 목록(0101~ · 오늘 진도와 무관하게 지난 단원 자유 선택) → 회차 (1)(B)·(2)(B)[·(3)(B)]
      · 고른 시험지 이름(예: 공통수학2 0101.두 점 사이의 거리(1)(B))을 보여 주고,
        Drive PDF File ID 가 아직 없으면 `📄 PDF 대기`(한컴 PDF 업로드 후 연결됩니다),
-       js/75-daily.js 의 DAILY_TEST_PDF_MAP 에 { id: 시험지 PDF, sol: _해설지.pdf } ID 를 채우면(v133 — 7과목 247쌍 연결됨)
+       js/75-daily.js 의 DAILY_TEST_PDF_MAP 에 { id: 시험지 PDF, sol: _해설지.pdf } ID 를 채우면(v136 — 8과목 291쌍 연결됨)
        `📄 시험지 PDF` · `📘 해설지` · `🖨️ 인쇄` 버튼으로 자동 전환됩니다.
      · `📝 시험명 칸에 넣기` → 그 학생 오늘 줄 「일일테스트」 시험명 칸에 1탭으로 넣고(저장은 줄의 저장 버튼) · `🖨️ 출력 체크` → 이 기기에 학생별 체크.
      · v121 `#dailyWrong` — 클큐 오답번호: 선택한 시험지 이름 자동 표시 · 틀린 번호 입력칸(inputmode=text) · 1~12번 미니 칩 토글
@@ -790,7 +790,9 @@
        성공 응답을 받은 뒤에만 「✕ 결석 저장됨」/「저장됨」 배지가 뜹니다(저장 중·실패 상태에선 절대 「저장됨」으로 보이지 않음).
        ② 입력을 고쳤거나 저장이 끝나지 않은 줄이 있으면 `⚠️ 미저장 N명 · 지금 저장` 띠(누르면 즉시 저장) + 닫기·새로고침 beforeunload 경고.
        ③ 저장 실패는 그 줄의 최신 값을 localStorage 임시 큐(mj_saveq_v135)에 보관하고 `저장 대기 N건 (재시도 중)` 배지 ·
-       online 복귀 · 10초/30초/60초 백오프 · 앱 재오픈 때 자동 재시도 → 성공하면 「임시 저장된 N건 반영 완료」 토스트. -->
+       online 복귀 · 10초/30초/60초 백오프 · 앱 재오픈 때 자동 재시도 → 성공하면 「임시 저장된 N건 반영 완료」 토스트.
+     · v136 📝 일일테스트 PDF 미적분1 44쌍(88개) 연결 — 8과목 291쌍(공통수학2 45 · 대수 34 · 중2-1 43 · 공통수학1 48 · 중2-2 33 · 중3-1 27 · 중3-2 17 · 미적분1 44).
+       미적분1 22단원 모두 2회씩((1)(B) · (2)(B)) · 0210 은 키 `절댓값 그래프와 속도와 가속도`, 드라이브 파일 이름은 `속도와가속도`. -->
 <div class="modal hidden" id="dailyModal">
   <div class="sheet daily" role="dialog" aria-labelledby="dailyTitle">
     <div class="mhead dailyhead">
@@ -1005,21 +1007,21 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=135"></script>
-<script src="js/08-datepicker.js?v=135"></script>
-<script src="js/10-core.js?v=135"></script>
-<script src="js/20-cache.js?v=135"></script>
-<script src="js/30-queue.js?v=135"></script>
-<script src="js/40-exams.js?v=135"></script>
-<script src="js/45-common.js?v=135"></script>
-<script src="js/50-input.js?v=135"></script>
-<script src="js/55-roster.js?v=135"></script>
-<script src="js/60-lookup.js?v=135"></script>
-<script src="js/65-files.js?v=135"></script>
-<script src="js/70-note.js?v=135"></script>
-<script src="js/75-daily.js?v=135"></script>
-<script src="js/80-todo.js?v=135"></script>
-<script src="js/90-events.js?v=135"></script>
-<script src="js/99-boot.js?v=135"></script>
+<script src="js/00-api.js?v=136"></script>
+<script src="js/08-datepicker.js?v=136"></script>
+<script src="js/10-core.js?v=136"></script>
+<script src="js/20-cache.js?v=136"></script>
+<script src="js/30-queue.js?v=136"></script>
+<script src="js/40-exams.js?v=136"></script>
+<script src="js/45-common.js?v=136"></script>
+<script src="js/50-input.js?v=136"></script>
+<script src="js/55-roster.js?v=136"></script>
+<script src="js/60-lookup.js?v=136"></script>
+<script src="js/65-files.js?v=136"></script>
+<script src="js/70-note.js?v=136"></script>
+<script src="js/75-daily.js?v=136"></script>
+<script src="js/80-todo.js?v=136"></script>
+<script src="js/90-events.js?v=136"></script>
+<script src="js/99-boot.js?v=136"></script>
 </body>
 </html>

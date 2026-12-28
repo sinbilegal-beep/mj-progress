@@ -74,10 +74,18 @@
  *   · F열 교사 메모의 시스템 태그([클큐오답: …] · [오답노트: …] · [과제: …])를 분리해 textarea 에는 순수 메모만 표시합니다(50-input.js memoSplit/rowMemoFull/rowMemoSet).
  *   · 이 파일의 오답번호 기록하기(dailyWrongRecord) · 🧹 초기화(dailyWrongReset) · 과제 3칩(hwToggle) · hwPaintRow · dailyMemoOf · dailyNoteMemo 는
  *     전체 메모(rowMemoFull)에서 태그를 읽고 바꾼 뒤 다시 순수 메모/시스템 태그로 나눠 넣습니다 — 저장 때 F열에 태그가 다시 합쳐집니다(무손실).
+ *
+ * v136 — 📝 일일테스트 PDF 미적분1 44쌍(88개) 추가 — 8과목 291쌍
+ *   · DAILY_TEST_PDF_MAP 에 미적분1 22단원 44쌍을 더합니다(공통수학2 45 + 대수 34 + 중2-1 43 + 공통수학1 48 + 중2-2 33 + 중3-1 27 + 중3-2 17 + 미적분1 44 = 291쌍).
+ *   · 회차 — 미적분1 22단원 모두 2회씩((1)(B) · (2)(B)) — DAILY_TEST_EXTRA_ROUNDS 변경 없음(15줄 그대로).
+ *   · 키 이름(교재목차 중단원 이름)이 드라이브 PDF 파일 이름과 22/22 단원 일치합니다 — PDF 파일 이름은 공백이 없는 곳이 많아
+ *     (`함수의극한` · `도함수의활용` 등) 키는 앱 이름으로 두고 실제 PDF 파일 이름은 줄 끝 주석에 적었습니다.
+ *     단, 0210 은 교재목차 이름 `절댓값 그래프와 속도와 가속도` · 드라이브 파일 이름 `속도와가속도` 로 다릅니다(키 = 앱 이름).
+ *   · 화면 전용(v136) — 서버(gs/) 변경 0 · 시트 변경 0.
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v133)
+ * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v136)
  *   · 키  = 시험지 이름 `과목 코드.단원(회차)(B)` (dailyTestName 이 만드는 이름)
  *   · 값  = { id: 시험지 PDF File ID, sol: _해설지.pdf File ID }
  *           Google Drive 주소 `…/file/d/<ID>/view` 의 그 부분
@@ -87,6 +95,11 @@
  *        공통수학1 22단원 48쌍. 합계 6과목 214쌍(시험지 + _해설지 한 쌍씩).
  *     3) v133 2026-12-28 17:01 KST `_00.일일테스트/중2-2 일일테스트 PDF` 전수(66 PDF · 33쌍 · 중복 0 · 짝 누락 0) —
  *        중2-2 16단원 33쌍. 합계 7과목 247쌍(시험지 + _해설지 한 쌍씩).
+ *     4) v136 2026-12-29 07:57 KST `_00.일일테스트/미적분1 일일테스트 PDF`(폴더 ID 17lxd5H-30XbZxvE-C7VhIMAlIGKgmovu) 전수
+ *        (88 PDF · 44쌍 · 중복 0 · 짝 누락 0 · `레거시` 폴더 1개 제외) — 미적분1 22단원 44쌍. 합계 8과목 291쌍(시험지 + _해설지 한 쌍씩).
+ *     · 미적분1 — 22단원 모두 2회씩((1)(B) · (2)(B)). PDF 파일 이름은 공백이 없는 곳이 많아(`함수의극한` · `도함수의활용` · `정적분으로정의된함수` …
+ *       · 0302.정적분(1)(1)(B) · 0303.정적분(2)(1)(B) 처럼 괄호 중첩 포함) 키는 앱 이름(dailyTestName)으로 두고 줄 끝 주석에 PDF 파일 이름을 적었습니다.
+ *       0210 은 교재목차 이름이 `절댓값 그래프와 속도와 가속도`, 드라이브 파일 이름이 `속도와가속도` 로 다릅니다(키 = 앱 이름).
  *     · 중2-2 — 0501 경우의 수만 3회((1)(B)~(3)(B)), 나머지 15단원은 2회씩. 파일 이름이 앱 이름과 모두 같습니다.
  *     · 공통수학1 — 0103 항등식 3회 · 0104 나머지정리와 인수정리 4회 · 0105 인수분해 3회 · 0201 복소수 4회.
  *       0209 일차부등식 · 0211 연립이차부등식은 시험지가 1회뿐(`공통수학1 0209.일차부등식(B).pdf` · `공통수학1 0211.연립이차부등식(B).pdf`)
@@ -357,6 +370,50 @@ var DAILY_TEST_PDF_MAP = {
   '중2-2 0501.경우의 수(3)(B)': { id: '1SYBe0md401V8ZrIwxLl24FUAwqyl8QOa', sol: '1dtovtXeC4Ie9zcAzLhsAC2aTi_-kW-Np' },
   '중2-2 0502.확률(1)(B)': { id: '1NurrbLNwgU16KTMOH-cL8hsv_3QtkNQy', sol: '1AIVmfqD4FDFKc3vey60Lh6KQ1eh-puAg' },
   '중2-2 0502.확률(2)(B)': { id: '18m_qPveTFXt2KXqKrbri-lu6q3QeufXQ', sol: '1NdG7Y963EhPNh6-9k_hFMqWHt1cbLXZd' },
+  '미적분1 0101.함수의 극한(1)(B)': { id: '1J7jh0K3FxzzZxbbwyMzxoCQWSEXHTfOy', sol: '1P9sWsMY9TI21QBC6bD2MafTNAuVM8VV0' },   // 드라이브 파일 이름: 미적분1 0101.함수의극한(1)(B)
+  '미적분1 0101.함수의 극한(2)(B)': { id: '1h6vZIComyD0YqZckLUavoXkqmzEJuYgf', sol: '1Hnf-4tpTuntNdD94hUdBIpVAR-f4clID' },   // 드라이브 파일 이름: 미적분1 0101.함수의극한(2)(B)
+  '미적분1 0102.함수의 극한의 성질(1)(B)': { id: '1yiTVbvWWqvP-b8T0l1YT-fPpcJfL_36O', sol: '1-ykWz0bEGacbmEgWpaIVtkfb-ibSpxe1' },   // 드라이브 파일 이름: 미적분1 0102.함수의극한의성질(1)(B)
+  '미적분1 0102.함수의 극한의 성질(2)(B)': { id: '1LCA9SyN0b5w7UcQRPcV7oJd63cU6vJrA', sol: '1MayxR4D2849icOpakJ5ODiOQSOzP9rFr' },   // 드라이브 파일 이름: 미적분1 0102.함수의극한의성질(2)(B)
+  '미적분1 0103.부정형의 극한의 계산(1)(B)': { id: '1Hp_ma4GOFRQeGtlJ8T5vwcAhI7zxRe7w', sol: '1jktkTm2cjbHuGnIgZ2_LKmy084dxbJZL' },   // 드라이브 파일 이름: 미적분1 0103.부정형의극한의계산(1)(B)
+  '미적분1 0103.부정형의 극한의 계산(2)(B)': { id: '14zEMiPpZRTOtjf6HYzJ8DeM9lc8LhNeI', sol: '12op82_PC0nIT9k_zEYgbWMzY_5IyJQtf' },   // 드라이브 파일 이름: 미적분1 0103.부정형의극한의계산(2)(B)
+  '미적분1 0104.함수의 연속(1)(B)': { id: '170Mt0-YpUhweiQPYOH7QHXEePC7NTDnr', sol: '1tdCzl7iLwV0rrF9dVkvkLjtm9OiM-k1e' },   // 드라이브 파일 이름: 미적분1 0104.함수의연속(1)(B)
+  '미적분1 0104.함수의 연속(2)(B)': { id: '1AuQ_TnVk1WRcIHHV81ZSs3OA3Td0cl6E', sol: '1aXwnaqCWWWhQsWng0e8KRZkQ_bB7OjQD' },   // 드라이브 파일 이름: 미적분1 0104.함수의연속(2)(B)
+  '미적분1 0105.연속함수의 성질(1)(B)': { id: '13Egp6EVE2QiBehD2ERGL5jHv4ZxJJn2r', sol: '1wpxvETBA0ltVS4ik79ZgwfwZ1-g9NmQH' },   // 드라이브 파일 이름: 미적분1 0105.연속함수의성질(1)(B)
+  '미적분1 0105.연속함수의 성질(2)(B)': { id: '1AH1o0HtQXZGhO1IQk-vRgpLc_KiP7AlK', sol: '1r7vJq8MVh599YagIi2DStKI8Cg3wOF1T' },   // 드라이브 파일 이름: 미적분1 0105.연속함수의성질(2)(B)
+  '미적분1 0201.미분계수(1)(B)': { id: '1W-uyu8aTKecSlW9B8xPO01NZrs8Q6I6N', sol: '1ao6Pb3HZPMa1_G7jcUVdeK_Bx0JltxO6' },
+  '미적분1 0201.미분계수(2)(B)': { id: '1zuC4xDszvBP3VJePnzSP9Znfcpst2Zh1', sol: '1JJC1eecUOdHQ6kIgHFFCI758VlqOYKnV' },
+  '미적분1 0202.미분가능과 연속(1)(B)': { id: '1Hb2v8pT4o06hrKzRiukjWgdt-P6GOu5B', sol: '1v2i03AlP7qiWPNrTUWgQfW_egmVyOVqt' },   // 드라이브 파일 이름: 미적분1 0202.미분가능과연속(1)(B)
+  '미적분1 0202.미분가능과 연속(2)(B)': { id: '1BZDmZo0-zGxZDsdHWIw4GqmSf00Rmci_', sol: '1Nm9fYO6KmOYsD8XctM4uaRqhSnKOkBMR' },   // 드라이브 파일 이름: 미적분1 0202.미분가능과연속(2)(B)
+  '미적분1 0203.도함수(1)(B)': { id: '1pm_nlB_S6qzOtLH4Rrdy_QKOAbjw35IG', sol: '1ne1Schie2rOmUFUNU0Wtwj86_HhVlryo' },
+  '미적분1 0203.도함수(2)(B)': { id: '1FfkTT2HYgZy8hH9AaSdb5YmnmLhdqXJC', sol: '1UXlQ8HBz7ZIAJo1AcmD7HQ2dsj1cKbkb' },
+  '미적분1 0204.접선의 방정식(1)(B)': { id: '1VfFyc4_8svyiLveLs0sk_Bjqxv4tUCOg', sol: '1mxZa1rQ-7iJcCGKaZEe1fZnd7BrRAd3o' },   // 드라이브 파일 이름: 미적분1 0204.접선의방정식(1)(B)
+  '미적분1 0204.접선의 방정식(2)(B)': { id: '13qwZBIHKhMBqOFKua9kYrJ749avBdKio', sol: '19nOiJT1a__ZfSWeGcM9nGp0GE9NDMEQq' },   // 드라이브 파일 이름: 미적분1 0204.접선의방정식(2)(B)
+  '미적분1 0205.극대와 극소(1)(B)': { id: '1gdM9U2K3KlO9r4QRExkUmzKf6QNUjS7T', sol: '1REGYdaZn6jwQDGHDWyiPSROtqehz8zUZ' },   // 드라이브 파일 이름: 미적분1 0205.극대와극소(1)(B)
+  '미적분1 0205.극대와 극소(2)(B)': { id: '1GCcj8SnE-wV4xwpuTqArq-1Mj4xfNxxm', sol: '1tRH-GQeyNlduF9e7Ms6LYmjP3hnPyCJu' },   // 드라이브 파일 이름: 미적분1 0205.극대와극소(2)(B)
+  '미적분1 0206.다항함수의 그래프(1)(B)': { id: '1nUpdoGKxgHipJc2jS_TfPn9eNLbTx-DO', sol: '1IbmCPa-xFMYuVBUmZnKsqdJct7hCMGMw' },   // 드라이브 파일 이름: 미적분1 0206.다항함수의그래프(1)(B)
+  '미적분1 0206.다항함수의 그래프(2)(B)': { id: '1W80NNhObR1_b-uyIpa8H5KdGjF4_IYyu', sol: '1phA4nz-ViGrLKv3WKwADF1ZSTvuFHuB9' },   // 드라이브 파일 이름: 미적분1 0206.다항함수의그래프(2)(B)
+  '미적분1 0207.삼차함수의 그래프(1)(B)': { id: '14sPQp_OfhI1AgNuaVFdAivM3KcLgCrQW', sol: '1APzAaXZc7VSjAm2x_T3v4kIwtTKJiYzm' },   // 드라이브 파일 이름: 미적분1 0207.삼차함수의그래프(1)(B)
+  '미적분1 0207.삼차함수의 그래프(2)(B)': { id: '1YrcL2w3DlT8fv2ubx1g2fDsfTMm0fML7', sol: '14Xh86FI7eIZFnCa-KMcnQPvNoucUUCBc' },   // 드라이브 파일 이름: 미적분1 0207.삼차함수의그래프(2)(B)
+  '미적분1 0208.사차함수의 그래프(1)(B)': { id: '1bWe448R1BiKC-KeabqHMT5jzn8ax5Iv3', sol: '1nLYp08NWBUQ7TdRo1TKzJG6pUXJ9XU4Z' },   // 드라이브 파일 이름: 미적분1 0208.사차함수의그래프(1)(B)
+  '미적분1 0208.사차함수의 그래프(2)(B)': { id: '1u5ge3Y9wKxhik3VTxs2-RWqRhPvdGZ5U', sol: '1E0rfXnVIkmdrqYiaZaqbo21NkQvz-u0U' },   // 드라이브 파일 이름: 미적분1 0208.사차함수의그래프(2)(B)
+  '미적분1 0209.도함수의 활용(1)(B)': { id: '1hQ2B5MNKR9xaV_ON0B8e4jBEgpEGyrgB', sol: '1YHXQ9u5IW4PhllMP8JLG4kEMUmXUt1Tv' },   // 드라이브 파일 이름: 미적분1 0209.도함수의활용(1)(B)
+  '미적분1 0209.도함수의 활용(2)(B)': { id: '1Fx3B7XmsowPgLyl9SmFGuTxihWkj_mC5', sol: '1b8UfsW9maJu2kbzZN5jntYkftu0EEq-A' },   // 드라이브 파일 이름: 미적분1 0209.도함수의활용(2)(B)
+  '미적분1 0210.절댓값 그래프와 속도와 가속도(1)(B)': { id: '1fiCw_cDxjiiKHyvA1OfSdTv_R4BOLnBh', sol: '1UkeazY01HYxvNWkBfs5rhDzMxSOMW_0a' },   // 드라이브 파일 이름: 미적분1 0210.속도와가속도(1)(B)
+  '미적분1 0210.절댓값 그래프와 속도와 가속도(2)(B)': { id: '1DWiNDEp-VjYGsLhvj4gGTZjAfnQx7nop', sol: '1-G5vVU8CwavoOlvvNWPW6vimu71Z4GY0' },   // 드라이브 파일 이름: 미적분1 0210.속도와가속도(2)(B)
+  '미적분1 0301.부정적분(1)(B)': { id: '1oeL1YYAWyo5e8ERsQMSMl6gC3-kCqSTD', sol: '1QCXjR85pndx-8QI8mfjHMUgjiKAdFMRI' },
+  '미적분1 0301.부정적분(2)(B)': { id: '1W2c6WqHYwPL4RX8vl3t4CZvVa-8zxs9c', sol: '1SZPhDbBOxR1I2MWrv9xn6zap-Mz0LqvR' },
+  '미적분1 0302.정적분(1)(1)(B)': { id: '1OOsO2tU7ZYsgr_KrNk0pM2sGFqYpdEcH', sol: '15WMqR0l4EduJpaJ1dRJp3UTv6gBy99Gh' },
+  '미적분1 0302.정적분(1)(2)(B)': { id: '1300CcmLI6J6XDeEQIN9H4f9QrbCrn-MN', sol: '1PgpggrFmvHufwpKrqmAbMN53uKdy-K8j' },
+  '미적분1 0303.정적분(2)(1)(B)': { id: '1U5bEyuyOI2b5BHngED9WeSp167A2ysMA', sol: '1ms1Sdb6oZ1d9jpCR7KJDyCX0XS-TrHJ6' },
+  '미적분1 0303.정적분(2)(2)(B)': { id: '1d3bOyu4Eym87wRMM0LlnjiFn5n6A_7Sz', sol: '1W4R1VVAHNNQNp4mfr8_tlMTw9Yizziy_' },
+  '미적분1 0304.정적분으로 정의된 함수(1)(B)': { id: '13jvAhftY_R_waIazO8r7k4qjoStYW9bV', sol: '1TZs18DQa7HIPRmAHQvqta1_W2NEXhhL8' },   // 드라이브 파일 이름: 미적분1 0304.정적분으로정의된함수(1)(B)
+  '미적분1 0304.정적분으로 정의된 함수(2)(B)': { id: '1fM9yIIr8k6o-m5xvMOiChefKDxChELyI', sol: '1-wtJgTh4cPXxFeqoFgWKkWFc-PR2HSpx' },   // 드라이브 파일 이름: 미적분1 0304.정적분으로정의된함수(2)(B)
+  '미적분1 0305.넓이(1)(B)': { id: '1IjkRhpyA_sbOHR2b43uJv3_KSK4mXaGN', sol: '1fU3jj0NXtfOITYF6Zl1OwAogTdmlBXGN' },
+  '미적분1 0305.넓이(2)(B)': { id: '1d1nVpyj2joPiyLIwHT3T1WWfVCeSktQp', sol: '1MN2uK6v9JpRanmHsOnQIehroVH1w66vB' },
+  '미적분1 0306.넓이 공식(1)(B)': { id: '1SKSO4Vr4RIPPZBIpF2nMB5SJxe55AaJH', sol: '1wQjLlT5PE-Slj07e2CYVu72AxE4O6UJ5' },   // 드라이브 파일 이름: 미적분1 0306.넓이공식(1)(B)
+  '미적분1 0306.넓이 공식(2)(B)': { id: '1seNUiBQPp_iQYREOlkv9sso0Q4Ni626s', sol: '1y7QEfMIv_EhTRt3g8m06kzIUVleZvPVc' },   // 드라이브 파일 이름: 미적분1 0306.넓이공식(2)(B)
+  '미적분1 0307.속도와 거리(1)(B)': { id: '1K8-KClkhOVZoRsTecYL7vsHLlsTJyXig', sol: '1TWtfEkSXY2dXYXZDqx4Cxal7zT5O30kp' },   // 드라이브 파일 이름: 미적분1 0307.속도와거리(1)(B)
+  '미적분1 0307.속도와 거리(2)(B)': { id: '1aIXloKj2_S4MhVU_i7kS0m_gLktpq3J3', sol: '1HFNMOqbAfwZt-wzFU2ZLUUgephjIC7Ih' },   // 드라이브 파일 이름: 미적분1 0307.속도와거리(2)(B)
 };
 
 /* 회차 수 — 기본 2회 · 값이 2보다 크면 그만큼, 1이면 단일 회차(v132). 실제 드라이브 PDF 파일 기준(v132):
@@ -369,6 +426,7 @@ var DAILY_TEST_PDF_MAP = {
  *   · 공통수학1 0209 일차부등식 1종 · 0211 연립이차부등식 1종  ← v132: PDF 가 `…일차부등식(B)` · `…연립이차부등식(B)` 하나뿐
  *     → 값 1 은 회차 버튼 하나 `(B)` · 시험지 이름도 회차 번호 없이 `과목 코드.단원(B)` (dailyTestName · dailyRoundsFor).
  *   · 중2-2 0501 경우의 수 3종  ← v133: (1)(B)~(3)(B) 3쌍 · 나머지 중2-2 15단원은 2회씩
+ *   · 미적분1 22단원 모두 2회씩  ← v136: 추가 없음(기본 2회 그대로)
  * v126 에서 2회차로 되돌렸던 중3-1 0201 은 v128 에서 (3)(B) PDF 가 드라이브에 올라와(2026-12-28 14:01 KST)
  * 다시 3회차가 되었습니다(ClassIQ 27종 = 27쌍 완주).
  * 나중에 다른 단원도 (3)(B) PDF 가 생기면 DAILY_TEST_PDF_MAP 에 ID 를 넣거나
