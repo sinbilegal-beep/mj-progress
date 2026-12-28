@@ -69,6 +69,11 @@
  *   · 회차 — 0501 경우의 수 3회((1)(B)~(3)(B)) 는 DAILY_TEST_EXTRA_ROUNDS 에 `'중2-2 0501': 3` 추가. 나머지 15단원은 2회씩.
  *   · 키 이름(교재목차 중단원 이름)이 드라이브 PDF 파일 이름과 33/33 일치합니다(공백·괄호 차이 없음).
  *     화면 전용(v133) — 서버(gs/) 변경 0 · 시트 변경 0.
+ *
+ * v134 — 🔒 교사 메모에는 선생님이 직접 쓴 글만(화면 전용 · 서버 변경 0 · 시트 변경 0)
+ *   · F열 교사 메모의 시스템 태그([클큐오답: …] · [오답노트: …] · [과제: …])를 분리해 textarea 에는 순수 메모만 표시합니다(50-input.js memoSplit/rowMemoFull/rowMemoSet).
+ *   · 이 파일의 오답번호 기록하기(dailyWrongRecord) · 🧹 초기화(dailyWrongReset) · 과제 3칩(hwToggle) · hwPaintRow · dailyMemoOf · dailyNoteMemo 는
+ *     전체 메모(rowMemoFull)에서 태그를 읽고 바꾼 뒤 다시 순수 메모/시스템 태그로 나눠 넣습니다 — 저장 때 F열에 태그가 다시 합쳐집니다(무손실).
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -832,11 +837,12 @@ function clqStrip(v){
   return s.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').replace(/[ \t]{2,}/g, ' ').trim();
 }
 
-/** 오늘 줄의 교사 메모 글 — 줄이 있으면 그 칸의 값(초안 포함), 없으면 저장된 기록의 메모 */
+/** 오늘 줄의 교사 메모 글 — 줄이 있으면 그 칸의 값(초안 포함), 없으면 저장된 기록의 메모
+ *  v134 — textarea 에는 순수 메모만 보이므로 시스템 태그까지 합친 전체 메모(rowMemoFull)를 돌려줍니다. */
 function dailyMemoOf(name, kind){
   var tr = null;
   if (typeof rowByName === 'function'){ tr = rowByName(name, kind || ''); if (!tr) tr = rowByName(name); }
-  if (tr){ var ta = tr.querySelector('td.memo textarea'); if (ta) return String(ta.value || ''); }
+  if (tr){ var ta = tr.querySelector('td.memo textarea'); if (ta) return rowMemoFull(tr); }
   var rec = (typeof recOn === 'function') ? recOn(name, S.date, kind || '') : null;
   return rec ? String(rec.memo || '') : '';
 }
@@ -907,12 +913,12 @@ function dailyWrongRecord(){
   if (!tr){ toast('오늘 줄을 찾지 못했습니다. 오늘의 수업 입력에서 다시 열어 주세요.', true); return; }
   var memoEl = tr.querySelector('td.memo textarea');
   if (!memoEl){ toast('교사 메모 칸을 찾지 못했습니다.', true); return; }
-  var before = String(memoEl.value || '');
+  var before = rowMemoFull(tr);        // v134 — 순수 메모 + 보관 중인 시스템 태그(전체 메모)
   var kind = (tr.dataset && tr.dataset.kind === '특강') ? '특강' : (DAILY.kind || '');
   var rec = (typeof recOn === 'function') ? recOn(nm, S.date, kind) : null;
   var savedMemo = rec ? String(rec.memo || '') : '';
   var next = dailyWrongApplyMemo(before, tn, tag);
-  memoEl.value = next;
+  rowMemoSet(tr, next);               // textarea 에는 순수 메모만 · [클큐오답] 태그는 _memoTags 로
   var fired = false;
   try {
     if (typeof Event === 'function' && memoEl.dispatchEvent){
@@ -980,7 +986,7 @@ function dailyWrongReset(){
   var kind = (tr.dataset && tr.dataset.kind === '특강') ? '특강' : (DAILY.kind || '');
   var rec = (typeof recOn === 'function') ? recOn(nm, S.date, kind) : null;
   var savedMemo = rec ? String(rec.memo || '') : '';
-  var curMemo = String(memoEl.value == null ? '' : memoEl.value);
+  var curMemo = rowMemoFull(tr);        // v134 — 순수 메모 + 보관 중인 시스템 태그(전체 메모)
   var tagSaved = tn ? dailyWrongFor(savedMemo, tn) : null;
   var tagCur = tn ? dailyWrongFor(curMemo, tn) : null;
   /* 저장된 태그가 있을 때만 확인 — 미저장 입력만 비울 때는 바로 */
@@ -1001,7 +1007,7 @@ function dailyWrongReset(){
   /* 2) 오늘 줄 교사 메모에서 이 시험지의 태그만 제거 (있을 때만) */
   var nextMemo = (tn && tagCur) ? dailyWrongMemoWithout(curMemo, tn) : curMemo;
   if (nextMemo !== curMemo){
-    memoEl.value = nextMemo;
+    rowMemoSet(tr, nextMemo);           // textarea 에는 순수 메모만 · 남은 시스템 태그는 _memoTags 로
     try {
       if (typeof Event === 'function' && memoEl.dispatchEvent) memoEl.dispatchEvent(new Event('input', { bubbles: true }));
     } catch(e0){}
@@ -1111,11 +1117,11 @@ function dailyNoteFor(text, test){
   }
   return hit || anon || null;
 }
-/** 오늘 줄의 교사 메모 글(저장분·초안 포함) — 없으면 '' */
+/** 오늘 줄의 교사 메모 글(저장분·초안 포함) — 없으면 '' · v134 textarea 에는 순수 메모만 보이므로 전체 메모(rowMemoFull)를 돌려줍니다 */
 function dailyNoteMemo(){
   var tr = null, nm = DAILY.name;
   if (nm && typeof rowByName === 'function'){ tr = rowByName(nm, DAILY.kind || ''); if (!tr) tr = rowByName(nm); }
-  if (tr){ var ta = tr.querySelector('td.memo textarea'); if (ta) return String(ta.value || ''); }
+  if (tr){ var ta = tr.querySelector('td.memo textarea'); if (ta) return rowMemoFull(tr); }
   var rec = (nm && typeof recOn === 'function') ? recOn(nm, S.date, DAILY.kind || '') : null;
   return rec ? String(rec.memo || '') : '';
 }
@@ -1385,7 +1391,7 @@ function tsqStoreDraft(tr){
   try {
     var ta = tr.querySelector('td.today textarea'), ni = tr.querySelector('td.note textarea'), me = tr.querySelector('td.memo textarea');
     S.drafts[k2(S.date, tr.dataset.name)] = { content: ta ? ta.value : '', note: ni ? ni.value : '',
-      test: (typeof testOf === 'function' ? testOf(tr) : ''), memo: me ? me.value : '' };
+      test: (typeof testOf === 'function' ? testOf(tr) : ''), memo: rowMemoFull(tr) };
   } catch(e){}
 }
 function tsqPaintPct(tr, pct, hit, total){
@@ -1770,11 +1776,10 @@ function hwChipsHtml(memo){
   });
   return h + '</div>';
 }
-/** 학생 줄 3칩 상태를 지금 교사 메모로 다시 맞춥니다 */
+/** 학생 줄 3칩 상태를 지금 교사 메모로 다시 맞춥니다 — v134 전체 메모(순수 메모 + 시스템 태그) 기준 */
 function hwPaintRow(tr){
   if (!tr || !tr.querySelectorAll) return;
-  var me = tr.querySelector('td.memo textarea');
-  var cur = me ? hwStatusOf(me.value) : '';
+  var cur = hwStatusOf(rowMemoFull(tr));
   var chips = tr.querySelectorAll('td.note .hwc');
   for (var i = 0; i < chips.length; i++){
     var on = (chips[i].dataset.hw === cur);
@@ -1787,18 +1792,19 @@ function hwToggle(tr, status){
   if (!tr || HW_STATUSES.indexOf(status) < 0) return '';
   var me = tr.querySelector('td.memo textarea');
   if (!me){ if (typeof toast === 'function') toast('교사 메모 칸을 찾지 못했습니다.', true); return ''; }
-  var cur = hwStatusOf(me.value);
+  var full = rowMemoFull(tr);          // v134 — 순수 메모 + 보관 중인 시스템 태그
+  var cur = hwStatusOf(full);
   var next = (cur === status) ? '' : status;
-  me.value = hwApplyMemo(me.value, next);
+  rowMemoSet(tr, hwApplyMemo(full, next));   // textarea 에는 순수 메모만 · [과제] 태그는 _memoTags 로
   try { if (typeof Event === 'function' && me.dispatchEvent) me.dispatchEvent(new Event('input', { bubbles: true })); } catch(e){}
   /* 검사 환경처럼 input 이벤트가 전파되지 않으면 초안을 직접 맞춥니다 */
   try {
     if (typeof S !== 'undefined' && S && S.drafts){
       var ta = tr.querySelector('td.today textarea'), ni = tr.querySelector('td.note textarea');
-      S.drafts[k2(S.date, tr.dataset.name)] = { content: ta ? ta.value : '', note: ni ? ni.value : '', test: testOf(tr), memo: me.value };
+      S.drafts[k2(S.date, tr.dataset.name)] = { content: ta ? ta.value : '', note: ni ? ni.value : '', test: testOf(tr), memo: rowMemoFull(tr) };
     }
   } catch(e2){}
-  tr.classList.toggle('has-memo', !!String(me.value || '').trim());
+  tr.classList.toggle('has-memo', !!String(me.value || '').trim());   // v134 — 직접 쓴 메모(순수 메모)가 있을 때만
   try { if (typeof patchRow === 'function') patchRow(tr); } catch(e3){}
   try { hwPaintRow(tr); } catch(e4){}
   return next;

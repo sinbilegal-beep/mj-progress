@@ -77,7 +77,8 @@ function memoOpenSave(on){
   try { localStorage.setItem(MEMO_KEY, MEMO_OPEN ? '1' : '0'); } catch(e){}
   return MEMO_OPEN;
 }
-/** 🔒 교사 메모 칩의 숫자 — 오늘 목록 학생 중 저장된 교사 메모가 있는 학생 수 */
+/** 🔒 교사 메모 칩의 숫자 — 오늘 목록 학생 중 저장된 교사 메모(선생님이 직접 쓴 글)가 있는 학생 수
+ *  v134 — [클큐오답] · [오답노트] · [과제] 시스템 태그만 있는 메모는 세지 않습니다. */
 function memoCount(){
   var entries = viewEntries(S.day, S.date) || [];
   var seen = {}, n = 0;
@@ -85,7 +86,7 @@ function memoCount(){
     var e = entries[i];
     var kind = (e.s === '특강') ? '특강' : '';
     var rec = recOn(e.n, S.date, kind);
-    if (!rec || !String(rec.memo || '').trim()) continue;
+    if (!rec || !memoHasUserText(rec.memo)) continue;
     if (seen[e.n]) continue;
     seen[e.n] = 1; n++;
   }
@@ -117,6 +118,81 @@ function memoToggle(){
   return MEMO_OPEN;
 }
 memoOpenLoad();   // 앱을 열 때 기억해 둔 상태(기본 접힘)로 시작
+
+/* ═════════════════ v134 · 🔒 교사 메모에는 선생님이 직접 쓴 글만 (화면 전용 · 서버/시트 변경 없음)
+ *   · F열 누적기록 `교사 메모` 에는 선생님이 쓴 글과 앱이 넣은 시스템 태그가 함께 저장됩니다:
+ *       [클큐오답: 시험지 | 3, 7, 11] · [오답노트: 시험지 | https://…] · [과제: 완료|부분|미완료]
+ *   · v134 부터 교사 메모 textarea 에는 **선생님이 직접 쓴 글(순수 메모)만** 보여 줍니다(접힘·펼침 모두 · 시스템 태그는 절대 표시하지 않음).
+ *     시스템 태그는 줄(tr)의 `_memoTags` 에 조용히 보관해 두고, 저장할 때(F열 저장 문자열) 순수 메모 뒤에 다시 합쳐
+ *     기존 태그가 절대 날아가거나 유실되지 않게 합니다(무손실 병합 · rowMemoFull / rowMemoSet).
+ *   · 접힘(기본) 상태에서는 시스템 태그만 있는 메모를 `tr.has-memo` 로 세지 않아 카드에 교사 메모 칸 자체가 나오지 않습니다.
+ *     선생님이 직접 쓴 글이 있을 때만 모바일 카드에 표시되고, 토글을 펼치면 모든 줄의 메모 칸을 편집·확인할 수 있습니다.
+ *   · `#dailyModal` 의 오답번호 기록 · 🧹 초기화 · 과제 3칩 같은 시스템 태그 조작은 전체 메모(rowMemoFull)에서
+ *     태그만 바꾼 뒤 다시 순수 메모/시스템 태그로 나눠 넣습니다 — 기존 동작(다른 메모 · 다른 태그 보존) 그대로.
+ *   · 학부모 문자 · 진도 링크 쪽은 기존 clqStrip 그대로(변경 없음).
+ */
+var MEMO_SYS_TAG_RE_SRC = '\\[(?:클큐오답|오답노트|과제):[^\\]]*\\]';
+/** 메모 글 하나를 순수 메모(text)와 시스템 태그(tags)로 나눕니다 — [{text, tags}] */
+function memoSplit(memo){
+  var s = String(memo == null ? '' : memo);
+  if (!s) return { text: '', tags: '' };
+  var tags = [], re = new RegExp(MEMO_SYS_TAG_RE_SRC, 'g');
+  var marked = s.replace(re, function(m){ tags.push(m); return '\u0001'; });
+  if (!tags.length) return { text: s.replace(/^\s+|\s+$/g, ''), tags: '' };
+  var lines = marked.split('\n'), out = [];
+  for (var i = 0; i < lines.length; i++){
+    var line = lines[i];
+    if (line.indexOf('\u0001') >= 0){
+      line = line.replace(/\u0001/g, ' ').replace(/[ \t]{2,}/g, ' ').replace(/^ +| +$/g, '');
+      if (!line) continue;          // 태그만 있던 줄은 통째로 빠짐
+    } else {
+      line = line.replace(/[ \t]+$/g, '');
+    }
+    out.push(line);
+  }
+  while (out.length && !out[0].trim()) out.shift();
+  while (out.length && !out[out.length - 1].trim()) out.pop();
+  return { text: out.join('\n'), tags: tags.join('\n') };
+}
+/** 순수 메모(text)와 시스템 태그(tags)를 다시 F열 저장 문자열로 합칩니다(무손실 병합) */
+function memoJoin(text, tags){
+  var t = String(text == null ? '' : text).replace(/^\s+|\s+$/g, '');
+  var g = String(tags == null ? '' : tags).replace(/^\s+|\s+$/g, '');
+  if (!t) return g;
+  if (!g) return t;
+  return t + '\n' + g;
+}
+/** 메모 글에서 시스템 태그만 뽑아 배열로 — 순서 그대로 */
+function memoTagLines(memo){
+  var out = [], s = String(memo == null ? '' : memo), re = new RegExp(MEMO_SYS_TAG_RE_SRC, 'g'), m;
+  while ((m = re.exec(s))) out.push(m[0]);
+  return out;
+}
+/** 저장된 교사 메모(F열) 중 선생님이 직접 쓴 순수 메모 글만 — 시스템 태그 제거 */
+function memoUserText(memo){ return memoSplit(memo).text; }
+/** 선생님이 직접 쓴 교사 메모가 있는지 — 시스템 태그만 있으면 false */
+function memoHasUserText(memo){ return !!memoUserText(memo); }
+/** 줄의 교사 메모 textarea */
+function rowMemoEl(tr){ return (tr && tr.querySelector) ? tr.querySelector('td.memo textarea') : null; }
+/** 줄 textarea 에 보이는 순수 메모 글 */
+function rowMemoText(tr){ var ta = rowMemoEl(tr); return ta ? String(ta.value || '') : ''; }
+/** 줄에 조용히 보관 중인 시스템 태그 */
+function rowMemoTags(tr){ return (tr && tr._memoTags != null) ? String(tr._memoTags) : ''; }
+/** 줄의 전체 교사 메모(F열 저장 문자열) = 순수 메모 + 보관 중인 시스템 태그(중복 태그는 하나로) */
+function rowMemoFull(tr){
+  var sp = memoSplit(rowMemoText(tr));
+  var tags = memoTagLines(sp.tags), hid = memoTagLines(rowMemoTags(tr));
+  for (var i = 0; i < hid.length; i++){ if (tags.indexOf(hid[i]) < 0) tags.push(hid[i]); }
+  return memoJoin(sp.text, tags.join('\n'));
+}
+/** 줄에 전체 교사 메모(F열 저장 문자열)를 넣습니다 — textarea 에는 순수 메모만, 시스템 태그는 `_memoTags` 로 */
+function rowMemoSet(tr, full){
+  var sp = memoSplit(full);
+  if (tr) tr._memoTags = sp.tags;
+  var ta = rowMemoEl(tr);
+  if (ta) ta.value = sp.text;
+  return sp;
+}
 
 /* ═════════════════ v103 — 📱 모바일(≤768px) 상단 2줄 · 필터·도구 접기 · 하단 고정 저장 바 (화면 전용 · 서버/시트 변경 없음)
  *   · 상단 1줄: 날짜(라벨 숨김) · 오늘 · 🔍(#mobSearchBtn) · 필터 ▾(#mobFilterBtn) / 2줄: 월~토
@@ -855,14 +931,16 @@ function recentBefore(name, date, n){
   }
   return out;
 }
-/** v71 — 직전 수업 한 건(작은 블록) — 날짜 · 진도 · 과제/특이사항 (최신 것만 테스트·메모도 함께) */
+/** v71 — 직전 수업 한 건(작은 블록) — 날짜 · 진도 · 과제/특이사항 (최신 것만 테스트·메모도 함께)
+ *  v134 — 🔒 내부메모에는 선생님이 직접 쓴 순수 메모만(시스템 태그 [클큐오답]·[오답노트]·[과제] 제외) */
 function lastRecHtml(r, older){
+  var lm = memoUserText(r.memo);
   return '<div class="lrec' + (older ? ' older' : '') + '">' +
     '<div class="ld">' + esc(dshort(r.date)) + (r.kind === '특강' ? ' · 특강' : '') + (older ? ' <span class="old">이전</span>' : '') + '</div>' +
     (r.content ? '<div class="lc">' + esc(r.content) + '</div>' : '') +
     (r.note ? '<div class="ln">' + esc(r.note) + '</div>' : '') +
     (!older && r.test ? '<div class="lt" title="' + esc(testLabel(r.test)) + '">📝 테스트 · ' + esc(testLabel(r.test)) + '</div>' : '') +
-    (!older && r.memo ? '<div class="lm" title="' + esc(r.memo) + '">🔒 내부메모 · ' + esc(r.memo) + '</div>' : '') +
+    (!older && lm ? '<div class="lm" title="' + esc(lm) + '">🔒 내부메모 · ' + esc(lm) + '</div>' : '') +
   '</div>';
 }
 /** v131 — 지난 수업 칸 「📥 직전 오답노트」 — 오늘 줄 제외(S.date 이전) 누적기록에서 가장 최근 [오답노트: 시험지명 | URL] 1건.
@@ -885,9 +963,9 @@ function lastNoteHtml(name){
 }
 /** v71 — 지난 수업 칸: 직전 수업 1~2건(날짜·진도·과제/특이사항)을 작게 쌓아 보여 줍니다. 최신 1건이 맨 위. · v131 📥 직전 오답노트 */
 function lastCellHtml(name){
-  var recs = recentBefore(name, S.date, 2).filter(function(r){
-    return !!(r.content || r.note || r.memo || r.test);
-  });
+  var recs = recentBefore(name, S.date, 6).filter(function(r){
+    return !!(r.content || r.note || r.test || memoUserText(r.memo));   // v134 — 시스템 태그만 있는 기록은 건너뜀
+  }).slice(0, 2);
   var lnote = lastNoteHtml(name);
   if (recs.length){
     var latest = recs[0];
@@ -1410,7 +1488,7 @@ function prnPopToToday(){
       if (typeof todayCommit === 'function') todayCommit(tr, ta, label, label.length);
       else ta.value = label;
       if (ta.focus){ try { ta.focus(); } catch(e0){} }
-    } else S.drafts[dk] = { content: label, note: '', test: '', memo: '' };
+    } else S.drafts[dk] = { content: label, note: '', test: '', memo: rowMemoFull(tr) };
   } else {
     S.drafts[dk] = { content: label, note: '', test: '', memo: '' };
   }
@@ -1602,7 +1680,9 @@ function rowFor(name, idx, total, isSpRow, entry){
   if (absState.saved) tr.classList.add('absent-saved');            // v60 — 연한 빨강 줄 + 붉은 강조선
   if (S.sel[k2(S.date, name)]) tr.classList.add('checked');
   if (mk) tr.classList.add('has-mk');                             // v116 — 같은 날 정규 수업 + 보강(+ 보강 배지)
-  if (String(memo || '').trim()) tr.classList.add('has-memo');   // v98 — 값이 있는 교사 메모(모바일 접힘에선 이것만 표시 · 펼침 높이 재기)
+  var memoSp = memoSplit(memo);                              // v134 — textarea 에는 순수 메모만 · 시스템 태그는 _memoTags 로 보관
+  tr._memoTags = memoSp.tags;
+  if (memoSp.text) tr.classList.add('has-memo');             // v98 · v134 — 선생님이 직접 쓴 메모가 있는 줄만(시스템 태그만이면 숨김 유지 · 펼침 높이 재기)
   tr.innerHTML =
     '<td class="c-chk">' +
       '<input type="checkbox" class="rowchk"' + (S.sel[k2(S.date, name)] ? ' checked' : '') + '>' +
@@ -1670,7 +1750,7 @@ function rowFor(name, idx, total, isSpRow, entry){
     '</div>' +
       (typeof tsqHtml === 'function' ? tsqHtml(tp.score) : '') +
     '</td>' +
-    '<td class="memo"><textarea rows="1" placeholder="🔒 학부모에게 보내지 않는 메모" title="여기에 쓴 내용은 학부모 문자에 들어가지 않습니다. Alt+Enter로 줄바꿈">' + esc(memo) + '</textarea></td>' +
+    '<td class="memo"><textarea rows="1" placeholder="🔒 학부모에게 보내지 않는 메모" title="여기에 쓴 내용은 학부모 문자에 들어가지 않습니다. Alt+Enter로 줄바꿈">' + esc(memoSp.text) + '</textarea></td>' +
     '<td class="act"><button class="btnrow' + (rec ? ' on' : '') + (pending ? ' pending' : '') + '" data-act="save">' +
       (pending ? '저장 중…' : (rec ? '수정 저장' : '저장')) + '</button></td>';
   return tr;
@@ -1714,17 +1794,18 @@ function patchRow(tr){
     btn.textContent = pending ? '저장 중…' : (rec ? '수정 저장' : '저장');
   }
   var mta = tr.querySelector('td.memo textarea');
-  tr.classList.toggle('has-memo', !!(mta && String(mta.value || '').trim()));   // v98 — 메모 값 유무
+  var mfull = rowMemoFull(tr);                 // v134 — 순수 메모 + 보관 중인 시스템 태그(전체 메모)
+  tr.classList.toggle('has-memo', !!(mta && memoHasUserText(mta.value)));   // v98 · v134 — 직접 쓴 메모가 있을 때만(시스템 태그만이면 숨김 유지)
   var wqEl = tr.querySelector('.qbprev');      // v121 — 오답번호 미리보기 칩(.qbprev)도 지금 메모로
   if (wqEl){
-    var wq = (typeof dailyWrongLatest === 'function') ? dailyWrongLatest(mta ? mta.value : '') : null;
+    var wq = (typeof dailyWrongLatest === 'function') ? dailyWrongLatest(mfull) : null;
     wqEl.classList.toggle('hidden', !wq);
     wqEl.textContent = wq ? dailyWrongLabel(wq.wrong) : '';
     wqEl.title = wq ? ('오늘 클큐 오답번호 · ' + wq.test) : '';
   }
   var nqEl = tr.querySelector('.qbnote');      // v130 — 오답노트 배지(.qbnote)도 지금 메모로 · v131 Drive 파일은 📥 바로 다운로드
   if (nqEl){
-    var nq = (typeof dailyNoteLatest === 'function') ? dailyNoteLatest(mta ? mta.value : '') : null;
+    var nq = (typeof dailyNoteLatest === 'function') ? dailyNoteLatest(mfull) : null;
     nqEl.classList.toggle('hidden', !nq);
     if (nq){
       var nqDl = nq.dl || (typeof dailyNoteDownloadUrl === 'function' ? dailyNoteDownloadUrl(nq.url) : '');
@@ -1819,7 +1900,7 @@ function rowValues(tr){
     content: tr.querySelector('td.today textarea').value,
     note: tr.querySelector('td.note textarea').value,
     test: testOf(tr),
-    memo: tr.querySelector('td.memo textarea').value,
+    memo: rowMemoFull(tr),                               // v134 — 순수 메모 + 보관 중인 시스템 태그(저장 문자열)
     kind: (tr.dataset.kind === '특강' ? '특강' : ''),     // v55 — 특강 줄
     slot: (tr.dataset.slot || '')
   };
@@ -1996,7 +2077,7 @@ function onRowAction(e){
     var cur = ta.value.trim();
     ta.value = cur ? cur + ' / ' + st.content : st.content;
     S.drafts[k2(S.date, tr.dataset.name)] = { content: ta.value, note: tr.querySelector('td.note textarea').value,
-      test: testOf(tr), memo: tr.querySelector('td.memo textarea').value };
+      test: testOf(tr), memo: rowMemoFull(tr) };
     ta.focus();
     toast('지난 진도를 복사했습니다.');
   } else if (act === 'abs'){
@@ -2009,7 +2090,7 @@ function onRowAction(e){
       ni.value = ni.value.replace(/^결석\s*\/\s*/, '').replace(/^결석$/, '').trim();
     }
     S.drafts[k2(S.date, tr.dataset.name)] = { content: tr.querySelector('td.today textarea').value, note: ni.value,
-      test: testOf(tr), memo: tr.querySelector('td.memo textarea').value };
+      test: testOf(tr), memo: rowMemoFull(tr) };
     patchRow(tr);      // v60 — 결석 버튼·이름 취소선·줄 표시를 한 곳에서 맞춥니다 (해제 뒤 「수정 저장」으로 되돌릴 수 있음)
   } else if (act === 'save'){
     /* v109 — 저장 버튼 → 확인 팝업 없이 바로 저장 · 🖨️ 출력됨 배지는 그대로 둠(수동 해제만 — 배지 팝오버 · ⋮ 메뉴) */

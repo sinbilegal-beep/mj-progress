@@ -763,9 +763,9 @@ function wire(){
     var ta = tr.querySelector('td.today textarea');
     var ni = tr.querySelector('td.note textarea');
     var memoEl = tr.querySelector('td.memo textarea');
-    tr.classList.toggle('has-memo', !!(memoEl && String(memoEl.value || '').trim()));   // v98 — 접힌 모바일에선 값 있는 메모만 표시
+    tr.classList.toggle('has-memo', !!(memoEl && memoHasUserText(memoEl.value)));   // v98 · v134 — 직접 쓴 메모(순수 메모)가 있을 때만
     S.drafts[k2(S.date, tr.dataset.name)] = { content: ta.value, note: ni.value,
-      test: testOf(tr), memo: memoEl ? memoEl.value : '' };
+      test: testOf(tr), memo: rowMemoFull(tr) };   // v134 — 초안에는 시스템 태그까지 합친 전체 메모를 보관(무손실)
     /* v123 — 빠른 점수 입력 ↔ 점수 칸 동기화 · 과제 3칩은 교사 메모 태그에 맞춤 */
     try {
       if (e.target.classList && e.target.classList.contains('tp-s') && typeof tsqSyncFromScore === 'function') tsqSyncFromScore(tr);
@@ -1046,7 +1046,7 @@ function wire(){
         content: tr.querySelector('td.today textarea').value,
         note: tr.querySelector('td.note textarea').value,
         test: testOf(tr),
-        memo: tr.querySelector('td.memo textarea').value
+        memo: rowMemoFull(tr)
       };
       return;
     }

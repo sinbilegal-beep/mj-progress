@@ -280,7 +280,7 @@ function tlItem(r){
               : '<div class="c none">(진도 기록 없음)</div>') + '</div>' +
       (hasTest ? '<div class="trow test"><span class="tlbl test">📝 테스트</span><div class="it">' + testHtml(r.test) + '</div></div>' : '') +
       (note ? '<div class="trow sub"><div class="n' + (noteAbs ? ' abs' : '') + '">' + esc(note) + '</div></div>' : '') +
-      (r.memo ? '<div class="trow sub"><div class="im"><b>🔒 내부메모(학부모 비공개)</b>' + esc(r.memo) + '</div></div>' : '') +
+      (function(){ var lm = memoUserText(r.memo); return lm ? '<div class="trow sub"><div class="im"><b>🔒 내부메모(학부모 비공개)</b>' + esc(lm) + '</div></div>' : ''; })() +   /* v134 — 선생님이 직접 쓴 순수 메모만(시스템 태그 제외) */
     '</div>' +
   '</div>';
 }
@@ -1313,7 +1313,7 @@ function msgCardHtml(name, date, rec, kind){
   var isExtra = isSp ? false : (!!extraOf(name, date, M.day) && !mkOn);
   var slot = isSp ? '특강' : (isExtra ? extraSlotOf(name, date) : slotOf(name, M.day));
   var tip = rec
-    ? dshort(date) + ' 기록' + (absent ? ' · 결석' : '') + (rec.test ? ' · 📝 일일테스트 포함' : '') + (rec.memo ? ' · 🔒 내부메모 있음(문자 제외)' : '')
+    ? dshort(date) + ' 기록' + (absent ? ' · 결석' : '') + (rec.test ? ' · 📝 일일테스트 포함' : '') + (memoHasUserText(rec.memo) ? ' · 🔒 내부메모 있음(문자 제외)' : '')
     : '오늘 기록 없음 — 진도를 입력하면 자동으로 채워집니다';
   return '<article class="mcard' + (copied ? ' copied' : '') + (rec ? '' : ' blank') + (isSp ? ' is-sp' : '') + '" data-name="' + esc(name) + '" data-kind="' + (isSp ? '특강' : '') + '">' +
     '<div class="mhead2">' +

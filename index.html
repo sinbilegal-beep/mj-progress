@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=133">
-<link rel="stylesheet" href="css/theme-braun.css?v=133">
+<link rel="stylesheet" href="css/app.css?v=134">
+<link rel="stylesheet" href="css/theme-braun.css?v=134">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v133</div>
+      <div class="s">v134</div>
     </div>
   </div>
   <div class="tbar">
@@ -776,7 +776,10 @@
      · v132 📈 일일테스트 추이 그래프 1안 — 🔍 학생별 진도 조회: 과목 필터 칩(전체 + 기록에 있는 과목 · 기타) · 전체 모드는 과목별 색 점·옅은 점선·범례 ·
        과목을 고르면 그 과목만 진한 실선 · 점 클릭/탭(PC hover) 상세 줄(날짜 · 과목 색점 · 시험지명 · 점수) · 그래프 아래 최신순 기록 목록.
      · v133 📝 일일테스트 PDF 중2-2 33쌍(66개) 연결 — 7과목 247쌍(공통수학2 45 · 대수 34 · 중2-1 43 · 공통수학1 48 · 중2-2 33 · 중3-1 27 · 중3-2 17).
-       중2-2 0501 경우의 수만 3회((1)(B)~(3)(B)) · 나머지 15단원은 2회씩. -->
+       중2-2 0501 경우의 수만 3회((1)(B)~(3)(B)) · 나머지 15단원은 2회씩.
+     · v134 🔒 교사 메모에는 선생님이 직접 쓴 글만 — textarea(접힘·펼침 모두)에 [클큐오답: …] · [오답노트: …] · [과제: …] 시스템 태그를 표시하지 않고
+       순수 메모만 보여 줍니다. 시스템 태그는 줄의 _memoTags 에 보관해 저장 때 F열에 다시 합칩니다(무손실 병합 · rowMemoFull/rowMemoSet).
+       기본 접힘에서는 시스템 태그만 있는 메모를 tr.has-memo 로 세지 않아 모바일 카드에 교사 메모 칸 자체가 나오지 않습니다. -->
 <div class="modal hidden" id="dailyModal">
   <div class="sheet daily" role="dialog" aria-labelledby="dailyTitle">
     <div class="mhead dailyhead">
@@ -991,21 +994,21 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=133"></script>
-<script src="js/08-datepicker.js?v=133"></script>
-<script src="js/10-core.js?v=133"></script>
-<script src="js/20-cache.js?v=133"></script>
-<script src="js/30-queue.js?v=133"></script>
-<script src="js/40-exams.js?v=133"></script>
-<script src="js/45-common.js?v=133"></script>
-<script src="js/50-input.js?v=133"></script>
-<script src="js/55-roster.js?v=133"></script>
-<script src="js/60-lookup.js?v=133"></script>
-<script src="js/65-files.js?v=133"></script>
-<script src="js/70-note.js?v=133"></script>
-<script src="js/75-daily.js?v=133"></script>
-<script src="js/80-todo.js?v=133"></script>
-<script src="js/90-events.js?v=133"></script>
-<script src="js/99-boot.js?v=133"></script>
+<script src="js/00-api.js?v=134"></script>
+<script src="js/08-datepicker.js?v=134"></script>
+<script src="js/10-core.js?v=134"></script>
+<script src="js/20-cache.js?v=134"></script>
+<script src="js/30-queue.js?v=134"></script>
+<script src="js/40-exams.js?v=134"></script>
+<script src="js/45-common.js?v=134"></script>
+<script src="js/50-input.js?v=134"></script>
+<script src="js/55-roster.js?v=134"></script>
+<script src="js/60-lookup.js?v=134"></script>
+<script src="js/65-files.js?v=134"></script>
+<script src="js/70-note.js?v=134"></script>
+<script src="js/75-daily.js?v=134"></script>
+<script src="js/80-todo.js?v=134"></script>
+<script src="js/90-events.js?v=134"></script>
+<script src="js/99-boot.js?v=134"></script>
 </body>
 </html>
