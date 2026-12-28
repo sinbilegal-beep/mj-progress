@@ -4,10 +4,10 @@
  * 「오늘의 수업 입력」 학생 줄 「📝 일일테스트 · 학부모 문자 포함」 칸 시험명 입력칸 위 `📝 시험지·오답` 버튼 → #dailyModal
  *   (v124 부터 이 위치 — 그 전에는 「오늘 진도 입력」 칸 위 `📝 일일테스트` 버튼이었습니다).
  *   · 과목 칩(교재목차 13과목) → 단원 목록(0101~ · 오늘 진도·개념노트와 무관하게 지난 단원 자유 선택)
- *     → 회차 (1)(B) · (2)(B) [· (3)(B) — 유형 20개+ 단원: 공통수학2 0203 · 중3-2 0101].
+ *     → 회차 (1)(B) · (2)(B) [· (3)(B) · (4)(B) — 유형 20개+ 단원: 공통수학2 0203 · 중3-2 0101 · 중2-1 0101·0102·0103·0105·0304].
  *   · 고른 시험지 이름은 `과목 코드.단원(회차)(B)` — 예: `공통수학2 0101.두 점 사이의 거리(1)(B)`.
  *     (교재목차의 중단원 이름으로 만듭니다 — 드라이브 PDF 파일 이름과 같습니다.)
- *   · v126 — 드라이브 PDF 4과목(공통수학2 45쌍 · 대수 34쌍 · 중3-1 26쌍 · 중3-2 17쌍 = 122쌍)을
+ *   · v127 — 드라이브 PDF 5과목(공통수학2 45쌍 · 대수 34쌍 · 중3-1 26쌍 · 중3-2 17쌍 · 중2-1 43쌍 = 165쌍)을
  *     아래 DAILY_TEST_PDF_MAP 에 연결했습니다. 연결된 회차는 `📄 시험지 PDF` · `📘 해설지` · `🖨️ 인쇄` 버튼이
  *     바로 뜨고, 아직 PDF 가 없는 과목·회차는 `📄 PDF 대기` 그대로입니다.
  *     맵 값은 `{ id: 시험지 PDF File ID, sol: _해설지.pdf File ID }` — 코드 수정 없이 데이터만 채우면 됩니다.
@@ -28,12 +28,12 @@
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v126)
+ * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v127)
  *   · 키  = 시험지 이름 `과목 코드.단원(회차)(B)` (dailyTestName 이 만드는 이름)
  *   · 값  = { id: 시험지 PDF File ID, sol: _해설지.pdf File ID }
  *           Google Drive 주소 `…/file/d/<ID>/view` 의 그 부분
- *   · 2026-12-28 드라이브 `_00.일일테스트` 안 4과목 PDF 폴더를 전수 스캔해 채웠습니다.
- *     공통수학2 45쌍 · 대수 34쌍 · 중3-1 26쌍 · 중3-2 17쌍 = 122쌍 (시험지 + _해설지 한 쌍씩)
+ *   · 2026-12-28 드라이브 `_00.일일테스트` 안 5과목 PDF 폴더를 전수 스캔해 채웠습니다.
+ *     공통수학2 45쌍 · 대수 34쌍 · 중3-1 26쌍 · 중3-2 17쌍 · 중2-1 43쌍 = 165쌍 (시험지 + _해설지 한 쌍씩)
  *     · 대수는 같은 이름 PDF 가 두 번씩 올라와 있습니다 — 문제 1(0304(2)) · 해설지 4(0101(1)·0104(2)·0303(1)·0305(2)).
  *       둘 중 더 늦게 올라온 파일(2026-12-28 12:29 KST)을 씁니다. (페이지 수·내용 거의 같음)
  *     · 중3-1 0201.다항식의 곱셈(3)(B) 은 ClassIQ 에 있으나 드라이브 PDF 가 없어 연결하지 못했습니다(27종 중 26종).
@@ -41,6 +41,10 @@
  *       (`근호를 포함한 식의 계산(1) 곱셈과 나눗셈`) 앱 시험지 이름과 드라이브 PDF 파일 이름
  *       (`중3-1 0103.근호를 포함한 식의 계산(1)(1)(B).pdf`) 이 다릅니다. 조회는 앱 이름(dailyTestName)으로 하므로
  *       키는 앱 이름으로 두고, 실제 PDF 파일 이름은 그 줄 끝 주석에 적었습니다.
+ *     · 중2-1 은 2026-12-28 13:08 KST 에 43쌍(86 PDF · 18단원)이 다 올라와 v127 에서 연결했습니다.
+ *       드라이브 파일 이름은 0101~0204 는 끝에 `(B)` 가 없고, 0104·0203 은 `·` 대신 `.`, 0204 는
+ *       `일차부등식의 활용(2)`, 0302 는 `풀이(대입법·가감법)`(띄어쓰기 없음) 처럼 교재목차 이름과 다릅니다.
+ *       (0301~0405 는 `(B)` 가 있음) — 키는 앱 이름으로 두고, 실제 PDF 파일 이름은 줄 끝 주석에 적었습니다.
  *   · 이 맵에 없는 과목·회차는 지금처럼 `📄 PDF 대기` 로 보입니다(한컴 PDF 업로드 후 연결).
  * ═══════════════════════════════════════════════════════════════════════════ */
 var DAILY_TEST_PDF_MAP = {
@@ -166,16 +170,62 @@ var DAILY_TEST_PDF_MAP = {
   '중3-2 0301.대푯값과 산포도(2)(B)': { id: '1JFw7xTwhU1BEJfuzv4Yv3XhFAbIeRRXg', sol: '1m--Zyoq_CoOY3AP0FSaOBZDw7UFXcHVA' },
   '중3-2 0302.산점도와 상관관계(1)(B)': { id: '1VlKE1OsieW1p-3XtF4NDS3ZA7SUnmAu8', sol: '1zoJa7O7xn1PaEy-2pGPglNMIU1NVhdab' },
   '중3-2 0302.산점도와 상관관계(2)(B)': { id: '1TICe2FxA8FvFpb8qRRCyrZ6yJl3Yz4Rn', sol: '16nN1m0IfYnQyD_w0QANyupZ34BfLn-tV' },
+  '중2-1 0101.유리수와 소수의 분류(1)(B)': { id: '1MWLmXs7f7vLvzyK3OhuAbFeBi80bYvf8', sol: '1Lo0UyEr47GFgL8lbVOwHcLkVyKjZpC68' },
+  '중2-1 0101.유리수와 소수의 분류(2)(B)': { id: '12vRkaZhMq0vvwYDg8o3jaxIrwkkT7FhR', sol: '1az_JBd-X-2z5bEuQb8OgHboX5FELInjx' },
+  '중2-1 0101.유리수와 소수의 분류(3)(B)': { id: '1yI4WkKoJok6en9La-Yl9Xau0hIWN7CgK', sol: '1sJoctd4Z6jgBP0fEP0VRJs8n-bZJPE2p' },
+  '중2-1 0101.유리수와 소수의 분류(4)(B)': { id: '1tOv5fPiC_naXZPnMyjp9eb0fNzNoYW3r', sol: '1mbZlmLwsowEfspJGvPrCntNDf_WyBCBj' },
+  '중2-1 0102.순환소수의 분수 변환과 계산(1)(B)': { id: '1C9YCNW2DMdYuhLIPlSymePFsfaRbt_4M', sol: '1HZM5Gy6G6wwcJjog5xi64_lFR20k6DFn' },
+  '중2-1 0102.순환소수의 분수 변환과 계산(2)(B)': { id: '15NxFjCCxmfwgoyajqZbadehQDyhwO62S', sol: '1Z7Ti4byn2yVg8_hO5mG-CPxb0R0BzUpw' },
+  '중2-1 0102.순환소수의 분수 변환과 계산(3)(B)': { id: '1Lm9T225mBmqinhxImBgxITLjQ6ifkmYh', sol: '1SuLbHaoC4NyGu6RxCzKjXVH_GD5IsRih' },
+  '중2-1 0103.거듭제곱과 지수법칙(1)(B)': { id: '1iymgw10BA8yPzts7a2FqXkr0mx70YPy5', sol: '1BB9KH-rb9SfsitxIEhUvDjR9-9ljmero' },
+  '중2-1 0103.거듭제곱과 지수법칙(2)(B)': { id: '1_yzHSxuZgufTAoYKX7GHau-U_E5Ad0eO', sol: '1PspJYDljBpH8lWLkX_jqoyVvPWaL8OuI' },
+  '중2-1 0103.거듭제곱과 지수법칙(3)(B)': { id: '1dIPEKd9ZCZTwzgR9Vt4vNfmLDJu1QVIi', sol: '1m2_Dw0BR-bEzY_7783dvmqiVkcqbPd45' },
+  '중2-1 0104.단항식의 계산과 자릿수·도형 활용(1)(B)': { id: '1ZDmYM7u5-ThX0o3eO-V4uHSz6KlFLs-k', sol: '1RGQKW42Alud2b5NofmTmpBcV02MXJah-' },   // 드라이브 PDF 파일 이름: 중2-1 0104.단항식의 계산과 자릿수.도형 활용(1)
+  '중2-1 0104.단항식의 계산과 자릿수·도형 활용(2)(B)': { id: '13Uj90eFFn3BpPVHhx5j1veq14kEEmE3d', sol: '1wqWNfyvQBMsSzC_jiXtxF3crmjfCKC7p' },   // 드라이브 PDF 파일 이름: 중2-1 0104.단항식의 계산과 자릿수.도형 활용(2)
+  '중2-1 0105.다항식의 계산과 식의 변형(1)(B)': { id: '1JZmF37Z5PO30Sm2Au-79d4H2E7rd3TGz', sol: '1bWst-CvBfWLNNEGh0wZf1Ss3jqp9jo_4' },
+  '중2-1 0105.다항식의 계산과 식의 변형(2)(B)': { id: '1W_GtBUIhL4WqQQllH0Yj6i_ROK2XFo58', sol: '1Iv89yVdUkJ6N0ATedCai3-_5L0nMt9rb' },
+  '중2-1 0105.다항식의 계산과 식의 변형(3)(B)': { id: '1MWvkcDsFEAuaEEUkMCh1FeEvhwclljts', sol: '1_htrI8HX26l4lTNy06_q2MWm7Sgc6OEA' },
+  '중2-1 0105.다항식의 계산과 식의 변형(4)(B)': { id: '1pADL-B4o4OV2UC8u8GPHvnP35t7Avopk', sol: '1R0Kp_AQUMsjNnMqcIj5-_hdMuaW8wQyb' },
+  '중2-1 0201.부등식의 성질과 일차부등식의 풀이(1)(B)': { id: '1bJf069IF2UHy-47LIQrNys1kmHMwmSOY', sol: '1QrzXhWhRs8jCl6SKLwC1P2R0BTl-HgS6' },
+  '중2-1 0201.부등식의 성질과 일차부등식의 풀이(2)(B)': { id: '16aq5GM6FNNfe-dYx8HWF2mbV_juW7sk4', sol: '1_x5jMGqtZ7KY6VeJDo8Hf3qEzX2Vmrkl' },
+  '중2-1 0202.일차부등식의 해 조건과 사칙연산 범위 심화(1)(B)': { id: '1fs-5NVEmeEtdyhVeDkBIJ_f6WUmryg8x', sol: '1OzFcAeHe5ZZ4R0ZTEv-_LmLKj2ABEUWC' },
+  '중2-1 0202.일차부등식의 해 조건과 사칙연산 범위 심화(2)(B)': { id: '1BiQBS8ePVQILEKgiHSklY_64Y_gHHmw2', sol: '1Cm86i5lMaCDuAhZ0J85iphIRQmxV-E7B' },
+  '중2-1 0203.일차부등식 활용(1) 수·개수·금액·비율·평균(1)(B)': { id: '1qXCP5iERlqQvaaRGDeDwjeAy0a0t5vKs', sol: '198hajc32ThQ1v3jthL5MmURC0Dn7PEk6' },   // 드라이브 PDF 파일 이름: 중2-1 0203.일차부등식 활용(1) 수.개수.금액.비율.평균(1)
+  '중2-1 0203.일차부등식 활용(1) 수·개수·금액·비율·평균(2)(B)': { id: '1zO1AE23Q7sx4Ny1ztPGim7YJFRwOTTXu', sol: '1y51ksIDrvmP3KwxLl6u9A2GrcP3DQ48v' },   // 드라이브 PDF 파일 이름: 중2-1 0203.일차부등식 활용(1) 수.개수.금액.비율.평균(2)
+  '중2-1 0204.일차부등식 활용(2) 거속시·농도·도형(1)(B)': { id: '1KdT7oUSsUPUd4ihZw7At6OVUNdE-Otaf', sol: '1DQdq7aE4hOhK5msd2CiGZXyAzhD-iTeB' },   // 드라이브 PDF 파일 이름: 중2-1 0204.일차부등식의 활용(2) 거속시.농도.도형(1)
+  '중2-1 0204.일차부등식 활용(2) 거속시·농도·도형(2)(B)': { id: '1Wi76Zdsi-8q71jbrx17tzXFQoMzisXc5', sol: '1el4nrhceJs_9y4Sam0RMWxzZknv7NauO' },   // 드라이브 PDF 파일 이름: 중2-1 0204.일차부등식의 활용(2) 거속시.농도.도형(2)
+  '중2-1 0301.미지수가 2개인 일차방정식과 연립방정식의 뜻(1)(B)': { id: '10VqKQLkXMUSGG3WGYiU6DXWV3l2cPYkO', sol: '1dDddurU7zDRaizMFkoWKW9ZSMctK1TD-' },   // 드라이브 PDF 파일 이름: 중2-1 0301.미지수가 2개인 일차방정식과 연립방정식의 뜻(1)(B)
+  '중2-1 0301.미지수가 2개인 일차방정식과 연립방정식의 뜻(2)(B)': { id: '1zbq4BuCEkTpmXFZz0BDcAXeKY9JsPfu2', sol: '1q14K-6t9ga9W56I8S-FS4y9vtpxw7tAz' },   // 드라이브 PDF 파일 이름: 중2-1 0301.미지수가 2개인 일차방정식과 연립방정식의 뜻(2)(B)
+  '중2-1 0302.연립일차방정식의 풀이 (대입법·가감법)(1)(B)': { id: '1vrrcYrKYVusRgCPqSDRGe_ELpXQTSraR', sol: '1ONVirOEA_eXJEnv5S6BOUCvjs1cVrdyC' },   // 드라이브 PDF 파일 이름: 중2-1 0302.연립일차방정식의 풀이(대입법·가감법)(1)(B)
+  '중2-1 0302.연립일차방정식의 풀이 (대입법·가감법)(2)(B)': { id: '1rL7x67waD7BIjdlKmALPxtoMlbd8KCTr', sol: '1Jmy1TOHwcI51srOo2EMnypxeMxqBeAJ3' },   // 드라이브 PDF 파일 이름: 중2-1 0302.연립일차방정식의 풀이(대입법·가감법)(2)(B)
+  '중2-1 0303.복잡한 연립방정식과 특수한 해(1)(B)': { id: '1bkIx3fR3F4XDLvZvKBYaA_xHJdSL7YIX', sol: '1j57JfU92BEw29F4_cmUhTH_XaQi3m94m' },   // 드라이브 PDF 파일 이름: 중2-1 0303.복잡한 연립방정식과 특수한 해(1)(B)
+  '중2-1 0303.복잡한 연립방정식과 특수한 해(2)(B)': { id: '1nVoXw5lIOa5i4apmam-HrjdDp2mthpFQ', sol: '1ktyJi47IsDeDCFee9UTpbWF0OmbTqjIs' },   // 드라이브 PDF 파일 이름: 중2-1 0303.복잡한 연립방정식과 특수한 해(2)(B)
+  '중2-1 0304.연립일차방정식의 활용(1)(B)': { id: '1C6pG-dnrGmb0jCRljzd8w4r19L_jeoun', sol: '1Ep5b2TJEna2a0njBU-WfFw0hOYiM87-8' },   // 드라이브 PDF 파일 이름: 중2-1 0304.연립일차방정식의 활용(1)(B)
+  '중2-1 0304.연립일차방정식의 활용(2)(B)': { id: '1OegaCujgXADk5oDf5Q62XgXWeF--aM2y', sol: '1u2FMK2KB9kpQorkiSlPuc1Hmwmx-Os8d' },   // 드라이브 PDF 파일 이름: 중2-1 0304.연립일차방정식의 활용(2)(B)
+  '중2-1 0304.연립일차방정식의 활용(3)(B)': { id: '1wxMdoejKK6cA_i9L5NkwFLeDHTFop8Ko', sol: '1w5aOTLSPFRcoqkO64v9OeCZ_r3aBspMM' },   // 드라이브 PDF 파일 이름: 중2-1 0304.연립일차방정식의 활용(3)(B)
+  '중2-1 0401.함수와 일차함수의 뜻과 그래프(1)(B)': { id: '19DoEZD6UrHBGBQ3Hk50uhLWj0vZxUUt2', sol: '1NbCpZCzl-ZLfszvPtlCRT5ejbilfnb9A' },   // 드라이브 PDF 파일 이름: 중2-1 0401.함수와 일차함수의 뜻과 그래프(1)(B)
+  '중2-1 0401.함수와 일차함수의 뜻과 그래프(2)(B)': { id: '19e2XfqVX5tzQ_iEYxb9mACCzr4wacsWv', sol: '1zEj_EaimmQKFPuSrj5ioL3Ku2Is2jOOY' },   // 드라이브 PDF 파일 이름: 중2-1 0401.함수와 일차함수의 뜻과 그래프(2)(B)
+  '중2-1 0402.일차함수의 기울기·절편과 그래프의 성질(1)(B)': { id: '1aoqPv7lLqyTwIr-WvQzjFYTMoavYHPyw', sol: '16A000Vc3yB6bIC5bioNdTFGqlqgJjMuf' },   // 드라이브 PDF 파일 이름: 중2-1 0402.일차함수의 기울기·절편과 그래프의 성질(1)(B)
+  '중2-1 0402.일차함수의 기울기·절편과 그래프의 성질(2)(B)': { id: '13YZOXllvhPNGRqXGuRy8F6XmIyYYG7pK', sol: '1dKv8uct2b5ZZmTpclokNvdg9fBAvZ6lJ' },   // 드라이브 PDF 파일 이름: 중2-1 0402.일차함수의 기울기·절편과 그래프의 성질(2)(B)
+  '중2-1 0403.일차함수의 식 구하기와 활용(1)(B)': { id: '1fb_PkvEAQThH9bsuWMtM79DOigtmrqCh', sol: '1alWdTB08CVL6Kq9JdLcpAX5UIhbd-7U6' },   // 드라이브 PDF 파일 이름: 중2-1 0403.일차함수의 식 구하기와 활용(1)(B)
+  '중2-1 0403.일차함수의 식 구하기와 활용(2)(B)': { id: '1K4XBXP-2c5qKnnJomST2nvKV6zxxgDRb', sol: '15ZMykmwkemI3_boE70dsQUsBpiKn-gB1' },   // 드라이브 PDF 파일 이름: 중2-1 0403.일차함수의 식 구하기와 활용(2)(B)
+  '중2-1 0404.일차함수와 일차방정식의 관계(1)(B)': { id: '1-SJ7rUFXypa-VjumDzod9bd6qyNZMyeA', sol: '1rJT9ntBfp9P_xOAm8ndd5zDEgVKCscRt' },   // 드라이브 PDF 파일 이름: 중2-1 0404.일차함수와 일차방정식의 관계(1)(B)
+  '중2-1 0404.일차함수와 일차방정식의 관계(2)(B)': { id: '1i6o6GsOAHwG2CQcAkeyqCv8nsymufNbA', sol: '1tajxX5w-4z0wR9B54Q7Dcwp759N91V7-' },   // 드라이브 PDF 파일 이름: 중2-1 0404.일차함수와 일차방정식의 관계(2)(B)
+  '중2-1 0405.연립일차방정식의 해와 두 직선의 위치 관계(1)(B)': { id: '1F0zXEcRF-s6lEKZh968wUlAnuQEiQynq', sol: '1Kju9VUlgLiygVHvbHT1Usy7cZdSux23Z' },   // 드라이브 PDF 파일 이름: 중2-1 0405.연립일차방정식의 해와 두 직선의 위치 관계(1)(B)
+  '중2-1 0405.연립일차방정식의 해와 두 직선의 위치 관계(2)(B)': { id: '1sIqmyqJevImoWEm0uHRKOBPjY-L2iLeq', sol: '1Vnf-A7kh7xbeAI9i0b6Quknb5MGT4-c7' },   // 드라이브 PDF 파일 이름: 중2-1 0405.연립일차방정식의 해와 두 직선의 위치 관계(2)(B)
 };
 
-/* 회차가 기본 2개보다 많은 단원 — 실제 드라이브 PDF 파일 기준(v126):
+/* 회차가 기본 2개보다 많은 단원 — 실제 드라이브 PDF 파일 기준(v127):
  *   · 공통수학2 0203 집합의 연산 (3)(B) 3종
  *   · 중3-2 0101 삼각비 (3)(B) 3종
+ *   · 중2-1 0101 유리수와 소수의 분류 4종 · 0102 순환소수의 분수 변환과 계산 3종 · 0103 거듭제곱과 지수법칙 3종
+ *   · 중2-1 0105 다항식의 계산과 식의 변형 4종 · 0304 연립일차방정식의 활용 3종
  * v120 에서 3회차로 두었던 중3-1 0201 다항식의 곱셈 은 (3)(B) PDF 가 드라이브에 없어 2회차로 되돌렸습니다
  * (ClassIQ 27종 중 26종만 PDF 로 올라옴).
  * 나중에 다른 단원도 (3)(B) PDF 가 생기면 DAILY_TEST_PDF_MAP 에 ID 를 넣거나
- * 여기에 `'과목 코드': 3` 한 줄을 더하면 회차 버튼이 늘어납니다. */
-var DAILY_TEST_EXTRA_ROUNDS = { '공통수학2 0203': 3, '중3-2 0101': 3 };
+ * 여기에 `'과목 코드': N` 한 줄을 더하면 회차 버튼이 늘어납니다. */
+var DAILY_TEST_EXTRA_ROUNDS = { '공통수학2 0203': 3, '중3-2 0101': 3,
+  '중2-1 0101': 4, '중2-1 0102': 3, '중2-1 0103': 3, '중2-1 0105': 4, '중2-1 0304': 3 };
 var DAILY_TEST_ROUND_MAX = 5;
 
 var DAILY_KEY_LAST = 'mj_daily_last_v1';   // 기기에 마지막으로 고른 과목·단원·회차
@@ -253,7 +303,7 @@ function dailyUnitMid(subj, code){
   return '';
 }
 
-/** 그 단원의 회차 수 — 기본 2 · DAILY_TEST_EXTRA_ROUNDS(공통수학2 0203 · 중3-2 0101 → 3) · PDF 맵에 더 높은 회차가 있으면 그 회차까지 */
+/** 그 단원의 회차 수 — 기본 2 · DAILY_TEST_EXTRA_ROUNDS(공통수학2 0203 · 중3-2 0101 → 3 · 중2-1 0101·0105 → 4 등) · PDF 맵에 더 높은 회차가 있으면 그 회차까지 */
 function dailyRoundsFor(subj, code, mid){
   var n = 2;
   if (!subj || !code || !mid) return n;
