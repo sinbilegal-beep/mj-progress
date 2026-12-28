@@ -3820,3 +3820,17 @@ td.note .hwc.on[data-hw="미완료"]{background:#fdecec;border-color:#f0b4b4;col
 .dpdf a.btn{white-space:nowrap}
 .dpdf a.dsol{border-color:#c9dcff;background:#f5f9ff;color:#1d4fd7}
 .dpdf a.dsol:hover{background:#eaf2ff;border-color:#a9c8f5;color:#1d4fd7}
+
+/* ═══════════════ v129 — 🧹 클큐 오답번호 초기화 버튼 (#dailyWrongReset)
+   · `📝 오답번호 기록하기` 바로 옆 — 입력칸·1~12번 칩 선택을 모두 비우고, 오늘 줄 🔒 교사 메모에 저장된
+     이 시험지의 [클큐오답] 태그가 있으면 확인 후 그 태그만 지워 시트에 저장합니다.
+   · ghost/danger 은은한 톤(흰 바탕 · 옅은 붉은 테두리·글자)으로 오조작을 막습니다.
+   · 기본 테마 공통(PC ≥769px · 모바일 ≤768px). 브라운 테마는 theme-braun.css 끝 v129 블록. */
+.dwacts .dwrst{height:32px;padding:0 11px;font-size:12px;font-weight:700;
+  background:#fff;border:1px solid #e6dedc;color:#9a534b}
+.dwacts .dwrst:hover{background:#fdf5f4;border-color:#dcb6b0;color:#8a3a32}
+.dwacts .dwrst:active{background:#f8ebe9}
+.dwacts .dwrst:focus-visible{outline:2px solid #f1c9c4;outline-offset:1px}
+@media (max-width:768px){
+  .dwacts .dwrst{height:38px;padding:0 12px;font-size:13px}
+}

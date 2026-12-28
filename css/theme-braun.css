@@ -1824,3 +1824,13 @@ html[data-theme="braun"] .pinmsg{border-radius:4px}
    · 기본 테마 블록(css/app.css 끝)과 같은 구조 — `📘 해설지`(.dsol) 버튼 색만 브라운 톤으로. */
 html[data-theme="braun"] .dpdf a.dsol{background:#DCE6F0;border:1px solid #9DB7D3;color:#173C63}
 html[data-theme="braun"] .dpdf a.dsol:hover{background:#CFDCEA;border-color:#7F9CBC;color:#173C63}
+
+/* ═══════════════ v129 — 🧹 클큐 오답번호 초기화 버튼 (브라운 테마 · html[data-theme="braun"] 스코프만)
+   · 기본 테마 블록(css/app.css 끝)과 같은 구조 — ghost/danger 은은한 톤 · 기록 버튼과 같은 높이(PC 40 · 모바일 38). */
+html[data-theme="braun"] .dwacts .dwrst{height:40px;padding:0 12px;font-size:12px;font-weight:700;
+  background:#EAE9E4;border:1px solid #B9B8B2;color:#8A3A32;border-radius:4px}
+html[data-theme="braun"] .dwacts .dwrst:hover{background:#D8D7D1;border-color:#9C9B95;color:#7A2E27}
+html[data-theme="braun"] .dwacts .dwrst:focus-visible{outline:2px solid #C98A12;outline-offset:2px}
+@media (max-width:768px){
+  html[data-theme="braun"] .dwacts .dwrst{height:40px;font-size:13px}
+}

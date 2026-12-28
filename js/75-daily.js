@@ -27,6 +27,14 @@
  *   · 미리보기 — 학생 카드 📝 시험지·오답 버튼 옆 `.qbprev`(`오답: 3, 7, 11` / `만점` · td.test .dtbar) · 모달의 `오늘 기록됨 · 오답: …`.
  *   · 학부모 문자 미노출 — 교사 메모는 문자에 쓰지 않고, 진도·과제·일일테스트 칸에 태그가 섞여도 clqStrip 으로 지웁니다(60-lookup.js).
  *   · 화면 전용(v121) — 서버(gs/) 변경 0 · 시트 변경 0.
+ *
+ * v129 — 🧹 클큐 오답번호 `초기화` 버튼 (#dailyWrongReset · `📝 오답번호 기록하기` 옆 · ghost/danger 은은한 톤)
+ *   · 입력칸(#dailyWrongInput)과 1~12번 칩 토글 상태를 모두 비웁니다.
+ *   · 오늘 줄 🔒 교사 메모(누적기록 F열)에 고른 시험지의 `[클큐오답: 시험지 | …]` 태그가 이미 저장돼 있으면
+ *     확인 창(`「{시험지}」 오답 기록을 지울까요?`)을 한 번 띄운 뒤, 그 태그만 지우고 오늘 줄을 시트에 저장합니다
+ *     (다른 메모 · 다른 시험지의 태그 · `[과제: …]` 태그는 그대로 · dailyWrongMemoWithout).
+ *   · 미저장 입력·초안만 있을 때는 확인 없이 바로 비웁니다. 저장 뒤 상태 배지 · 학생 카드 .qbprev · `오늘 기록 없음` 은 즉시 갱신.
+ *   · 화면 전용(v129) — 서버(gs/) 변경 0 · 저장은 기존 apiSave(줄 저장) 그대로.
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -645,6 +653,28 @@ function dailyWrongApplyMemo(memo, test, tag){
   }
   return out;
 }
+/** v129 — 메모에서 그 시험지의 [클큐오답: 시험지 | …] 태그만 깔끔하게 뺍니다
+ *  · 다른 메모 줄 · 다른 시험지의 [클큐오답] 태그 · [과제: …] 태그는 글자 그대로 둡니다.
+ *  · 태그가 자기 줄에만 있었으면 그 줄(줄바꿈)까지, 글 사이에 있었으면 남는 빈 칸만 정리합니다. */
+function dailyWrongMemoWithout(memo, test){
+  var s = String(memo == null ? '' : memo);
+  var t = String(test == null ? '' : test).trim();
+  if (!t || s.indexOf('[클큐오답') < 0) return s;
+  var lines = s.split('\n'), out = [], changed = false;
+  for (var i = 0; i < lines.length; i++){
+    var line = lines[i], hit = false;
+    var next = line.replace(/\[클큐오답:\s*([^|\]]+?)\s*\|\s*([^\]]*?)\s*\]/g, function(all, tt){
+      if (String(tt).trim() === t){ hit = true; return '\u0001'; }
+      return all;
+    });
+    if (!hit){ out.push(line); continue; }
+    changed = true;
+    next = next.replace(/\u0001/g, '').replace(/[ \t]{2,}/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (next) out.push(next);     // 태그만 있던 줄은 통째로 빠짐
+  }
+  if (!changed) return s;
+  return out.join('\n').replace(/\n{2,}/g, '\n').trim();
+}
 /** 학부모 문자용 — [클큐오답: …] · v123 [과제: …] 내부 태그를 지웁니다
  *  (교사 메모는 문자에 쓰지 않지만 진도·과제·시험 칸에 섞여도 안전하게) */
 function clqStrip(v){
@@ -750,6 +780,85 @@ function dailyWrongRecord(){
   try { if (tr.scrollIntoView) tr.scrollIntoView({ block: 'center' }); } catch(e4){}
   var sv = tr.querySelector('td.act .btnrow');
   try { if (sv && sv.focus) sv.focus(); } catch(e5){}
+}
+
+/** v129 — 🧹 초기화 — 입력칸·1~12번 칩을 비우고, 오늘 줄 교사 메모에 저장된 이 시험지의 [클큐오답] 태그가 있으면
+ *  그 태그만 지워 시트에 저장합니다(다른 메모 · 다른 시험지 태그 · [과제: …] 태그는 그대로).
+ *  · 저장된 태그가 있으면 confirm() 확인 → 취소하면 아무것도 바꾸지 않음.
+ *  · 미저장 입력·초안만 있을 때는 바로 비웁니다. */
+function dailyWrongReset(){
+  if (!DAILY.open) return;
+  var nm = DAILY.name, tn = dailyCurrentName();
+  var wi = $('#dailyWrongInput');
+  var typed = (wi ? String(wi.value || '') : String(DAILY.wrong || ''));
+  var hadInput = !!typed.replace(/\s+/g, '');
+  var tr = null;
+  if (typeof rowByName === 'function'){ tr = rowByName(nm, DAILY.kind || ''); if (!tr) tr = rowByName(nm); }
+  if (!tr){
+    if (wi) wi.value = '';
+    DAILY.wrong = '';
+    dailyWrongPaint();
+    toast('오늘 줄을 찾지 못했습니다. 오늘의 수업 입력에서 다시 열어 주세요.', true);
+    return;
+  }
+  var memoEl = tr.querySelector('td.memo textarea');
+  if (!memoEl){
+    if (wi) wi.value = '';
+    DAILY.wrong = '';
+    dailyWrongPaint();
+    toast('교사 메모 칸을 찾지 못했습니다.', true);
+    return;
+  }
+  var kind = (tr.dataset && tr.dataset.kind === '특강') ? '특강' : (DAILY.kind || '');
+  var rec = (typeof recOn === 'function') ? recOn(nm, S.date, kind) : null;
+  var savedMemo = rec ? String(rec.memo || '') : '';
+  var curMemo = String(memoEl.value == null ? '' : memoEl.value);
+  var tagSaved = tn ? dailyWrongFor(savedMemo, tn) : null;
+  var tagCur = tn ? dailyWrongFor(curMemo, tn) : null;
+  /* 저장된 태그가 있을 때만 확인 — 미저장 입력만 비울 때는 바로 */
+  if (tagSaved){
+    var q = '「' + tn + '」 오답 기록을 지울까요?\n오늘 줄의 🔒 교사 메모에서 이 시험지의 [클큐오답] 태그만 지우고 시트에 저장합니다.';
+    if (typeof confirm === 'function' && !confirm(q)) return;
+  }
+  if (!hadInput && !tagSaved && !tagCur){
+    if (wi) wi.value = '';
+    DAILY.wrong = '';
+    dailyWrongPaint();
+    toast('비울 오답번호가 없습니다.');
+    return;
+  }
+  /* 1) 입력칸 · 1~12번 칩 상태 비우기 */
+  if (wi) wi.value = '';
+  DAILY.wrong = '';
+  /* 2) 오늘 줄 교사 메모에서 이 시험지의 태그만 제거 (있을 때만) */
+  var nextMemo = (tn && tagCur) ? dailyWrongMemoWithout(curMemo, tn) : curMemo;
+  if (nextMemo !== curMemo){
+    memoEl.value = nextMemo;
+    try {
+      if (typeof Event === 'function' && memoEl.dispatchEvent) memoEl.dispatchEvent(new Event('input', { bubbles: true }));
+    } catch(e0){}
+    /* 입력 이벤트가 없거나(listener 를 돌지 않는 검사 환경)에도 초안을 같은 모양으로 맞춥니다 */
+    try {
+      var ta = tr.querySelector('td.today textarea'), ni = tr.querySelector('td.note textarea');
+      var dk = k2(S.date, tr.dataset.name), dr = S.drafts[dk];
+      if (dr){ dr.memo = nextMemo; dr.test = testOf(tr); }
+      else S.drafts[dk] = { content: ta ? ta.value : '', note: ni ? ni.value : '', test: testOf(tr), memo: nextMemo };
+    } catch(e1){}
+  }
+  /* 3) 저장된 태그가 있었으면 지금 오늘 줄을 시트에 저장 (기존 줄 저장 그대로 — apiSave) */
+  var didSave = false;
+  if (tagSaved && typeof saveRows === 'function'){
+    try { saveRows([tr], '이 학생'); didSave = true; } catch(e2){}
+  }
+  if (didSave){
+    toast('🧹 ' + nm + ' 님 「' + tn + '」 오답 기록을 지웠습니다 — 시트에 저장했습니다.');
+  } else if (tagCur || tagSaved){
+    toast('🧹 ' + nm + ' 님 「' + tn + '」 오답 기록을 지웠습니다.');
+  } else {
+    toast('🧹 오답번호 입력을 비웠습니다.');
+  }
+  try { if (typeof patchRow === 'function') patchRow(tr); } catch(e3){}
+  dailyWrongPaint();
 }
 
 /* ───────────── 그리기 ───────────── */

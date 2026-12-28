@@ -910,6 +910,7 @@ function wire(){
     if (e.key === 'Enter'){ e.preventDefault(); dailyWrongRecord(); }
   });
   if ($('#dailyWrongRec')) $('#dailyWrongRec').addEventListener('click', dailyWrongRecord);
+  if ($('#dailyWrongReset')) $('#dailyWrongReset').addEventListener('click', dailyWrongReset);   // v129 — 🧹 초기화 (입력칸·칩 비우기 · 저장된 [클큐오답] 태그 확인 후 제거·저장)
 
   /* v123 — 📋 과제 미완료 목록 모달 (#hwModal) — 닫기 · 바깥 클릭 · 줄 누르면 그 날짜 줄로 이동 */
   if ($('#hwClose')) $('#hwClose').addEventListener('click', hwCloseModal);
