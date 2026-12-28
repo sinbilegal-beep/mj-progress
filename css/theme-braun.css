@@ -1834,3 +1834,20 @@ html[data-theme="braun"] .dwacts .dwrst:focus-visible{outline:2px solid #C98A12;
 @media (max-width:768px){
   html[data-theme="braun"] .dwacts .dwrst{height:40px;font-size:13px}
 }
+
+/* ═══════════════ v130 — 📄 오답노트 열기·출력 버튼 (브라운 테마 · html[data-theme="braun"] 스코프만)
+   · 기본 테마 블록(css/app.css 끝)과 같은 구조 — #dailyNote · td.test .dtbar a.qbnote.
+   · 기록·초기화 버튼과 같은 높이(PC 40 · 모바일 38) · 오답노트 배지는 초록 테두리 톤. */
+html[data-theme="braun"] .dwnote{border-top:1px dashed #CFCEC8}
+html[data-theme="braun"] .dwnote .dwnotel{color:#2F6B3F}
+html[data-theme="braun"] .dwnote a.btn.primary.mini,html[data-theme="braun"] .dwnote a.btn.ghost.mini{height:40px;padding:0 12px;font-size:12.5px;font-weight:700;border-radius:4px}
+html[data-theme="braun"] .dwnote a.dnoteprint{background:#EAE9E4;border:1px solid #9DB7A6;color:#1F4A2A}
+html[data-theme="braun"] .dwnote a.dnoteprint:hover{background:#D8DFD8;border-color:#7E9C88;color:#183B22}
+html[data-theme="braun"] .dwnote .dwnoteh{color:#33332F}
+html[data-theme="braun"] .dwnote .dnotenone{color:#33332F}
+html[data-theme="braun"] td.test .dtbar a.qbnote{background:#EAE9E4;border:1px solid #2F6B3F;color:#1C1C1E;border-radius:4px;font-size:12px;font-weight:700;height:23px}
+html[data-theme="braun"] td.test .dtbar a.qbnote:hover{background:#2F6B3F;border-color:#2F6B3F;color:#fff}
+@media (max-width:768px){
+  html[data-theme="braun"] .dwnote a.btn.primary.mini,html[data-theme="braun"] .dwnote a.btn.ghost.mini{height:40px;font-size:13px}
+  html[data-theme="braun"] td.test .dtbar a.qbnote{height:30px;font-size:12px;padding:0 10px}
+}

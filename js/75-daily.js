@@ -35,6 +35,15 @@
  *     (다른 메모 · 다른 시험지의 태그 · `[과제: …]` 태그는 그대로 · dailyWrongMemoWithout).
  *   · 미저장 입력·초안만 있을 때는 확인 없이 바로 비웁니다. 저장 뒤 상태 배지 · 학생 카드 .qbprev · `오늘 기록 없음` 은 즉시 갱신.
  *   · 화면 전용(v129) — 서버(gs/) 변경 0 · 저장은 기존 apiSave(줄 저장) 그대로.
+ *
+ * v130 — 📄 오답노트 열기·출력 버튼 (#dailyNote · 학생 줄 .qbnote)
+ *   · 오늘 줄 🔒 교사 메모(누적기록 F열 · 학부모 비공개)의 비공개 태그:
+ *       [오답노트: 시험지명 | https://drive.google.com/file/d/FILE_ID/view]   또는   [오답노트: https://…]  (시험지 이름 생략)
+ *   · #dailyModal 클큐 오답번호 아래(#dailyNote) — 고른 시험지의 오답노트 링크가 있으면 `📄 오답노트 열기`(새 탭 · Drive view)
+ *     + `🖨️ 오답노트 출력`(Drive preview 새 탭 → 도구 모음의 🖨️ 인쇄), 없으면 작은 안내 문구만.
+ *   · 학생 줄 td.test .dtbar — 오답노트가 있는 줄만 `오답노트` 배지(.qbnote · 누르면 새 탭으로 열기).
+ *   · URL 은 https:// 만 허용(javascript: · data: · http: 차단). 학부모 문자·진도 링크 미노출 — clqStrip 이 [오답노트: …] 도 지웁니다.
+ *   · 화면 전용(v130) — 서버(gs/) 변경 0 · 시트 변경 0.
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -46,6 +55,9 @@
  *     공통수학2 45쌍 · 대수 34쌍 · 중3-1 27쌍 · 중3-2 17쌍 · 중2-1 43쌍 = 166쌍 (시험지 + _해설지 한 쌍씩)
  *     · 대수는 같은 이름 PDF 가 두 번씩 올라와 있습니다 — 문제 1(0304(2)) · 해설지 4(0101(1)·0104(2)·0303(1)·0305(2)).
  *       둘 중 더 늦게 올라온 파일(2026-12-28 12:29 KST)을 씁니다. (페이지 수·내용 거의 같음)
+ *     · v130 — 현님이 2026-12-28 15:53~15:56 KST 에 대수 5건을 새 파일로 교체해 그 Drive File ID 로 갱신했습니다
+ *       (해설지 4: 0101.지수(1) · 0104.상용로그(2) · 0303.삼각함수의 그래프(1) · 0305.사인법칙과 코사인법칙(2) / 시험지 1: 0304.삼각방정식과 부등식(2)).
+ *       나머지 29쌍 · 다른 과목 · 총 166쌍 그대로입니다.
  *     · 중3-1 0201.다항식의 곱셈(3)(B) 은 2026-12-28 14:01 KST 에 드라이브에 올라와 v128 에서 연결했습니다(ClassIQ 27종 = 27쌍 완주).
  *     · 중3-1 0103·0104·0301·0302·0401·0402 여섯 단원은 교재목차 중단원 이름에 뒤 설명이 붙어 있어
  *       (`근호를 포함한 식의 계산(1) 곱셈과 나눗셈`) 앱 시험지 이름과 드라이브 PDF 파일 이름
@@ -103,14 +115,14 @@ var DAILY_TEST_PDF_MAP = {
   '공통수학2 0306.유리함수(2)(B)': { id: '1X26mcVXe6hcEigaM-EIgjfnu3lyHfnnC', sol: '1C6m9yV2J08XaEmu_LwgY5MUz74Hp-0gv' },
   '공통수학2 0307.무리함수(1)(B)': { id: '1oJC-dJ0rthOC3CffrDZrNPI9N5jYGksZ', sol: '1CicKj3AyHoETit43Tb7z4CsAoQqqxUh5' },
   '공통수학2 0307.무리함수(2)(B)': { id: '1MiqNFOJZv1mVhKQcdHeIA1CpovRKLoTy', sol: '1QWw0J4vMBheOQmTQKWkrsITvQfD0kuuv' },
-  '대수 0101.지수(1)(B)': { id: '1VQoSXpIwpCHiqXtsRHwoamjqurUCzVTf', sol: '1lY41AAamYL9NvHwocXfDw8fGRGSEV-9l' },
+  '대수 0101.지수(1)(B)': { id: '1VQoSXpIwpCHiqXtsRHwoamjqurUCzVTf', sol: '1A-jyQJmxVnXx2aDyFL_B4YAFgSeo7abJ' },   // v130 — 해설지 교체(15:53~15:56 KST)
   '대수 0101.지수(2)(B)': { id: '1y0EL2XOmzAnBDdkX1nuw8kGYPE1kiQwe', sol: '18iW4pH0YqarrnsU5CdpVZzUZpnvfUpJH' },
   '대수 0102.지수의 확장(1)(B)': { id: '1uf7JuvDMRNS1L4rZyrBI7XYECTdCQYME', sol: '1BrxJAplh4hyQORQh4NHga75G5tZIWd8i' },
   '대수 0102.지수의 확장(2)(B)': { id: '1ryhmT5t0UBnFuPYqApC6hMtJphgMzXte', sol: '1yBxB8yGYZdHqvkE5zKJyn9Dwh_Oroo-h' },
   '대수 0103.로그(1)(B)': { id: '1I-A-YBcJ7XA5KVZZphxiAmfLHXqt4LFg', sol: '10hu56yzDSxaEymYq6-UTW9ZuxUeMLrmv' },
   '대수 0103.로그(2)(B)': { id: '107A56Sr4aQj1i19-jA_PMgXjSTBO7Jw-', sol: '12waF6HpXHzwkPyi5Bnqr4xmVXYZt61Kl' },
   '대수 0104.상용로그(1)(B)': { id: '1MGEbBnZUx6Z_cw7xEf05WaYieGXZX6XU', sol: '1UhlkBAmkJIK0ZkiHfyVHOdv0qqg3jMDE' },
-  '대수 0104.상용로그(2)(B)': { id: '1lsZei8hjELrxIWbUxrFT1nzLX7WX2TpT', sol: '1ipsRgS8I9x9LBjspRW-VrHP7xf7SuOJX' },
+  '대수 0104.상용로그(2)(B)': { id: '1lsZei8hjELrxIWbUxrFT1nzLX7WX2TpT', sol: '1JgkOIlX1l8r93LHOc-IkoHk7CLBKTjK4' },   // v130 — 해설지 교체(15:53~15:56 KST)
   '대수 0201.지수함수(1)(B)': { id: '1EJQUBo9c_YJaG_0nCPnQxUqe2CwGfTqz', sol: '1I_QMeVUSoXKcmUt-k3arj99IaTT0TCKJ' },
   '대수 0201.지수함수(2)(B)': { id: '1A6WvVJlBX1HlLq0lHtoMEjQOau09R1qL', sol: '1Ryw8hmjtPZvxdRRWPg52SGZOT8s8IHL6' },
   '대수 0202.로그함수(1)(B)': { id: '1q-YiqrChsxl3m3J-vPqLCDgNHTdBPdho', sol: '1bJiGKktdFkZbQmBcQFKH4TMRyfRvLFll' },
@@ -123,12 +135,12 @@ var DAILY_TEST_PDF_MAP = {
   '대수 0301.일반각과 호도법(2)(B)': { id: '1v8JRNe0EUuAqNN16ZPbFwDP297vqt8IV', sol: '1mqSM-e-pV7T155NdB8CR_whH9HeKRXM2' },
   '대수 0302.삼각함수의 뜻과 성질(1)(B)': { id: '1sxhgIgqP0bUCcKFvuNfD3qK7xdAEWvtD', sol: '1DjPsCItrM75kV-_4s-PC3RaRHppIeTgK' },
   '대수 0302.삼각함수의 뜻과 성질(2)(B)': { id: '1GlxjSLERcQK1L8H7wUqTE4euh_V9108o', sol: '1eMks1s1_miwBrG7XGe9uFyT5hPNh73Nh' },
-  '대수 0303.삼각함수의 그래프(1)(B)': { id: '1gO_iJqCBnT7tN2g4Wyl86rBBYSgPhqbk', sol: '1pAnCvV1ETaLlyWvGhuyiX91Kz2j11fim' },
+  '대수 0303.삼각함수의 그래프(1)(B)': { id: '1gO_iJqCBnT7tN2g4Wyl86rBBYSgPhqbk', sol: '1js_-J_vPcGMy22Kf97jHKW5eCATeF8FD' },   // v130 — 해설지 교체(15:53~15:56 KST)
   '대수 0303.삼각함수의 그래프(2)(B)': { id: '1EWY9zuo7bmt8wkp2EaiN4aJpWCUAPfx8', sol: '1taq2uRNNjw4ak3h178izIJ0OV3x7M8ZE' },
   '대수 0304.삼각방정식과 부등식(1)(B)': { id: '1dEBU65rwHyUi7QRXPVj2epKbb6_QXw03', sol: '1SPLlnvEBYQmhkM50sAJGizPESlpgUFv7' },
-  '대수 0304.삼각방정식과 부등식(2)(B)': { id: '1LXYrofbB2gnD6Ez0hZx3T8m4AmCQigWT', sol: '1bA37V7Y4iCBOo_xc0gQar2WnQzHXC8oS' },
+  '대수 0304.삼각방정식과 부등식(2)(B)': { id: '1NkMv2F-AoPoHvmfFIqq7YqIYmenUGeiE', sol: '1bA37V7Y4iCBOo_xc0gQar2WnQzHXC8oS' },   // v130 — 시험지 교체(15:53~15:56 KST)
   '대수 0305.사인법칙과 코사인법칙(1)(B)': { id: '1iq89WVQr-t3qGpP-fgQV6KCQwoyLRe0J', sol: '1uwu5Z1z_acGHNL6dkLxKzdxEM6XdkHZw' },
-  '대수 0305.사인법칙과 코사인법칙(2)(B)': { id: '1ikx13_BOjLU0igFO9lxNo2t1lMWOMvWm', sol: '1nURTkmywhnMWOxfMov3Q8PzkLJUU1RiX' },
+  '대수 0305.사인법칙과 코사인법칙(2)(B)': { id: '1ikx13_BOjLU0igFO9lxNo2t1lMWOMvWm', sol: '1D2KU8BzHp7LZCT80BhpauNpqVyvYMbXW' },   // v130 — 해설지 교체(15:53~15:56 KST)
   '대수 0401.등차수열(1)(B)': { id: '11OhG-zuA2-Ox3o1hxmN6WtQjSBOqLSzT', sol: '1YYw1M5lpVQOBxvqoNQSC43dqG3V5ARv8' },
   '대수 0401.등차수열(2)(B)': { id: '1B8g1X28XV1SHm6kPYdOMegfdXBKpyBQg', sol: '1ZT6xHEH7vHHMX6MW2IlIESe2yppegEZs' },
   '대수 0402.등비수열(1)(B)': { id: '1bRNp1Eznga5gt6SZcDOYaZ-V_Lk8tNU3', sol: '1wSdtg1J-QYN53l2oINRWZHInJIOBNM__' },
@@ -675,12 +687,13 @@ function dailyWrongMemoWithout(memo, test){
   if (!changed) return s;
   return out.join('\n').replace(/\n{2,}/g, '\n').trim();
 }
-/** 학부모 문자용 — [클큐오답: …] · v123 [과제: …] 내부 태그를 지웁니다
+/** 학부모 문자용 — [클큐오답: …] · v123 [과제: …] · v130 [오답노트: …] 내부 태그를 지웁니다
  *  (교사 메모는 문자에 쓰지 않지만 진도·과제·시험 칸에 섞여도 안전하게) */
 function clqStrip(v){
   var s = String(v == null ? '' : v), had = false;
   if (s.indexOf('[클큐오답') >= 0){ s = s.replace(/[ \t]*\[클큐오답:[^\]]*\][ \t]*/g, ' '); had = true; }
   if (s.indexOf('[과제:') >= 0){ s = s.replace(/[ \t]*\[과제:[^\]]*\][ \t]*/g, ' '); had = true; }
+  if (s.indexOf('[오답노트') >= 0){ s = s.replace(/[ \t]*\[오답노트:[^\]]*\][ \t]*/g, ' '); had = true; }   // v130 — 오답노트 링크 태그
   if (!had) return s.trim();
   return s.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').replace(/[ \t]{2,}/g, ' ').trim();
 }
@@ -719,6 +732,7 @@ function dailyWrongPaint(){
       pv.textContent = '오늘 기록 없음';
     }
   }
+  if (typeof dailyNotePaint === 'function') dailyNotePaint();   // v130 — 고른 시험지의 오답노트 열기·출력 버튼
 }
 
 /** 입력칸에 직접 쓴 글 — 상태에 기억하고 칩·미리보기만 맞춥니다 (입력칸 값은 건드리지 않음) */
@@ -859,6 +873,113 @@ function dailyWrongReset(){
   }
   try { if (typeof patchRow === 'function') patchRow(tr); } catch(e3){}
   dailyWrongPaint();
+}
+
+/* ───────────── v130 — 📄 오답노트 열기·출력 버튼 ([오답노트: 시험지 | URL] · [오답노트: URL]) ─────────────
+ *  · 오늘 줄 🔒 교사 메모(F열 · 학부모 비공개)에 비공개 태그로 오답노트 링크를 적습니다:
+ *      [오답노트: 공통수학2 0203.집합의 연산(3)(B) | https://drive.google.com/file/d/FILE_ID/view]
+ *      [오답노트: https://drive.google.com/file/d/FILE_ID/view]          (시험지 이름 생략 — 어느 시험지에서나)
+ *  · #dailyModal 클큐 오답번호 아래 — 고른 시험지의 오답노트 링크가 있으면 `📄 오답노트 열기` · `🖨️ 오답노트 출력` 버튼,
+ *    없으면 작은 안내 문구만. 학생 줄 .dtbar — 오답노트가 있는 줄만 `오답노트` 배지(새 탭으로 열기).
+ *  · URL 은 https:// 만 허용(javascript: · data: · http: 차단). Google Drive 파일 주소(/file/d/<ID>/… · open?id=<ID>)면
+ *    열기 = /file/d/<ID>/view · 출력 = /file/d/<ID>/preview (Drive 미리보기의 🖨️ 인쇄). 그 밖의 https 주소는 그대로.
+ *  · 학부모 문자·진도 링크 미노출 — clqStrip 이 [오답노트: …] 태그도 [클큐오답]·[과제] 태그와 함께 지웁니다.
+ *  · 화면 전용(v130) — 서버(gs/) 변경 0 · 시트 변경 0.
+ */
+
+/** 안전한 오답노트 URL — https:// 주소만 통과 · 그 밖(빈 값 · javascript: · data: · http:)은 '' */
+function dailyNoteSafeUrl(u){
+  var s = String(u == null ? '' : u).trim();
+  if (!/^https:\/\//i.test(s)) return '';
+  if (/[\s<>"']/.test(s)) return '';
+  if (s.length > 2000) return '';
+  return s;
+}
+/** Google Drive 파일 ID — /file/d/<ID>/… · /open?id=<ID> · /uc?id=<ID> 에서 · 아니면 '' */
+function dailyNoteDriveId(u){
+  var s = String(u == null ? '' : u).trim();
+  var m = s.match(/^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/i);
+  if (m) return m[1];
+  m = s.match(/^https:\/\/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([A-Za-z0-9_-]+)/i);
+  if (m) return m[1];
+  return '';
+}
+/** 새 탭에서 열 주소 — Drive 파일이면 /file/d/<ID>/view · 아니면 안전한 주소 그대로 · 안전하지 않으면 '' */
+function dailyNoteViewUrl(u){
+  var s = dailyNoteSafeUrl(u);
+  if (!s) return '';
+  var id = dailyNoteDriveId(s);
+  if (id) return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view';
+  return s;
+}
+/** 출력용 주소 — Drive 파일이면 /file/d/<ID>/preview(Drive 미리보기의 🖨️ 인쇄) · 아니면 열기 주소 그대로 */
+function dailyNotePrintUrl(u){
+  var s = dailyNoteSafeUrl(u);
+  if (!s) return '';
+  var id = dailyNoteDriveId(s);
+  if (id) return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview';
+  return dailyNoteViewUrl(s);
+}
+/** 메모 글에서 [오답노트: …] 태그 모두 — [{test, url, safe, view, print, raw, index}] */
+function dailyNoteTags(text){
+  var s = String(text == null ? '' : text), out = [], re = /\[오답노트:\s*([^\]]*?)\s*\]/g, m;
+  while ((m = re.exec(s))){
+    var body = String(m[1] == null ? '' : m[1]).trim(), test = '', url = body, cut = body.indexOf('|');
+    if (cut >= 0){ test = body.slice(0, cut).trim(); url = body.slice(cut + 1).trim(); }
+    var view = dailyNoteViewUrl(url), safe = !!view;
+    out.push({ test: test, url: url, safe: safe, view: view, print: safe ? dailyNotePrintUrl(url) : '', raw: m[0], index: m.index });
+  }
+  return out;
+}
+/** 메모에서 가장 최근의 안전한 오답노트 태그 — 없으면 null */
+function dailyNoteLatest(text){
+  var tags = dailyNoteTags(text), hit = null;
+  for (var i = 0; i < tags.length; i++) if (tags[i].safe) hit = tags[i];
+  return hit;
+}
+/** 그 시험지의 오답노트 태그(가장 최근) — 시험지 이름이 같은 태그 우선 · 없으면 이름 없는 태그 · 없으면 null */
+function dailyNoteFor(text, test){
+  var t = String(test == null ? '' : test).trim();
+  if (!t) return dailyNoteLatest(text);
+  var tags = dailyNoteTags(text), hit = null, anon = null;
+  for (var i = 0; i < tags.length; i++){
+    if (!tags[i].safe) continue;
+    if (tags[i].test === t) hit = tags[i];
+    if (!tags[i].test) anon = tags[i];
+  }
+  return hit || anon || null;
+}
+/** 오늘 줄의 교사 메모 글(저장분·초안 포함) — 없으면 '' */
+function dailyNoteMemo(){
+  var tr = null, nm = DAILY.name;
+  if (nm && typeof rowByName === 'function'){ tr = rowByName(nm, DAILY.kind || ''); if (!tr) tr = rowByName(nm); }
+  if (tr){ var ta = tr.querySelector('td.memo textarea'); if (ta) return String(ta.value || ''); }
+  var rec = (nm && typeof recOn === 'function') ? recOn(nm, S.date, DAILY.kind || '') : null;
+  return rec ? String(rec.memo || '') : '';
+}
+/** 모달 `오답노트` 줄(#dailyNote) — 고른 시험지의 오답노트 링크가 있으면 열기·출력 버튼, 없으면 안내 문구 */
+function dailyNotePaint(){
+  var box = $('#dailyNote');
+  if (!box) return;
+  var tn = dailyCurrentName();
+  var note = dailyNoteFor(dailyNoteMemo(), tn);
+  if (!note){
+    box.className = 'dwnote none';
+    box.innerHTML = '<span class="dnotenone">아직 생성된 오답노트가 없습니다 — 오답 입력 후 자동 생성됩니다</span>';
+    return;
+  }
+  var isDrive = !!dailyNoteDriveId(note.url);
+  var who = note.test ? (' · ' + note.test) : '';
+  var tipOpen = isDrive ? ('오답노트' + who + ' — Google Drive 새 탭에서 엽니다')
+    : ('오답노트' + who + ' — 새 탭에서 엽니다');
+  var tipPrint = isDrive ? ('오답노트' + who + ' — Drive 미리보기를 새 탭으로 열고 도구 모음의 🖨️ 인쇄를 누르세요')
+    : ('오답노트' + who + ' — 새 탭에서 열어 브라우저의 인쇄를 누르세요');
+  box.className = 'dwnote on';
+  box.innerHTML =
+    '<span class="dwnotel">오답노트</span>' +
+    '<a class="btn primary mini dnoteopen" id="dailyNoteOpen" data-note-open target="_blank" rel="noopener" href="' + esc(note.view) + '" title="' + esc(tipOpen) + '">📄 오답노트 열기</a>' +
+    '<a class="btn ghost mini dnoteprint" id="dailyNotePrint" data-note-print target="_blank" rel="noopener" href="' + esc(note.print) + '" title="' + esc(tipPrint) + '">🖨️ 오답노트 출력</a>' +
+    '<span class="dwnoteh">' + esc(isDrive ? 'Drive 미리보기에서 🖨️ 인쇄' : '새 탭에서 인쇄') + '</span>';
 }
 
 /* ───────────── 그리기 ───────────── */
@@ -1013,7 +1134,7 @@ function testScoreParse(v){
     s = String(sp.score || '').trim();
     if (!s) return { pct: null, hit: null, total: null, raw: raw };
   }
-  if (s.indexOf('[클큐오답') >= 0 || s.indexOf('[과제:') >= 0) s = clqStrip(s);
+  if (s.indexOf('[클큐오답') >= 0 || s.indexOf('[과제:') >= 0 || s.indexOf('[오답노트') >= 0) s = clqStrip(s);
   if (s === '만점') return { pct: 100, hit: null, total: null, raw: raw };
   var m = s.match(/(\d+(?:\.\d+)?)\s*(?:개|문항|점)?\s*\/\s*(\d+(?:\.\d+)?)\s*(?:개|문항|점)?/);
   if (m){

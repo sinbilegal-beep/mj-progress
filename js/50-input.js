@@ -1557,6 +1557,7 @@ function rowFor(name, idx, total, isSpRow, entry){
   var test = draft ? (draft.test || '') : (rec ? (rec.test || '') : '');
   var tp = testSplit(test);
   var wprev = (typeof dailyWrongLatest === 'function') ? dailyWrongLatest(memo) : null;   // v121 — 오늘 클큐 오답번호 미리보기
+  var nprev = (typeof dailyNoteLatest === 'function') ? dailyNoteLatest(memo) : null;      // v130 — 오늘 오답노트 배지
   var exOn = isSp ? null : extraOf(name, S.date, S.day);
   // v116 — 독립 보강 줄(entry.x)과 같은 날 정규 수업 + 보강(exOn)을 구분합니다.
   //   정규 줄(entry.x=false)에 같은 날 보강예약이 있으면 mk — 정규 1줄 그대로 + `+ 보강` 배지(진도·테스트·과제·출결·문자를 한 칸에 기록)
@@ -1643,6 +1644,7 @@ function rowFor(name, idx, total, isSpRow, entry){
     '<td class="test"><div class="dtbar">' +
       '<button type="button" class="qb daily" data-act="daily" title="일일테스트 시험지를 고르고 클큐 오답번호를 기록합니다 — 고른 시험지 이름은 이 학생의 일일테스트 시험명 칸에 넣습니다">📝 시험지·오답</button>' +
       '<span class="qbprev' + (wprev ? '' : ' hidden') + '" data-qbprev' + (wprev ? ' title="' + esc('오늘 클큐 오답번호 · ' + wprev.test) + '"' : '') + '>' + (wprev ? esc(dailyWrongLabel(wprev.wrong)) : '') + '</span>' +   /* v121 — 오답: 3, 7, 11 / 만점 */
+      '<a class="qbnote' + (nprev ? '' : ' hidden') + '" data-qbnote' + (nprev ? ' target="_blank" rel="noopener" href="' + esc(nprev.view) + '" title="' + esc('오늘 오답노트' + (nprev.test ? ' · ' + nprev.test : '') + ' — 새 탭에서 엽니다') + '"' : '') + '>오답노트</a>' +   /* v130 — 오답노트 배지(새 탭) */
     '</div><div class="ttp">' +
       '<input type="text" class="tp-n" autocomplete="off" placeholder="시험명 (예: 고차방정식)" title="시험명만 써도 되고, 점수와 함께 써도 됩니다. 예: 일일테스트, 고차방정식 — 이 내용은 학부모 문자에도 함께 들어갑니다." value="' + esc(tp.name) + '">' +
       '<input type="text" class="tp-s" autocomplete="off" placeholder="점수 (예: 8/10, 85점)" title="점수만 써도 되고, 시험명과 함께 써도 됩니다. 예: 8/10, 85점 — 이 내용은 학부모 문자에도 함께 들어갑니다." value="' + esc(tp.score) + '">' +
@@ -1700,6 +1702,20 @@ function patchRow(tr){
     wqEl.classList.toggle('hidden', !wq);
     wqEl.textContent = wq ? dailyWrongLabel(wq.wrong) : '';
     wqEl.title = wq ? ('오늘 클큐 오답번호 · ' + wq.test) : '';
+  }
+  var nqEl = tr.querySelector('.qbnote');      // v130 — 오답노트 배지(.qbnote)도 지금 메모로
+  if (nqEl){
+    var nq = (typeof dailyNoteLatest === 'function') ? dailyNoteLatest(mta ? mta.value : '') : null;
+    nqEl.classList.toggle('hidden', !nq);
+    if (nq){
+      nqEl.setAttribute('href', nq.view);
+      nqEl.setAttribute('target', '_blank');
+      nqEl.setAttribute('rel', 'noopener');
+      nqEl.title = '오늘 오답노트' + (nq.test ? ' · ' + nq.test : '') + ' — 새 탭에서 엽니다';
+    } else {
+      if (nqEl.removeAttribute) nqEl.removeAttribute('href');
+      nqEl.title = '';
+    }
   }
   /* v123 — 과제 3칩 상태(교사 메모 [과제: …] 태그) · 빠른 점수 입력(% 표시)도 지금 값으로 맞춤 */
   try { if (typeof hwPaintRow === 'function') hwPaintRow(tr); } catch(eHW0) {}

@@ -3834,3 +3834,26 @@ td.note .hwc.on[data-hw="미완료"]{background:#fdecec;border-color:#f0b4b4;col
 @media (max-width:768px){
   .dwacts .dwrst{height:38px;padding:0 12px;font-size:13px}
 }
+
+/* ═══════════════ v130 — 📄 오답노트 열기·출력 버튼 (#dailyNote · 학생 줄 .qbnote)
+   · #dailyModal 클큐 오답번호 아래(#dailyNote) — 고른 시험지의 교사 메모에 [오답노트: … | URL] 이 있으면
+     `📄 오답노트 열기`(primary · Drive view 새 탭) · `🖨️ 오답노트 출력`(ghost · Drive preview 새 탭 → 🖨️ 인쇄) 버튼.
+   · 없으면 작은 안내 문구만 — `아직 생성된 오답노트가 없습니다 — 오답 입력 후 자동 생성됩니다`.
+   · 학생 줄 td.test .dtbar — 오답노트가 있는 줄만 `오답노트` 배지(.qbnote · 초록 톤 · 새 탭으로 열기).
+   · 기본 테마 공통(PC ≥769px · 모바일 ≤768px). 브라운 테마는 theme-braun.css 끝 v130 블록. */
+.dwnote{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;margin-top:2px;padding-top:8px;border-top:1px dashed #dbe6f5}
+.dwnote .dwnotel{flex:0 0 auto;font-size:10.5px;font-weight:900;color:#0b6b57;letter-spacing:.1px}
+.dwnote a.btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 11px;font-size:12px;text-decoration:none;white-space:nowrap;font-family:inherit;cursor:pointer}
+.dwnote a.dnoteprint{border-color:#bfe3d0;background:#f5fbf8;color:#0b6b57}
+.dwnote a.dnoteprint:hover{background:#e9f6ef;border-color:#9dd5b8;color:#0b6b57}
+.dwnote .dwnoteh{font-size:11px;font-weight:600;color:#7d8ea6;letter-spacing:-.1px}
+.dwnote .dnotenone{font-size:11.5px;font-weight:600;color:#8a97a8;line-height:1.45;letter-spacing:-.1px}
+td.test .dtbar a.qbnote{display:inline-flex;align-items:center;justify-content:center;height:23px;border-radius:6px;padding:0 7px;
+  border:1px solid #bfe3d0;background:#eefaf3;color:#0b6b57;font-size:10.5px;font-weight:800;
+  letter-spacing:-.2px;line-height:1;white-space:nowrap;text-decoration:none;cursor:pointer;transition:.12s}
+td.test .dtbar a.qbnote:hover{background:#e2f5ea;border-color:#9dd5b8;color:#085544}
+@media (max-width:768px){
+  .dwnote{padding-top:7px}
+  .dwnote a.btn{height:38px;padding:0 12px;font-size:13px}
+  td.test .dtbar a.qbnote{height:30px;font-size:12px;padding:0 10px;border-radius:8px}
+}

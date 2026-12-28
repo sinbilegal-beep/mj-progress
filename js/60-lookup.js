@@ -808,7 +808,7 @@ function msgDateShort(date){
   var head = (y === ymd(new Date()).slice(0,4)) ? md : (y + '.' + md);
   return head + (dow ? '(' + dow + ')' : '');
 }
-/** 문자용 일일테스트 표기 — 「시험명 (점수)」 (한쪽만 있으면 그 값만) · v121 — [클큐오답: …] 내부 태그는 지웁니다 */
+/** 문자용 일일테스트 표기 — 「시험명 (점수)」 (한쪽만 있으면 그 값만) · v121 — [클큐오답: …] · v130 [오답노트: …] 내부 태그는 지웁니다 */
 function msgTestLabel(v){
   var p = testSplit(typeof clqStrip === 'function' ? clqStrip(v) : v);
   return p.name && p.score ? (p.name + ' (' + p.score + ')') : (p.name || p.score || '');
@@ -1115,7 +1115,7 @@ function buildMsgAt(name, date, shift){
   var key = msgKeyOf(date, name);
   var s = typeof shift === 'number' ? shift : msgShift(key);
   // v121 — 🔒 교사 메모(rec.memo)는 원래 이 함수에서 쓰지 않습니다. 진도·과제·일일테스트 칸에 [클큐오답: …] 태그가
-  //        섞여 들어가도 학부모 문자에는 나가지 않도록 clqStrip 으로 지웁니다.
+  //        (v130 [오답노트: …] 태그도) 섞여 들어가도 학부모 문자에는 나가지 않도록 clqStrip 으로 지웁니다.
   var cs = (typeof clqStrip === 'function') ? clqStrip : function(x){ return String(x == null ? '' : x).trim(); };
   var content = rec ? cs(String(rec.content || '').trim()) : '';
   var note = rec ? cs(String(rec.note || '').trim()) : '';
