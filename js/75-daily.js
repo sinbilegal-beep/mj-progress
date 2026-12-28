@@ -5,8 +5,8 @@
  *   (v124 부터 이 위치 — 그 전에는 「오늘 진도 입력」 칸 위 `📝 일일테스트` 버튼이었습니다).
  *   · 과목 칩(교재목차 13과목) → 단원 목록(0101~ · 오늘 진도·개념노트와 무관하게 지난 단원 자유 선택)
  *     → 회차 (1)(B) · (2)(B) [· (3)(B) · (4)(B) — 유형 20개+ 단원: 공통수학2 0203 · 중3-2 0101 · 중2-1 0101·0102·0103·0105·0304 · 공통수학1 0103·0104·0105·0201]
- *       [· 1회짜리 단원은 `(B)` 하나 — 공통수학1 0209 일차부등식 · 0211 연립이차부등식 (v132)].
- *   · 고른 시험지 이름은 `과목 코드.단원(회차)(B)` — 예: `공통수학2 0101.두 점 사이의 거리(1)(B)` (1회짜리 단원은 회차 번호 없이 `(B)`).
+ *       [· 공통수학1 0209 일차부등식 · 0211 연립이차부등식은 1회차가 회차 번호 없는 `(B)` — v132 · v137 2회차 `(2)(B)` 추가].
+ *   · 고른 시험지 이름은 `과목 코드.단원(회차)(B)` — 예: `공통수학2 0101.두 점 사이의 거리(1)(B)` (1회차가 회차 번호 없는 단원은 1회차 `(B)` · 2회차부터 `(2)(B)`).
  *     (교재목차의 중단원 이름으로 만듭니다 — 드라이브 PDF 파일 이름과 같습니다.)
  *   · v127 — 드라이브 PDF 5과목(공통수학2 45쌍 · 대수 34쌍 · 중3-1 26쌍 · 중3-2 17쌍 · 중2-1 43쌍 = 165쌍)을
  *     아래 DAILY_TEST_PDF_MAP 에 연결했습니다. 연결된 회차는 `📄 시험지 PDF` · `📘 해설지` · `🖨️ 인쇄` 버튼이
@@ -82,10 +82,18 @@
  *     (`함수의극한` · `도함수의활용` 등) 키는 앱 이름으로 두고 실제 PDF 파일 이름은 줄 끝 주석에 적었습니다.
  *     단, 0210 은 교재목차 이름 `절댓값 그래프와 속도와 가속도` · 드라이브 파일 이름 `속도와가속도` 로 다릅니다(키 = 앱 이름).
  *   · 화면 전용(v136) — 서버(gs/) 변경 0 · 시트 변경 0.
+ *
+ * v137 — 📝 일일테스트 PDF 공통수학1 0209·0211 2회차 2쌍(4개) 추가 — 8과목 293쌍
+ *   · DAILY_TEST_PDF_MAP 에 `공통수학1 0209.일차부등식(2)(B)` · `공통수학1 0211.연립이차부등식(2)(B)` 2쌍을 더합니다
+ *     (공통수학2 45 + 대수 34 + 중2-1 43 + 공통수학1 50 + 중2-2 33 + 중3-1 27 + 중3-2 17 + 미적분1 44 = 293쌍).
+ *   · 공통수학1 0209·0211 — DAILY_TEST_EXTRA_ROUNDS 값 1 은 「1회차 이름이 회차 번호 없는 `(B)`」 표시(그대로 유지).
+ *     1회차 `(B)` 키·ID 는 v132 그대로 · 맵의 `(2)(B)` PDF 를 dailyRoundsFor 가 보고 회차 2 로 늘립니다.
+ *   · 회차 버튼 — dailyRoundBare(값 1 인 단원의 1회차 = `(B)`) · dailyRoundLabel 로 `(B)` 와 `(2)(B)` 두 버튼이 함께 나옵니다(v137).
+ *   · 화면 전용(v137) — 서버(gs/) 변경 0 · 시트 변경 0.
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v136)
+ * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v137)
  *   · 키  = 시험지 이름 `과목 코드.단원(회차)(B)` (dailyTestName 이 만드는 이름)
  *   · 값  = { id: 시험지 PDF File ID, sol: _해설지.pdf File ID }
  *           Google Drive 주소 `…/file/d/<ID>/view` 의 그 부분
@@ -97,13 +105,16 @@
  *        중2-2 16단원 33쌍. 합계 7과목 247쌍(시험지 + _해설지 한 쌍씩).
  *     4) v136 2026-12-29 07:57 KST `_00.일일테스트/미적분1 일일테스트 PDF`(폴더 ID 17lxd5H-30XbZxvE-C7VhIMAlIGKgmovu) 전수
  *        (88 PDF · 44쌍 · 중복 0 · 짝 누락 0 · `레거시` 폴더 1개 제외) — 미적분1 22단원 44쌍. 합계 8과목 291쌍(시험지 + _해설지 한 쌍씩).
+ *     5) v137 2026-12-29 08:33 KST `_00.일일테스트/공통수학1 일일테스트 PDF`(폴더 ID 1PzKTOPxURdcbSDari2edEMZJhRuiDpAs) 에 2회차 4 PDF 추가 —
+ *        공통수학1 0209.일차부등식(2)(B) · 0211.연립이차부등식(2)(B) 2쌍(0209 2쌍 · 0211 2쌍 · 공통수학1 50쌍). 합계 8과목 293쌍.
+ *        · 1회차 키는 회차 번호 없는 `(B)` 그대로(`공통수학1 0209.일차부등식(B)` · `0211.연립이차부등식(B)`) · 2회차는 `(2)(B)`.
  *     · 미적분1 — 22단원 모두 2회씩((1)(B) · (2)(B)). PDF 파일 이름은 공백이 없는 곳이 많아(`함수의극한` · `도함수의활용` · `정적분으로정의된함수` …
  *       · 0302.정적분(1)(1)(B) · 0303.정적분(2)(1)(B) 처럼 괄호 중첩 포함) 키는 앱 이름(dailyTestName)으로 두고 줄 끝 주석에 PDF 파일 이름을 적었습니다.
  *       0210 은 교재목차 이름이 `절댓값 그래프와 속도와 가속도`, 드라이브 파일 이름이 `속도와가속도` 로 다릅니다(키 = 앱 이름).
  *     · 중2-2 — 0501 경우의 수만 3회((1)(B)~(3)(B)), 나머지 15단원은 2회씩. 파일 이름이 앱 이름과 모두 같습니다.
  *     · 공통수학1 — 0103 항등식 3회 · 0104 나머지정리와 인수정리 4회 · 0105 인수분해 3회 · 0201 복소수 4회.
- *       0209 일차부등식 · 0211 연립이차부등식은 시험지가 1회뿐(`공통수학1 0209.일차부등식(B).pdf` · `공통수학1 0211.연립이차부등식(B).pdf`)
- *       이라 회차 번호 없이 `(B)` 키로 연결합니다(DAILY_TEST_EXTRA_ROUNDS 값 1).
+ *       0209 일차부등식 · 0211 연립이차부등식은 1회차 시험지 이름이 회차 번호 없는 `(B)`(`공통수학1 0209.일차부등식(B).pdf` · `공통수학1 0211.연립이차부등식(B).pdf`)
+ *       라 1회차는 `(B)` 키(DAILY_TEST_EXTRA_ROUNDS 값 1) · v137 더한 2회차는 `(2)(B)` 키로 연결합니다.
  *       나머지 단원은 2회씩. 드라이브 파일 이름은 공백이 없는 경우가 많아(`다항식의계산` · `이차방정식의풀이` · `이차함수의최대최소` 등)
  *       키는 앱 이름(dailyTestName)으로 두고, 실제 PDF 파일 이름은 줄 끝 주석에 적었습니다.
  *     · 대수는 같은 이름 PDF 가 두 번씩 올라와 있습니다 — 문제 1(0304(2)) · 해설지 4(0101(1)·0104(2)·0303(1)·0305(2)).
@@ -322,9 +333,11 @@ var DAILY_TEST_PDF_MAP = {
   '공통수학1 0208.연립이차방정식(1)(B)': { id: '1zKJJ2ljJhIlkg-UTThKvyHs3ipZFmLL1', sol: '1ImGn4jlKaq6cUq9W3RXyanx_bt9ci1f7' },
   '공통수학1 0208.연립이차방정식(2)(B)': { id: '1wc0672RaxLi0AawhhbONRhHZakUrUoF4', sol: '1TeAWWWfTAguva2lMN5cXSRUZUKVcJd71' },
   '공통수학1 0209.일차부등식(B)': { id: '1xIaV9PCXmhxm0ek_DzzpOrHLVeVHhwrf', sol: '1XMxtGdVtPLDR3_jwBPoKfJWN7XOc77OK' },
+  '공통수학1 0209.일차부등식(2)(B)': { id: '1Ej641zwfrK8DJ6umNSSS2SVt_2551HLD', sol: '1SENiFJX_Fk2hP60-UOAOqQn454P8gcd_' },
   '공통수학1 0210.이차부등식(1)(B)': { id: '1aHmV7Gbn-HnSidwryH8mi_0yZ5o2B9_e', sol: '1ssk5VZj_FdJ2huPXX8deL0kQMKaiCuER' },
   '공통수학1 0210.이차부등식(2)(B)': { id: '1oPWphdyI-2HWlyglROLnT89zP7CNNb1G', sol: '1SksJlx_dyPUX0MqV8TlBg8MgdHaiCsVP' },
   '공통수학1 0211.연립이차부등식(B)': { id: '1VY4YF2Z5EZo8fK1hHQxFVnO3qhn1U81z', sol: '10-M7rFYP-5dL511-ciIYzEDLeZud2xzu' },
+  '공통수학1 0211.연립이차부등식(2)(B)': { id: '1WIlBK7wvshZ1Nw9A2-4hrOecSawdv-F3', sol: '1xvFE1hGvh54KrUp1sIroYaSKe6VC6kuk' },
   '공통수학1 0301.경우의 수(1)(B)': { id: '1KLgulYjI7gvudptZcnXUrAWQby178JrT', sol: '1ALJ39IgXJoKqtFYJwOf88-50OhT3V5vx' },   // 드라이브 파일 이름: 공통수학1 0301.경우의수(1)(B)
   '공통수학1 0301.경우의 수(2)(B)': { id: '1WbKP8nvbVCK2OAod7pZJz01kLhnHtNlp', sol: '1DhFqFV8fZ0qSjeNG9AhA3CCIQcFbOpmk' },   // 드라이브 파일 이름: 공통수학1 0301.경우의수(2)(B)
   '공통수학1 0302.순열(1)(B)': { id: '1_--r3X-cqP8qPs-FdwB45oSc-kRhpZ37', sol: '1WTRQbsBOrHhDvDQFreQfTwF6i44jlYmH' },
@@ -416,15 +429,16 @@ var DAILY_TEST_PDF_MAP = {
   '미적분1 0307.속도와 거리(2)(B)': { id: '1aIXloKj2_S4MhVU_i7kS0m_gLktpq3J3', sol: '1HFNMOqbAfwZt-wzFU2ZLUUgephjIC7Ih' },   // 드라이브 파일 이름: 미적분1 0307.속도와거리(2)(B)
 };
 
-/* 회차 수 — 기본 2회 · 값이 2보다 크면 그만큼, 1이면 단일 회차(v132). 실제 드라이브 PDF 파일 기준(v132):
+/* 회차 수 — 기본 2회 · 값이 2보다 크면 그만큼, 1이면 1회차가 회차 번호 없는 `(B)`(v132 → v137). 실제 드라이브 PDF 파일 기준(v137):
  *   · 공통수학2 0203 집합의 연산 (3)(B) 3종
  *   · 중3-2 0101 삼각비 (3)(B) 3종
  *   · 중3-1 0201 다항식의 곱셈 (3)(B) 3종  ← v128: (3)(B) PDF 가 올라와 3회차로 복귀
  *   · 중2-1 0101 유리수와 소수의 분류 4종 · 0102 순환소수의 분수 변환과 계산 3종 · 0103 거듭제곱과 지수법칙 3종
  *   · 중2-1 0105 다항식의 계산과 식의 변형 4종 · 0304 연립일차방정식의 활용 3종
  *   · 공통수학1 0103 항등식 3종 · 0104 나머지정리와 인수정리 4종 · 0105 인수분해 3종 · 0201 복소수 4종  ← v132
- *   · 공통수학1 0209 일차부등식 1종 · 0211 연립이차부등식 1종  ← v132: PDF 가 `…일차부등식(B)` · `…연립이차부등식(B)` 하나뿐
- *     → 값 1 은 회차 버튼 하나 `(B)` · 시험지 이름도 회차 번호 없이 `과목 코드.단원(B)` (dailyTestName · dailyRoundsFor).
+ *   · 공통수학1 0209 일차부등식 2종 · 0211 연립이차부등식 2종  ← v137: `(B)` · `(2)(B)` 2쌍 (v132 에서 값 1 시작)
+ *     → 값 1 은 「1회차 이름이 `(B)`」 표시(그대로) — 1회차 시험지 이름은 회차 번호 없이 `과목 코드.단원(B)` (dailyTestName · dailyRoundBare)
+ *       · 회차 수는 맵의 `(2)(B)` PDF 를 dailyRoundsFor 가 보고 2 로 늘립니다(값 1 에서 시작해 높은 회차를 찾음 · 회차 버튼 `(B)` · `(2)(B)` 는 dailyRoundLabel).
  *   · 중2-2 0501 경우의 수 3종  ← v133: (1)(B)~(3)(B) 3쌍 · 나머지 중2-2 15단원은 2회씩
  *   · 미적분1 22단원 모두 2회씩  ← v136: 추가 없음(기본 2회 그대로)
  * v126 에서 2회차로 되돌렸던 중3-1 0201 은 v128 에서 (3)(B) PDF 가 드라이브에 올라와(2026-12-28 14:01 KST)
@@ -446,8 +460,21 @@ var DAILY = { open: false, name: '', kind: '', subj: '', code: '', round: 1, wro
 
 /* ───────────── 시험지 이름 · PDF 맵 도우미 (검사하기 쉬운 순수 함수) ───────────── */
 
+/** 1회차가 회차 번호 없는 `(B)` 로 쓰는 단원인가 — DAILY_TEST_EXTRA_ROUNDS 값 1 (v132 · v137: 공통수학1 0209 일차부등식 · 0211 연립이차부등식) */
+function dailyRoundBare(subj, code){
+  var k = String(subj == null ? '' : subj).trim() + ' ' + String(code == null ? '' : code).trim();
+  if (typeof DAILY_TEST_EXTRA_ROUNDS === 'undefined' || !DAILY_TEST_EXTRA_ROUNDS) return false;
+  return Object.prototype.hasOwnProperty.call(DAILY_TEST_EXTRA_ROUNDS, k) &&
+    parseInt(DAILY_TEST_EXTRA_ROUNDS[k], 10) === 1;
+}
+
+/** 회차 버튼 글자 — 1회차가 `(B)` 인 단원(v132 · v137)은 1회차 `(B)` · 다음은 `(2)(B)` · 나머지는 `(1)(B)` · `(2)(B)` … */
+function dailyRoundLabel(subj, code, i, rn){
+  return (i === 1 && dailyRoundBare(subj, code)) ? '(B)' : ('(' + i + ')(B)');
+}
+
 /** 시험지 이름 — `과목 코드.단원(회차)(B)` (예: `공통수학2 0101.두 점 사이의 거리(1)(B)`)
- *  v132 — 1회짜리 단원(DAILY_TEST_EXTRA_ROUNDS 값 1 · 공통수학1 0209·0211)은 회차 번호 없이 `과목 코드.단원(B)`
+ *  v132 · v137 — 1회차가 회차 번호 없는 단원(DAILY_TEST_EXTRA_ROUNDS 값 1 · 공통수학1 0209·0211 · dailyRoundBare)은 1회차 `과목 코드.단원(B)`
  *  (예: `공통수학1 0209.일차부등식(B)` · 드라이브 파일 이름과 같음). 회차 2 이상은 그대로 `(2)(B)`. */
 function dailyTestName(subj, code, mid, round){
   var s = String(subj == null ? '' : subj).trim();
@@ -455,9 +482,7 @@ function dailyTestName(subj, code, mid, round){
   var m = String(mid == null ? '' : mid).trim();
   var r = Math.max(1, parseInt(round, 10) || 1);
   if (!s || !c || !m) return '';
-  if (r === 1 && typeof DAILY_TEST_EXTRA_ROUNDS !== 'undefined' && DAILY_TEST_EXTRA_ROUNDS &&
-      Object.prototype.hasOwnProperty.call(DAILY_TEST_EXTRA_ROUNDS, s + ' ' + c) &&
-      parseInt(DAILY_TEST_EXTRA_ROUNDS[s + ' ' + c], 10) === 1){
+  if (r === 1 && dailyRoundBare(s, c)){
     return s + ' ' + c + '.' + m + '(B)';
   }
   return s + ' ' + c + '.' + m + '(' + r + ')(B)';
@@ -521,7 +546,8 @@ function dailyUnitMid(subj, code){
 }
 
 /** 그 단원의 회차 수 — 기본 2 · DAILY_TEST_EXTRA_ROUNDS(공통수학2 0203 · 중3-2 0101 → 3 · 중2-1 0101·0105 → 4 등) · PDF 맵에 더 높은 회차가 있으면 그 회차까지
- *  v132 — EXTRA_ROUNDS 값이 1 이면 단일 회차(공통수학1 0209 일차부등식 · 0211 연립이차부등식) → 1 을 돌려줍니다(기본 2 보다 작아도 그대로). */
+ *  v132 — EXTRA_ROUNDS 값이 1 이면 1회차 이름이 회차 번호 없는 `(B)`(공통수학1 0209 일차부등식 · 0211 연립이차부등식) — 1 에서 시작합니다.
+ *  v137 — 공통수학1 0209·0211 도 맵에 `(2)(B)` PDF 가 있어 아래 for 문이 2 를 찾아 두 단원 모두 2회((B) · (2)(B))입니다. */
 function dailyRoundsFor(subj, code, mid){
   var n = 2;
   if (!subj || !code || !mid) return n;
@@ -1283,14 +1309,14 @@ function dailyRender(){
     ub.scrollTop = ust;
   }
 
-  /* 회차 — (1)(B) · (2)(B) [· (3)(B)] · 1회짜리 단원은 (B) 하나 (v132) */
+  /* 회차 — (1)(B) · (2)(B) [· (3)(B)] · 1회차가 (B) 인 단원(v132 · v137 공통수학1 0209·0211)은 (B) · (2)(B) */
   var mid = dailyUnitMid(DAILY.subj, DAILY.code);
   var rn = dailyRoundsFor(DAILY.subj, DAILY.code, mid);
   if (DAILY.round > rn) DAILY.round = 1;
   var rh = '';
   for (i = 1; i <= rn; i++){
     var ron = (i === DAILY.round);
-    var rtxt = (rn === 1) ? '(B)' : ('(' + i + ')(B)');
+    var rtxt = dailyRoundLabel(DAILY.subj, DAILY.code, i, rn);
     rh += '<button type="button" class="drd' + (ron ? ' on' : '') + '" data-dround="' + i + '" aria-pressed="' + (ron ? 'true' : 'false') + '">' + rtxt + '</button>';
   }
   var rb = $('#dailyRounds'); if (rb) rb.innerHTML = rh;
