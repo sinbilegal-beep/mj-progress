@@ -1819,3 +1819,8 @@ html[data-theme="braun"] .pinrow .pinname{color:#1C1C1E}
 html[data-theme="braun"] .pinrow .pinin,html[data-theme="braun"] .pinadd input{background:#DCDBD5;border-color:#B9B8B2;border-radius:4px;color:#1C1C1E}
 html[data-theme="braun"] .pinrow .pbadge{border-radius:4px}
 html[data-theme="braun"] .pinmsg{border-radius:4px}
+
+/* ═══════════════ v126 — 📝 일일테스트 시험지·해설지 PDF 버튼 (브라운 테마 · html[data-theme="braun"] 스코프만)
+   · 기본 테마 블록(css/app.css 끝)과 같은 구조 — `📘 해설지`(.dsol) 버튼 색만 브라운 톤으로. */
+html[data-theme="braun"] .dpdf a.dsol{background:#DCE6F0;border:1px solid #9DB7D3;color:#173C63}
+html[data-theme="braun"] .dpdf a.dsol:hover{background:#CFDCEA;border-color:#7F9CBC;color:#173C63}

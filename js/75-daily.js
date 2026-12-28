@@ -4,12 +4,13 @@
  * 「오늘의 수업 입력」 학생 줄 「📝 일일테스트 · 학부모 문자 포함」 칸 시험명 입력칸 위 `📝 시험지·오답` 버튼 → #dailyModal
  *   (v124 부터 이 위치 — 그 전에는 「오늘 진도 입력」 칸 위 `📝 일일테스트` 버튼이었습니다).
  *   · 과목 칩(교재목차 13과목) → 단원 목록(0101~ · 오늘 진도·개념노트와 무관하게 지난 단원 자유 선택)
- *     → 회차 (1)(B) · (2)(B) [· (3)(B) — 유형 20개+ 단원: 공통수학2 0203 · 중3-1 0201].
+ *     → 회차 (1)(B) · (2)(B) [· (3)(B) — 유형 20개+ 단원: 공통수학2 0203 · 중3-2 0101].
  *   · 고른 시험지 이름은 `과목 코드.단원(회차)(B)` — 예: `공통수학2 0101.두 점 사이의 거리(1)(B)`.
- *     (현님이 드라이브에 올린 한컴 .hwpx 파일 이름에서 확장자만 뗀 것과 같습니다.)
- *   · PDF 는 아직 드라이브에 없어 모든 단원이 `📄 PDF 대기` — 한컴 PDF 업로드 후 연결됩니다.
- *     현님이 만든 PDF 를 드라이브에 올린 뒤 아래 DAILY_TEST_PDF_MAP 에 Drive 파일 ID 만 채우면
- *     그 시험지가 곧바로 `📄 PDF 열기` · `🖨️ 인쇄` 버튼으로 바뀝니다(코드 수정 없이 데이터만).
+ *     (교재목차의 중단원 이름으로 만듭니다 — 드라이브 PDF 파일 이름과 같습니다.)
+ *   · v126 — 드라이브 PDF 4과목(공통수학2 45쌍 · 대수 34쌍 · 중3-1 26쌍 · 중3-2 17쌍 = 122쌍)을
+ *     아래 DAILY_TEST_PDF_MAP 에 연결했습니다. 연결된 회차는 `📄 시험지 PDF` · `📘 해설지` · `🖨️ 인쇄` 버튼이
+ *     바로 뜨고, 아직 PDF 가 없는 과목·회차는 `📄 PDF 대기` 그대로입니다.
+ *     맵 값은 `{ id: 시험지 PDF File ID, sol: _해설지.pdf File ID }` — 코드 수정 없이 데이터만 채우면 됩니다.
  *   · `📝 시험명 칸에 넣기` — 고른 시험지 이름을 그 학생 오늘 줄 「일일테스트」 시험명 칸에 1탭으로 넣습니다.
  *     (칸의 값만 채우고 초안 표시까지 — 시트 저장은 그 줄의 저장 버튼 그대로 · 서버 쓰기 0)
  *   · `🖨️ 출력 체크` — 이 기기에만 저장하는 학생별 출력 체크(최근 1건) — 다음에 열면 `최근 선택` 칩으로 보입니다.
@@ -27,22 +28,154 @@
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * DAILY_TEST_PDF_MAP — 일일테스트 PDF Drive File ID 맵
- *   · 키  = 시험지 이름 — PDF 파일 이름에서 `.pdf` 만 뗀 것
- *           예) `공통수학2 0101.두 점 사이의 거리(1)(B)`
- *   · 값  = Google Drive 파일 ID — Drive 주소 `…/file/d/<이 부분>/view` 의 그 부분
- *   · 한 줄만 채우면 그 회차 버튼이 `📄 PDF 대기` → `📄 PDF 열기 · 🖨️ 인쇄` 로 바로 바뀝니다.
- *   · 지금은 비어 있습니다(드라이브에는 아직 한컴 .hwpx 원본만 있음 — 한컴에서 PDF 로 저장해 올린 뒤 채웁니다).
- *   · 예)
- *       '공통수학2 0101.두 점 사이의 거리(1)(B)': '1AbCdEfGhIjKlMnOpQrStUvWxYz012345',
+ * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v126)
+ *   · 키  = 시험지 이름 `과목 코드.단원(회차)(B)` (dailyTestName 이 만드는 이름)
+ *   · 값  = { id: 시험지 PDF File ID, sol: _해설지.pdf File ID }
+ *           Google Drive 주소 `…/file/d/<ID>/view` 의 그 부분
+ *   · 2026-12-28 드라이브 `_00.일일테스트` 안 4과목 PDF 폴더를 전수 스캔해 채웠습니다.
+ *     공통수학2 45쌍 · 대수 34쌍 · 중3-1 26쌍 · 중3-2 17쌍 = 122쌍 (시험지 + _해설지 한 쌍씩)
+ *     · 대수는 같은 이름 PDF 가 두 번씩 올라와 있습니다 — 문제 1(0304(2)) · 해설지 4(0101(1)·0104(2)·0303(1)·0305(2)).
+ *       둘 중 더 늦게 올라온 파일(2026-12-28 12:29 KST)을 씁니다. (페이지 수·내용 거의 같음)
+ *     · 중3-1 0201.다항식의 곱셈(3)(B) 은 ClassIQ 에 있으나 드라이브 PDF 가 없어 연결하지 못했습니다(27종 중 26종).
+ *     · 중3-1 0103·0104·0301·0302·0401·0402 여섯 단원은 교재목차 중단원 이름에 뒤 설명이 붙어 있어
+ *       (`근호를 포함한 식의 계산(1) 곱셈과 나눗셈`) 앱 시험지 이름과 드라이브 PDF 파일 이름
+ *       (`중3-1 0103.근호를 포함한 식의 계산(1)(1)(B).pdf`) 이 다릅니다. 조회는 앱 이름(dailyTestName)으로 하므로
+ *       키는 앱 이름으로 두고, 실제 PDF 파일 이름은 그 줄 끝 주석에 적었습니다.
+ *   · 이 맵에 없는 과목·회차는 지금처럼 `📄 PDF 대기` 로 보입니다(한컴 PDF 업로드 후 연결).
  * ═══════════════════════════════════════════════════════════════════════════ */
 var DAILY_TEST_PDF_MAP = {
+  '공통수학2 0101.두 점 사이의 거리(1)(B)': { id: '1BB-Ul4ZP0LkCurdBg0ja30dnAQJ0H1gI', sol: '1qd7ceOetd1rdzYsY3cg7GAk_MWhIh3tB' },
+  '공통수학2 0101.두 점 사이의 거리(2)(B)': { id: '1Hh8-TpxYL3ZclCwqUk1h_Qy-3KtbSXRZ', sol: '1KGNWk4tOgGqa4jutIyDnYfaAmZGybOWN' },
+  '공통수학2 0102.선분의 내분점과 외분점(1)(B)': { id: '1fU9MGg0nqxV_pu9PmryW1gxMfcvc4YWx', sol: '1zq9k8yi8Jxq7rvbodL46kVc220erS52P' },
+  '공통수학2 0102.선분의 내분점과 외분점(2)(B)': { id: '1FbGK3QmfWKIz5s_-nCPPhi5AWmEveTLk', sol: '1E89XgOrqyfaUMW5NlmExpqQhQ-qRi1nA' },
+  '공통수학2 0103.직선의 방정식(1)(1)(B)': { id: '1CXdOjJZbcP0iFj5MnsaASp3mIPt9stnU', sol: '1YM6uZxLNqGYevlY5iJCpDnDv5I7N3BWU' },
+  '공통수학2 0103.직선의 방정식(1)(2)(B)': { id: '1b4Z1uOg7d8DiTnFJvfq25e-Ol2VXyEcH', sol: '1Fy0HHC1TklU-aGn1lm8fmDCpRfdQlq4x' },
+  '공통수학2 0104.직선의 방정식(2)(1)(B)': { id: '1PlU_-2rV1dIR2XRtqzcPXCJ-ftALacVg', sol: '1D0jimv5skdrvB3qCXLo-7ObPfpytO1V0' },
+  '공통수학2 0104.직선의 방정식(2)(2)(B)': { id: '1XL4AkCzmjANF-IvtCOH5vBmE4Sw2bd_t', sol: '1q91QreXcWcOZI_2hqjH2IO177NYPYNLi' },
+  '공통수학2 0105.원의 방정식(1)(1)(B)': { id: '1H61VXITOCZpTEuNq51BN3zk8DEgsUR4X', sol: '1Fu0sSzbVdRIu73ybrrV4Ck6VMToWM7XN' },
+  '공통수학2 0105.원의 방정식(1)(2)(B)': { id: '1dmcvTpBkp1aKzFWonYGK3rNQ8pocxvmg', sol: '1Cuy-FOLPLDdDRKaDH1RnzP9KPKmlyw9Y' },
+  '공통수학2 0106.원의 방정식(2)(1)(B)': { id: '18lqDq9qDHDTjpW05wSiGIKqD3S4FyV5z', sol: '18-zjFPDsQ5uUSXi33kct3hQSRzeE0D4O' },
+  '공통수학2 0106.원의 방정식(2)(2)(B)': { id: '11d9ZDybC6QJvCV7KNXfGRQoXKbF7v-j1', sol: '1sItRH3VUc8o_ELVB379PHMszUNitacCI' },
+  '공통수학2 0107.원의 접선의 방정식(1)(B)': { id: '1WrALXUUm71MwAJys7z4r3itAHxU0EWms', sol: '1tR--Jda2IENr9W0ttoepO25MYcSAEjCa' },
+  '공통수학2 0107.원의 접선의 방정식(2)(B)': { id: '1TbBMM8sRfwUEJDSFpbRUhITyk-GR6_0f', sol: '1gomSRPzSZGDqPfSNxakmbAs_T5OtoFrp' },
+  '공통수학2 0108.도형의 이동(1) 평행이동(1)(B)': { id: '1gKDZZdD5FwBjtiJxG3XfNy1u8o9IfYmt', sol: '1-M-E1adcjIvPcyIXy1lgjVrNI_b8qYdT' },
+  '공통수학2 0108.도형의 이동(1) 평행이동(2)(B)': { id: '1g0ZxNnLSvS8CDFBe7dtqCErSZEgawEi3', sol: '19J6Mr8OC2kQyazbARfhCSr9zyxBq_J-g' },
+  '공통수학2 0109.도형의 이동(2) 대칭이동(1)(B)': { id: '1WzXoJC65PUgYRPMcOI0vtDC2Pm3yHRib', sol: '1dPvUKjsDN3-r9-cjWbNA9NtbFAi3umep' },
+  '공통수학2 0109.도형의 이동(2) 대칭이동(2)(B)': { id: '1RHfyhu54Vk2gl-QX_x0YoBeLT2jtCNtp', sol: '1kIQpx_KyX-HxDR2c0lXL12c5q-t6akBD' },
+  '공통수학2 0201.집합의 뜻(1)(B)': { id: '14qF7cmRhDo3DvAFVfrt5SwRTlFNd8HZm', sol: '1Q-Ec71T4zXGEdeNd4UPj3oihO2ZYfwsK' },
+  '공통수학2 0201.집합의 뜻(2)(B)': { id: '1C8OsidQi55LBnCK00YHoQnk0IjyYvTc_', sol: '1sl-cCdDfCn5wa19jE3w7J3VjSrK_o8kS' },
+  '공통수학2 0202.집합 사이의 포함관계(1)(B)': { id: '1gxdbtAhzEoMb7HlSrKqDm4IriEh-iEhD', sol: '1K_1-b6YlzmFOUXk5XSPiiAbf6h6LSyF3' },
+  '공통수학2 0202.집합 사이의 포함관계(2)(B)': { id: '1QoxujiqUZ-WXqo_-gGYnIRkuP-K-zCs4', sol: '1-Vd-EPaq_1sHz08vTrzqfEKJT2ldYPNx' },
+  '공통수학2 0203.집합의 연산(1)(B)': { id: '1QQU1XfgxnCgbfu2lrEHN40lXJq4Qtb7V', sol: '1jiE-AQgqafrw6TfBDAizglEZXd-LlVVh' },
+  '공통수학2 0203.집합의 연산(2)(B)': { id: '1tto4PsGhRkT1YX6RwJLqQJ1JlRdEAK8x', sol: '1_f2fsHc00sbqsGCJHeziL_IodSHXbIS9' },
+  '공통수학2 0203.집합의 연산(3)(B)': { id: '19g4btwZdBL3n6Deffbz9dPIUFDOVAFNa', sol: '1Y0ABrJUiUOgrtG5PsaQibX9MzIsU-P4M' },
+  '공통수학2 0204.명제와 조건(1)(B)': { id: '1Fp4I42n7tUECqVSJ_9BT0wvATPYeSMU7', sol: '1ff9lQ41QW1AjZ4tQiD5fB1lV-h0VzNCo' },
+  '공통수학2 0204.명제와 조건(2)(B)': { id: '1OjAoZ3I4V0RbQg8zI1Z8QDea46as3y_y', sol: '1RQ0Gmde6mbrN4yLH7tcTmIkyJSLCNxQZ' },
+  '공통수학2 0205.명제 사이의 관계(1)(B)': { id: '1XtLKDS98SD6eCRs76Pbt1Jr2B8Vh7nHK', sol: '1h6M75aIKkx4by__WyKBUpL3F0aLgnkpZ' },
+  '공통수학2 0205.명제 사이의 관계(2)(B)': { id: '1Yxq8IcmVydT1TJKwwR3gfJmOu-BXuI-N', sol: '1BLnP8bdxg3DEUnxZRC62oT1OK36dPLmr' },
+  '공통수학2 0206.명제의 증명과 절대부등식(1)(B)': { id: '1jRc8DZlMx-jFq-0p-MfWbswlMNqL81aO', sol: '13eSAfb2bE53TeZJ201Hik9kRejxWkhAz' },
+  '공통수학2 0206.명제의 증명과 절대부등식(2)(B)': { id: '1WPEJWX7XA267T1vD9_lVTu_-gYN0ntCz', sol: '1GVKxsW2UWU7KM2uMidAQAdD0qaI3Pt_O' },
+  '공통수학2 0301.함수(1)(B)': { id: '1koH5oIYXpYCniikgbWIRItlt0qGUjcWd', sol: '1rg34TG-mY5FYp5xJPao9ubz6QtBSutiz' },
+  '공통수학2 0301.함수(2)(B)': { id: '16EyXLzH_MnZU0rdjePqnYlfwNedPyTA6', sol: '12pi5N_k3OmuyKP2xI82IbkrpVc4h0Pw1' },
+  '공통수학2 0302.합성함수(1)(B)': { id: '1nwsQq96_5w_5j9EO3OCfP_pmhgTG8keD', sol: '1JC5ACiE1UiRDZ063jSheb2V1Q4zSuJJp' },
+  '공통수학2 0302.합성함수(2)(B)': { id: '1owUCwU-XYGVF5GA-hqP5kIk12v7W5UC2', sol: '1w_7sauDq3fzr4gRa5T9U03kEa_-Vdpar' },
+  '공통수학2 0303.역함수(1)(B)': { id: '1hXSlc69M1q_aQDs4Xis_-faeDM2rUVv9', sol: '1rqjTpNbJQQgSNBiUpf5R3HdUZFuD_Rw5' },
+  '공통수학2 0303.역함수(2)(B)': { id: '1ESSDHC7S-uV7SPJaVVpkJozH2UUPk4IK', sol: '1JE6jAjweoqt0dCr6ggZ4UCjNbwJuaFpT' },
+  '공통수학2 0304.여러 가지 함수의 그래프(1)(B)': { id: '1WHQQ9TmfGfgn-VlcAnssIac1jRtxlesy', sol: '1dt19vAdSM2Dv8FuS0AfLR4SIZIQTQrY7' },
+  '공통수학2 0304.여러 가지 함수의 그래프(2)(B)': { id: '16asODVZN6NcSUxHbzwXIQtcPfyXIXZ2J', sol: '1J246uFtOaS0H2w3xRT_bmERIXlnR2Cvc' },
+  '공통수학2 0305.유리식과 무리식(1)(B)': { id: '1jDRPo_mrhtEdlnPxFFB43y6GM2rAVyAN', sol: '1o-cIQRiNaAfLsfU_DiT6Ti0UEXpZQTJE' },
+  '공통수학2 0305.유리식과 무리식(2)(B)': { id: '1l2C0RWhS8IBtrpRXrvTBRtcwi4gs7ifs', sol: '1BFBphhQjKrHDV2kC_M6hxL2YdSDH-nNr' },
+  '공통수학2 0306.유리함수(1)(B)': { id: '1Fye2ft7j-lhsdNf7Tj-wZqf7-Uyq1YMJ', sol: '1cYMLdx8wA7rGDHZO_bEtlyFx3efCm8JX' },
+  '공통수학2 0306.유리함수(2)(B)': { id: '1X26mcVXe6hcEigaM-EIgjfnu3lyHfnnC', sol: '1C6m9yV2J08XaEmu_LwgY5MUz74Hp-0gv' },
+  '공통수학2 0307.무리함수(1)(B)': { id: '1oJC-dJ0rthOC3CffrDZrNPI9N5jYGksZ', sol: '1CicKj3AyHoETit43Tb7z4CsAoQqqxUh5' },
+  '공통수학2 0307.무리함수(2)(B)': { id: '1MiqNFOJZv1mVhKQcdHeIA1CpovRKLoTy', sol: '1QWw0J4vMBheOQmTQKWkrsITvQfD0kuuv' },
+  '대수 0101.지수(1)(B)': { id: '1VQoSXpIwpCHiqXtsRHwoamjqurUCzVTf', sol: '1lY41AAamYL9NvHwocXfDw8fGRGSEV-9l' },
+  '대수 0101.지수(2)(B)': { id: '1y0EL2XOmzAnBDdkX1nuw8kGYPE1kiQwe', sol: '18iW4pH0YqarrnsU5CdpVZzUZpnvfUpJH' },
+  '대수 0102.지수의 확장(1)(B)': { id: '1uf7JuvDMRNS1L4rZyrBI7XYECTdCQYME', sol: '1BrxJAplh4hyQORQh4NHga75G5tZIWd8i' },
+  '대수 0102.지수의 확장(2)(B)': { id: '1ryhmT5t0UBnFuPYqApC6hMtJphgMzXte', sol: '1yBxB8yGYZdHqvkE5zKJyn9Dwh_Oroo-h' },
+  '대수 0103.로그(1)(B)': { id: '1I-A-YBcJ7XA5KVZZphxiAmfLHXqt4LFg', sol: '10hu56yzDSxaEymYq6-UTW9ZuxUeMLrmv' },
+  '대수 0103.로그(2)(B)': { id: '107A56Sr4aQj1i19-jA_PMgXjSTBO7Jw-', sol: '12waF6HpXHzwkPyi5Bnqr4xmVXYZt61Kl' },
+  '대수 0104.상용로그(1)(B)': { id: '1MGEbBnZUx6Z_cw7xEf05WaYieGXZX6XU', sol: '1UhlkBAmkJIK0ZkiHfyVHOdv0qqg3jMDE' },
+  '대수 0104.상용로그(2)(B)': { id: '1lsZei8hjELrxIWbUxrFT1nzLX7WX2TpT', sol: '1ipsRgS8I9x9LBjspRW-VrHP7xf7SuOJX' },
+  '대수 0201.지수함수(1)(B)': { id: '1EJQUBo9c_YJaG_0nCPnQxUqe2CwGfTqz', sol: '1I_QMeVUSoXKcmUt-k3arj99IaTT0TCKJ' },
+  '대수 0201.지수함수(2)(B)': { id: '1A6WvVJlBX1HlLq0lHtoMEjQOau09R1qL', sol: '1Ryw8hmjtPZvxdRRWPg52SGZOT8s8IHL6' },
+  '대수 0202.로그함수(1)(B)': { id: '1q-YiqrChsxl3m3J-vPqLCDgNHTdBPdho', sol: '1bJiGKktdFkZbQmBcQFKH4TMRyfRvLFll' },
+  '대수 0202.로그함수(2)(B)': { id: '1j_S8i2rYWDNHXdyouiLlucLCW524msPN', sol: '1qK0D_NMXNzj4iiLanzF0ihV309EoT9xp' },
+  '대수 0203.지수방정식과 부등식(1)(B)': { id: '1FGF5yMCM-dIDkebXqbjCYpYu7g9UuU5O', sol: '14FnN_yoQa8rmIAN7bFqG0ipvzvBAHDrK' },
+  '대수 0203.지수방정식과 부등식(2)(B)': { id: '12V_olNUOb569K5roRuoLC3nA80OrM7aa', sol: '185zqBEy0G4NNKGtHEivVpUkoHkGY2uCo' },
+  '대수 0204.로그방정식과 부등식(1)(B)': { id: '1SuAZS0GMIHBmMqOID4KNP7VpLei_QhfP', sol: '1BluoRYX0OsCJDcV0F5_mAXHC-s1GyAx8' },
+  '대수 0204.로그방정식과 부등식(2)(B)': { id: '1EUlmhGs9sSmLXbvff4i6K_2jlRsc4-up', sol: '1egcltNvbSi1Qv3J0i-ka6fr46Nza1-8P' },
+  '대수 0301.일반각과 호도법(1)(B)': { id: '1Hxg2ov4bcE1Xurropy1Z_I8sRr30H4nP', sol: '1SKIl-qaRHMVldNCFk3-AwV00fZh1A5Kx' },
+  '대수 0301.일반각과 호도법(2)(B)': { id: '1v8JRNe0EUuAqNN16ZPbFwDP297vqt8IV', sol: '1mqSM-e-pV7T155NdB8CR_whH9HeKRXM2' },
+  '대수 0302.삼각함수의 뜻과 성질(1)(B)': { id: '1sxhgIgqP0bUCcKFvuNfD3qK7xdAEWvtD', sol: '1DjPsCItrM75kV-_4s-PC3RaRHppIeTgK' },
+  '대수 0302.삼각함수의 뜻과 성질(2)(B)': { id: '1GlxjSLERcQK1L8H7wUqTE4euh_V9108o', sol: '1eMks1s1_miwBrG7XGe9uFyT5hPNh73Nh' },
+  '대수 0303.삼각함수의 그래프(1)(B)': { id: '1gO_iJqCBnT7tN2g4Wyl86rBBYSgPhqbk', sol: '1pAnCvV1ETaLlyWvGhuyiX91Kz2j11fim' },
+  '대수 0303.삼각함수의 그래프(2)(B)': { id: '1EWY9zuo7bmt8wkp2EaiN4aJpWCUAPfx8', sol: '1taq2uRNNjw4ak3h178izIJ0OV3x7M8ZE' },
+  '대수 0304.삼각방정식과 부등식(1)(B)': { id: '1dEBU65rwHyUi7QRXPVj2epKbb6_QXw03', sol: '1SPLlnvEBYQmhkM50sAJGizPESlpgUFv7' },
+  '대수 0304.삼각방정식과 부등식(2)(B)': { id: '1LXYrofbB2gnD6Ez0hZx3T8m4AmCQigWT', sol: '1bA37V7Y4iCBOo_xc0gQar2WnQzHXC8oS' },
+  '대수 0305.사인법칙과 코사인법칙(1)(B)': { id: '1iq89WVQr-t3qGpP-fgQV6KCQwoyLRe0J', sol: '1uwu5Z1z_acGHNL6dkLxKzdxEM6XdkHZw' },
+  '대수 0305.사인법칙과 코사인법칙(2)(B)': { id: '1ikx13_BOjLU0igFO9lxNo2t1lMWOMvWm', sol: '1nURTkmywhnMWOxfMov3Q8PzkLJUU1RiX' },
+  '대수 0401.등차수열(1)(B)': { id: '11OhG-zuA2-Ox3o1hxmN6WtQjSBOqLSzT', sol: '1YYw1M5lpVQOBxvqoNQSC43dqG3V5ARv8' },
+  '대수 0401.등차수열(2)(B)': { id: '1B8g1X28XV1SHm6kPYdOMegfdXBKpyBQg', sol: '1ZT6xHEH7vHHMX6MW2IlIESe2yppegEZs' },
+  '대수 0402.등비수열(1)(B)': { id: '1bRNp1Eznga5gt6SZcDOYaZ-V_Lk8tNU3', sol: '1wSdtg1J-QYN53l2oINRWZHInJIOBNM__' },
+  '대수 0402.등비수열(2)(B)': { id: '15whDqzphmUyZRL2Zz2q9-DfGi751P6ui', sol: '15P3MmToNdWNJX1atA-BL-ThUlgETE04-' },
+  '대수 0403.수열의 합(1)(B)': { id: '1JT3qNZkUW_sRg5R24jHqD7dbNJYSDkRp', sol: '19cVH6BKKQ2GfRSBE6QrlBphvg77iN9w2' },
+  '대수 0403.수열의 합(2)(B)': { id: '1dsV--rms3P1Y-AiJl_KMMSjTgRzmqbV1', sol: '1_iGXM1tIRpN3ifgVMZ_oJ6Pe8X387T0K' },
+  '대수 0404.수열의 귀납적 정의(1)(B)': { id: '1xJ9-U2H9JvC_RjcGNVH1gtDVSdoaG-LP', sol: '1evmU4ZPsJLoMbBf8JMxHurm-JwHU33lm' },
+  '대수 0404.수열의 귀납적 정의(2)(B)': { id: '1vZCQ8diPeH26uZ-KIJeJrkFntb3oqzMB', sol: '1qGuRAh1k-7mFpeH_XdwqFSCUteZE1zzl' },
+  '중3-1 0101.제곱근의 뜻과 성질(1)(B)': { id: '18EDHUp0AgnhqqMKcdfLCl5baDCeBWoqE', sol: '1igZdDe1d4cfVNW5qaNH0WodCqqHr_Lzu' },
+  '중3-1 0101.제곱근의 뜻과 성질(2)(B)': { id: '1URvr1b6CapTRUuqhV5WRE1uIA7lMIKhP', sol: '1GhqLin8N-hooCNL7ar3bMJnmXGny-BZC' },
+  '중3-1 0102.무리수와 실수(1)(B)': { id: '19_KalFX4jApBUWb6X_T8Wx7tI_cOhfCk', sol: '1eAz0xExYPnw-5DmB5XhOZ2ndH7G1-aiU' },
+  '중3-1 0102.무리수와 실수(2)(B)': { id: '1Dsgy8bE2g6ytfFfzTGIMEy949LvCWOr6', sol: '1Kk7pCg4ldkhghg3AMTRach9QVwgkR6Id' },
+  '중3-1 0103.근호를 포함한 식의 계산(1) 곱셈과 나눗셈(1)(B)': { id: '1BJsYsEtchR5jDkr366WGxC-7s7oc23CW', sol: '13Jq6Mes8bWWuI3mXXa2LxWOmfH5q7FGW' },   // 드라이브 PDF 파일 이름: 중3-1 0103.근호를 포함한 식의 계산(1)(1)(B)
+  '중3-1 0103.근호를 포함한 식의 계산(1) 곱셈과 나눗셈(2)(B)': { id: '17n8z710DnuKSCLdn4krEbAm_Zl-wXQe3', sol: '1EcmnPO3PQ5iTchRbsrWiUz2Qzrnmtg2h' },   // 드라이브 PDF 파일 이름: 중3-1 0103.근호를 포함한 식의 계산(1)(2)(B)
+  '중3-1 0104.근호를 포함한 식의 계산(2) 덧셈과 뺄셈(1)(B)': { id: '1727ODUwC6q66yUNN1ZqK5HaQZt5tfH3B', sol: '1Fg8qWnVlEtrXNMIIl6EKTUVV8vk9c8F8' },   // 드라이브 PDF 파일 이름: 중3-1 0104.근호를 포함한 식의 계산(2)(1)(B)
+  '중3-1 0104.근호를 포함한 식의 계산(2) 덧셈과 뺄셈(2)(B)': { id: '1QmcKnAYS9qkCJndwVjlZ-zf6y0mDfY98', sol: '1r-RLXRJGga6M15LfsQ2BP9R66rFMLaLL' },   // 드라이브 PDF 파일 이름: 중3-1 0104.근호를 포함한 식의 계산(2)(2)(B)
+  '중3-1 0201.다항식의 곱셈(1)(B)': { id: '1N3CHq5kHyLfSLMgYLq2YKsZWSPrVUDXh', sol: '1z_Ps0nZLUar-t-q7s2WoprDgRL4vCnIR' },
+  '중3-1 0201.다항식의 곱셈(2)(B)': { id: '1yVMkJEGVcsxVkRA6jwyi2JRDd-RMSK_g', sol: '1rDR6hzmE_NIvBYAJWXC8ug2S4MFi0o5W' },
+  '중3-1 0202.인수분해(1)(1)(B)': { id: '1X4HMki35sqKjzM09NSmDWIzE4bNA4cRo', sol: '1rjYwKzv4pU5-UQeyovvwwKo-8b03U3h9' },
+  '중3-1 0202.인수분해(1)(2)(B)': { id: '1NgiV0jWaC20BE7FdOp2MW0EfABbn8S_J', sol: '1H_doIHPWfoHB7zLlnl-aZ_kslZsvnr1r' },
+  '중3-1 0203.인수분해(2)(1)(B)': { id: '1LAMEOHfX_sWygI45cL8AGU2z-w3fWWV1', sol: '1cIYUsPEXR2W0g1udW8wkwspRtN38KL-o' },
+  '중3-1 0203.인수분해(2)(2)(B)': { id: '1my2aDFvmiIsg0N6_ykmyu05jrXaArmvh', sol: '1mrMdkc293l6R7IcrPKjnUWM5absmAAc6' },
+  '중3-1 0301.이차방정식의 뜻과 풀이(1) 인수분해(1)(B)': { id: '1ASc6j6hiTibiPp1kgrFMr6VBPttP01lg', sol: '15OicFfs2G39FIwGaaG4mNXRUNZtOW33j' },   // 드라이브 PDF 파일 이름: 중3-1 0301.이차방정식의 뜻과 풀이(1)(1)(B)
+  '중3-1 0301.이차방정식의 뜻과 풀이(1) 인수분해(2)(B)': { id: '1oqccHhC1QIe5JmTVZD3GAHr69VLn-U9j', sol: '1GATxnbFBkyXnmM6Tre0vtR0fiG_abXKn' },   // 드라이브 PDF 파일 이름: 중3-1 0301.이차방정식의 뜻과 풀이(1)(2)(B)
+  '중3-1 0302.이차방정식의 풀이(2) 근의 공식과 판별식(1)(B)': { id: '1962xw4twwbKYcEALzKFpHKUu1SkiFWoZ', sol: '1rLfDe5LOV0cS2UbtJaxa45hJAnFMTMD5' },   // 드라이브 PDF 파일 이름: 중3-1 0302.이차방정식의 풀이(2)(1)(B)
+  '중3-1 0302.이차방정식의 풀이(2) 근의 공식과 판별식(2)(B)': { id: '1grTSvLRV5DFTYS-T6saropCnWsSBc6Bv', sol: '1Y6JiltJvs9sRvjiI7vL2sftVackKmR7u' },   // 드라이브 PDF 파일 이름: 중3-1 0302.이차방정식의 풀이(2)(2)(B)
+  '중3-1 0303.이차방정식의 활용(1)(B)': { id: '1z8-OV3EWsAi3qb2GyjkcH-PIQv7893N8', sol: '1eAl72Gz-Vg9_iAMiBNkan5ZuD53hP1Jb' },
+  '중3-1 0303.이차방정식의 활용(2)(B)': { id: '1183YVR1HwMiEPpANBmGKgK-0kG-mlQgY', sol: '1H8lndNL7hL46BpKnEH88neFN__uXrubj' },
+  '중3-1 0401.이차함수와 그 그래프(1) 표준형(1)(B)': { id: '1y9IdMvKlcD3kFS0KA43u_9Q1kOIZR36Y', sol: '1DmAr3DYbdPIJ4fniib3Jg8ZSAq6OdYPU' },   // 드라이브 PDF 파일 이름: 중3-1 0401.이차함수와 그 그래프(1)(1)(B)
+  '중3-1 0401.이차함수와 그 그래프(1) 표준형(2)(B)': { id: '1nCR8aXVUJm-6GYuyhO9RD09jnAmZY2u0', sol: '1c_rBw8RISaBluOXh3LSrMq32eFHBIRke' },   // 드라이브 PDF 파일 이름: 중3-1 0401.이차함수와 그 그래프(1)(2)(B)
+  '중3-1 0402.이차함수와 그 그래프(2) 일반형(1)(B)': { id: '1XO2tdgsXLR5dwaa4C9LK1yQvl5bKZJJO', sol: '1i_xr3fXuEvJxf6bch6n9T57brljOwQQk' },   // 드라이브 PDF 파일 이름: 중3-1 0402.이차함수와 그 그래프(2)(1)(B)
+  '중3-1 0402.이차함수와 그 그래프(2) 일반형(2)(B)': { id: '1YAo1g9fCJAR1kVwYDvzslf7H4lWEfhzZ', sol: '11-d-Sh7Gogv6PUGQKAh6v164ubo4dIlg' },   // 드라이브 PDF 파일 이름: 중3-1 0402.이차함수와 그 그래프(2)(2)(B)
+  '중3-1 0403.이차함수의 식 구하기와 활용(1)(B)': { id: '1BvK899NXewJJg3GiI_fsatlJzqt6JDTe', sol: '1kqjwOBsnhln7pHtEKJQZBfyIbbGncAFT' },
+  '중3-1 0403.이차함수의 식 구하기와 활용(2)(B)': { id: '1wMm1j8_wHQejwG-5cbgonq0gKFWmsEAl', sol: '1ZRuQmBOk2qJQrfyjv5d8pTbmzXNFON8o' },
+  '중3-2 0101.삼각비(1)(B)': { id: '1QdYnJ58MY2uFPYrKx559meuAYvoghIrt', sol: '1pBNW5xpuIuz_6mkbaRZru9hjHvmzzM3d' },
+  '중3-2 0101.삼각비(2)(B)': { id: '1I01FPfYJSUt0b-qR3ndzMbCkigh1kJoG', sol: '1cc3L3dAt8HWcyn2CVnpWkLspcllMygy8' },
+  '중3-2 0101.삼각비(3)(B)': { id: '1oyfL_YXM7FEl1ow6mlutH39CPmUBo2YJ', sol: '1rrs62jtr81w60AeRP-PHIaktKwU5b_z9' },
+  '중3-2 0102.삼각비의 활용(1)(1)(B)': { id: '1xdIidFBFZHDyPOxCI5EZCdbh6-ph_R8z', sol: '1NAmJvR2C3y_3lptq2rlzcYE02wogCAQH' },
+  '중3-2 0102.삼각비의 활용(1)(2)(B)': { id: '1u_ePihCM1x_fgJGpFI4hplPLsloPO061', sol: '1w4jj8qRxP_yPtjU4ymaaC4R1LqBVfhJP' },
+  '중3-2 0103.삼각비의 활용(2)(1)(B)': { id: '1GRINZlmvIceT9Ac1Q_ZXUVGlfp8V0xOw', sol: '1_udHDZqdU9a2lHF3eFblu0A0NIYepwRT' },
+  '중3-2 0103.삼각비의 활용(2)(2)(B)': { id: '1Iu_n5DGtigHxMKc9Fih8AFW4R3674kZz', sol: '1S74gmRIU055EVRiz9L0KzWhCE2TIamrM' },
+  '중3-2 0201.원과 직선(1)(B)': { id: '17sO77AkUAszF2vLzfCWEWMDnOjV8lUjC', sol: '17BLKf9UdOQGCZT404pmcFHHcDSCemHVh' },
+  '중3-2 0201.원과 직선(2)(B)': { id: '1hhtTzcBOXxmsDbnPFa81QtG9BY9ltIOv', sol: '1OZOSHFU9JiIJ34Ga4qsrDkcGhe_uzOrU' },
+  '중3-2 0202.원주각(1)(B)': { id: '1iUWpjiJOeNJwlOq9Hl0e9v3_iV9gzUW0', sol: '135HPEaFF5KJK2IOwGjy4WzPyEkJfvpgn' },
+  '중3-2 0202.원주각(2)(B)': { id: '10I8oSNqWE5sldhUnvvi4iYE1DnDCxFlg', sol: '1kCrlOopt2cV7AUVWlELrze8N2FvqHfXq' },
+  '중3-2 0203.원주각의 활용(1)(B)': { id: '1aHvYpDXVCSbA0DjuDAzpgUV5SR7axiRs', sol: '1kfcZyffGevQgazWfgxYLfqErcYAbg7lj' },
+  '중3-2 0203.원주각의 활용(2)(B)': { id: '1hujKc6xsafa7FN-tkvISa17Bdzc4Umsp', sol: '1vitGPpYLzgY2qzG-U9bEmX1B6LS7CU63' },
+  '중3-2 0301.대푯값과 산포도(1)(B)': { id: '1sIb39hkP-KyjkeCLPfJBdLGrBHEuXGDQ', sol: '1C_loYfzynVx1eKcrdDIbvyL8347U6Lhi' },
+  '중3-2 0301.대푯값과 산포도(2)(B)': { id: '1JFw7xTwhU1BEJfuzv4Yv3XhFAbIeRRXg', sol: '1m--Zyoq_CoOY3AP0FSaOBZDw7UFXcHVA' },
+  '중3-2 0302.산점도와 상관관계(1)(B)': { id: '1VlKE1OsieW1p-3XtF4NDS3ZA7SUnmAu8', sol: '1zoJa7O7xn1PaEy-2pGPglNMIU1NVhdab' },
+  '중3-2 0302.산점도와 상관관계(2)(B)': { id: '1TICe2FxA8FvFpb8qRRCyrZ6yJl3Yz4Rn', sol: '16nN1m0IfYnQyD_w0QANyupZ34BfLn-tV' },
 };
 
-/* 회차가 기본 2개보다 많은 단원 — 유형 20개+ 단원(공통수학2 0203 집합의 연산 · 중3-1 0201 다항식의 곱셈 이 (3)(B) 3종 · v120).
+/* 회차가 기본 2개보다 많은 단원 — 실제 드라이브 PDF 파일 기준(v126):
+ *   · 공통수학2 0203 집합의 연산 (3)(B) 3종
+ *   · 중3-2 0101 삼각비 (3)(B) 3종
+ * v120 에서 3회차로 두었던 중3-1 0201 다항식의 곱셈 은 (3)(B) PDF 가 드라이브에 없어 2회차로 되돌렸습니다
+ * (ClassIQ 27종 중 26종만 PDF 로 올라옴).
  * 나중에 다른 단원도 (3)(B) PDF 가 생기면 DAILY_TEST_PDF_MAP 에 ID 를 넣거나
  * 여기에 `'과목 코드': 3` 한 줄을 더하면 회차 버튼이 늘어납니다. */
-var DAILY_TEST_EXTRA_ROUNDS = { '공통수학2 0203': 3, '중3-1 0201': 3 };
+var DAILY_TEST_EXTRA_ROUNDS = { '공통수학2 0203': 3, '중3-2 0101': 3 };
 var DAILY_TEST_ROUND_MAX = 5;
 
 var DAILY_KEY_LAST = 'mj_daily_last_v1';   // 기기에 마지막으로 고른 과목·단원·회차
@@ -82,6 +215,26 @@ function dailyPdfUrl(testName, mode){
   return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/' + (mode === 'preview' ? 'preview' : 'view');
 }
 
+/** DAILY_TEST_PDF_MAP 에서 그 시험지의 해설지(_해설지.pdf) Drive File ID — 없으면 ''
+ *  (맵 값이 { id, sol } 객체일 때만 sol 을 읽습니다. 문자열 값은 시험지 ID 하나뿐입니다) */
+function dailySolId(testName){
+  var map = (typeof DAILY_TEST_PDF_MAP !== 'undefined' && DAILY_TEST_PDF_MAP) ? DAILY_TEST_PDF_MAP : null;
+  if (!map) return '';
+  var k = String(testName == null ? '' : testName).trim();
+  if (!k) return '';
+  if (!Object.prototype.hasOwnProperty.call(map, k)) return '';
+  var v = map[k];
+  if (!v || typeof v !== 'object') return '';
+  return String(v.sol || v.solution || '').trim();
+}
+
+/** 해설지 Drive 주소 — mode 'view'(새 탭 보기) · 'preview' */
+function dailySolUrl(testName, mode){
+  var id = dailySolId(testName);
+  if (!id) return '';
+  return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/' + (mode === 'preview' ? 'preview' : 'view');
+}
+
 /** 과목의 단원 목록 — [{code:'0101', mid:'두 점 사이의 거리', no, major}] (교재목차 그대로 · noteUnitCodes) */
 function dailyUnitList(subj){
   if (typeof noteUnits !== 'function' || typeof noteUnitCodes !== 'function') return [];
@@ -100,7 +253,7 @@ function dailyUnitMid(subj, code){
   return '';
 }
 
-/** 그 단원의 회차 수 — 기본 2 · DAILY_TEST_EXTRA_ROUNDS(공통수학2 0203 · 중3-1 0201 → 3) · PDF 맵에 더 높은 회차가 있으면 그 회차까지 */
+/** 그 단원의 회차 수 — 기본 2 · DAILY_TEST_EXTRA_ROUNDS(공통수학2 0203 · 중3-2 0101 → 3) · PDF 맵에 더 높은 회차가 있으면 그 회차까지 */
 function dailyRoundsFor(subj, code, mid){
   var n = 2;
   if (!subj || !code || !mid) return n;
@@ -591,16 +744,25 @@ function dailyRender(){
     ? '<span class="dnl">선택한 시험지</span><b class="dnt">' + esc(tn) + '</b>'
     : '<span class="dnl">선택한 시험지</span><b class="dnt">단원을 골라 주세요</b>';
 
-  /* PDF 상태 — File ID 가 있으면 열기·인쇄, 없으면 PDF 대기 */
+  /* PDF 상태 — 시험지·해설지 ID 가 있으면 바로 열기(📄 시험지 PDF · 📘 해설지 · 🖨️ 인쇄), 없으면 PDF 대기 */
   var pid = dailyPdfId(tn);
+  var sid = dailySolId(tn);
   var pb = $('#dailyPdf');
   if (pb){
-    if (pid){
+    if (pid || sid){
       pb.className = 'dpdf ok';
-      pb.innerHTML =
-        '<span class="dpdfb ok">📄 PDF 연결됨</span>' +
-        '<a class="btn primary mini dopen" target="_blank" rel="noopener" href="' + esc(dailyPdfUrl(tn, 'view')) + '">📄 PDF 열기</a>' +
-        '<a class="btn ghost mini dprint" target="_blank" rel="noopener" href="' + esc(dailyPdfUrl(tn, 'preview')) + '" title="Drive 미리보기를 새 탭으로 엽니다 — 미리보기 도구 모음의 🖨️ 인쇄를 누르세요">🖨️ 인쇄</a>';
+      var ph = '';
+      if (pid){
+        ph += '<a class="btn primary mini dopen" target="_blank" rel="noopener" href="' + esc(dailyPdfUrl(tn, 'view')) + '" title="시험지 PDF — Google Drive 새 탭에서 엽니다">📄 시험지 PDF</a>';
+      }
+      if (sid){
+        ph += '<a class="btn ghost mini dsol" target="_blank" rel="noopener" href="' + esc(dailySolUrl(tn, 'view')) + '" title="해설지 _해설지.pdf — Google Drive 새 탭에서 엽니다">📘 해설지</a>';
+      }
+      if (pid){
+        ph += '<a class="btn ghost mini dprint" target="_blank" rel="noopener" href="' + esc(dailyPdfUrl(tn, 'preview')) + '" title="시험지 Drive 미리보기를 새 탭으로 엽니다 — 미리보기 도구 모음의 🖨️ 인쇄를 누르세요">🖨️ 인쇄</a>';
+      }
+      if (pid && !sid) ph += '<span class="dpdfn">해설지 대기</span>';
+      pb.innerHTML = ph;
     } else {
       pb.className = 'dpdf wait';
       pb.innerHTML = '<span class="dpdfb wait">📄 PDF 대기</span><span class="dpdfn">한컴 PDF 업로드 후 연결됩니다</span>';
