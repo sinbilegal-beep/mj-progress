@@ -13,6 +13,8 @@
  *        서버(apiPrepSetPdfs)가 Drive 에서 찾아 주면 pdf-lib 으로 PDF 1개로 합쳐 인쇄 창을 띄웁니다.
  * v83 — 양면 인쇄용 빈 페이지: 한 자료 묶음(블랭크 · 필수예제)이 홀수 쪽으로 끝나고 다음 자료가 남아 있으면
  *        빈 페이지 1장을 넣어 다음 자료가 새 종이 앞면(홀수 쪽)에서 시작하게 합니다.
+ * v131 — 개념노트 모달을 열 때 과목을 「직전 수업 과목」으로 자동 선택합니다(noteAutoSubject):
+ *        오늘 줄 글 → 최신 누적기록(최신순으로 [개념노트]·단원 키워드가 맞는 과목) → 교재진도 최근 수정일시 → 예전 최다 언급 순.
  */
 var NOTE = { open: false, name: '', subject: '', busy: 0, touched: false,
   fromInput: false, auto: {}, rowEl: {}, dirty: {}, drawT: 0, savedT: 0, seq: 0, applied: 0,
@@ -345,9 +347,106 @@ function noteHints(name, subject){
   });
   return out;
 }
-/** 학생의 누적기록에서 가장 많이 언급된 과목 (없으면 저장된 진도가 있는 과목, 그것도 없으면 첫 과목) */
+/* ── v131 — 개념노트 모달을 열 때 「직전 수업 과목」 자동 선택 ────────────────
+ * 예전 noteAutoSubject 는 누적기록 전체에서 단원 키워드가 가장 많이 언급된 과목을 골라
+ * 옛날 과목(딴 곳)이 최근 과목보다 많이 나오면 그 옛 과목으로 열렸습니다.
+ * 이제는 순서대로 — ① 오늘 줄(오늘 진도 입력)에 적힌 과목/단원 ② 최근 누적기록을 최신순으로 훑어
+ * 가장 최근에 나온 [개념노트] 또는 단원 키워드가 맞는 과목 ③ 교재진도(bookProgAt · bookUnitAt)의
+ * 가장 최근 수정일시가 있는 과목 ④ (그것도 없을 때만) 예전처럼 많이 언급된 과목 → 진도 있는 과목 → 첫 과목.
+ */
+/** 글 안에서 과목 이름·단원 이름이 맞는 과목 찾기 — [개념노트] 줄 우선 → 과목 이름(긴 이름 먼저) → 단원 키워드가 가장 많이 맞는 과목. 없으면 '' */
+function noteSubjectMatch(text, subs){
+  var raw = String(text == null ? '' : text), t = noteNorm(raw);
+  if (!t) return '';
+  subs = subs || noteSubjects();
+  if (!subs.length) return '';
+  /* 과목 이름이 그대로 나오면 — '대수(심화)' 가 '대수' 보다 먼저 (긴 이름 먼저) */
+  var byLen = subs.slice().sort(function(a, b){ return noteNorm(b).length - noteNorm(a).length; });
+  for (var i = 0; i < byLen.length; i++){
+    var ns = noteNorm(byLen[i]);
+    if (ns.length >= 2 && t.indexOf(ns) >= 0) return byLen[i];
+  }
+  /* 단원 이름 키워드가 가장 많이 맞는 과목 (동점이면 더 긴 키워드가 맞은 과목) */
+  var best = '', bn = 0, bl = 0;
+  subs.forEach(function(s){
+    var n = 0, long = 0;
+    noteUnits(s).forEach(function(u){
+      var ks = noteKeywords(u.mid), hit = false;
+      for (var j = 0; j < ks.length; j++){
+        if (ks[j].length >= 2 && t.indexOf(ks[j]) >= 0){ hit = true; if (ks[j].length > long) long = ks[j].length; }
+      }
+      if (hit) n++;
+    });
+    if (n > bn || (n === bn && n > 0 && long > bl)){ bn = n; bl = long; best = s; }
+  });
+  return best;
+}
+/** 글 안에서 과목 찾기 — `[개념노트]` 로 시작하는 줄이 있으면 그 줄을 먼저 봅니다 */
+function noteSubjectInText(text){
+  var s = String(text == null ? '' : text);
+  if (!s.trim()) return '';
+  var lines = s.split(/\r?\n/), i, hit;
+  for (i = 0; i < lines.length; i++){
+    if (lines[i].trim().indexOf(NOTE_TODAY_TAG) === 0){
+      hit = noteSubjectMatch(lines[i].replace(NOTE_TODAY_TAG, ' '));
+      if (hit) return hit;
+    }
+  }
+  return noteSubjectMatch(s);
+}
+/** 그 학생 오늘 줄의 오늘 진도 입력 글 (화면 textarea 값 → 저장된 기록 → 초안) */
+function noteTodayText(name){
+  try {
+    var tr = (typeof rowByName === 'function') ? rowByName(name) : null;
+    if (tr){
+      var ta = tr.querySelector('td.today textarea');
+      if (ta && String(ta.value || '').trim()) return String(ta.value);
+    }
+    var rec = (typeof recOn === 'function') ? recOn(name, S.date, '') : null;
+    if (rec && String(rec.content || '').trim()) return String(rec.content);
+    var d = (S.drafts || {})[k2(S.date, name)];
+    if (d && String(d.content || '').trim()) return String(d.content);
+  } catch(e){}
+  return '';
+}
+/** 최근 누적기록(날짜 내림차순 — S.idx)을 최신순으로 훑어 처음 맞는 과목 — 오늘 이후 날짜는 건너뜀 */
+function noteHistSubject(name){
+  var list = (S.idx && S.idx[name]) || [];
+  for (var i = 0; i < list.length; i++){
+    var r = list[i];
+    if (!r) continue;
+    if (S.date && r.date && String(r.date) > String(S.date)) continue;
+    var hit = noteSubjectInText(r.content) || noteSubjectInText(r.note);
+    if (hit) return hit;
+  }
+  return '';
+}
+/** 교재진도(bookProgAt) · 단원 완료일시(bookUnitAt) 중 가장 최근 수정일시가 있는 과목 */
+function noteLatestProgSubject(name, subs){
+  var at = ((S.bookProgAt || {})[S.t] || {})[name] || {};
+  var un = ((S.bookUnitAt || {})[S.t] || {})[name] || {};
+  var best = '', bt = '';
+  subs.forEach(function(s){
+    var v = String(at[s] == null ? '' : at[s]);
+    var um = un[s] || {};
+    Object.keys(um).forEach(function(k){ var x = String(um[k] || ''); if (x > v) v = x; });
+    if (v && v > bt){ bt = v; best = s; }
+  });
+  return best;
+}
+/** 학생의 「직전 수업 과목」 — ① 오늘 줄 글 ② 최신 누적기록 ③ 교재진도 최근 수정 ④ 예전처럼 많이 언급 → 진도 → 첫 과목 */
 function noteAutoSubject(name){
-  var subs = noteSubjects(), best = '', n = 0;
+  var subs = noteSubjects();
+  if (!subs.length) return '';
+  if (name){
+    var hit = noteSubjectInText(noteTodayText(name));
+    if (hit && subs.indexOf(hit) >= 0) return hit;
+    hit = noteHistSubject(name);
+    if (hit && subs.indexOf(hit) >= 0) return hit;
+    hit = noteLatestProgSubject(name, subs);
+    if (hit) return hit;
+  }
+  var best = '', n = 0;
   subs.forEach(function(s){
     var c = Object.keys(noteHints(name, s)).length;
     if (c > n){ n = c; best = s; }

@@ -865,19 +865,38 @@ function lastRecHtml(r, older){
     (!older && r.memo ? '<div class="lm" title="' + esc(r.memo) + '">🔒 내부메모 · ' + esc(r.memo) + '</div>' : '') +
   '</div>';
 }
-/** v71 — 지난 수업 칸: 직전 수업 1~2건(날짜·진도·과제/특이사항)을 작게 쌓아 보여 줍니다. 최신 1건이 맨 위. */
+/** v131 — 지난 수업 칸 「📥 직전 오답노트」 — 오늘 줄 제외(S.date 이전) 누적기록에서 가장 최근 [오답노트: 시험지명 | URL] 1건.
+ *  · Drive 파일 ID 가 있으면 `📥 직전 오답노트`(uc?export=download · 바로 다운로드) · 아니면 `📄 직전 오답노트`(새 탭).
+ *  · 여러 건이면 `+N건` 버튼 — 누르면 🔍 학생별 진도 조회 「오답노트 모음」으로 이동(onRowAction act='lnoteopen'). */
+function lastNoteHtml(name){
+  if (typeof dailyNoteVaultList !== 'function') return '';
+  var all = dailyNoteVaultList(name).filter(function(x){ return x.date && String(x.date) < String(S.date); });
+  if (!all.length) return '';
+  var nx = all[0], ndl = nx.dl || '';
+  var dts = nx.date ? nx.date.slice(5).replace('-', '.') : '';
+  var nm = nx.test || '오답노트';
+  return '<div class="lnote" data-lnote>' +
+    (ndl
+      ? '<a class="lnote-dl" href="' + esc(ndl) + '" download rel="noopener" title="' + esc('직전 오답노트 · ' + nm + ' (' + dts + ') — Google Drive에서 바로 다운로드') + '">📥 직전 오답노트</a>'
+      : '<a class="lnote-dl" target="_blank" rel="noopener" href="' + esc(nx.view) + '" title="' + esc('직전 오답노트 · ' + nm + ' (' + dts + ') — 새 탭에서 엽니다') + '">📄 직전 오답노트</a>') +
+    '<span class="lnote-t" title="' + esc(nm + ' · ' + dts) + '">' + esc(nm) + ' <b>' + esc(dts) + '</b></span>' +
+    (all.length > 1 ? '<button type="button" class="lnote-more" data-act="lnoteopen" title="학생별 진도 조회 오답노트 모음으로 이동">+' + all.length + '건</button>' : '') +
+    '</div>';
+}
+/** v71 — 지난 수업 칸: 직전 수업 1~2건(날짜·진도·과제/특이사항)을 작게 쌓아 보여 줍니다. 최신 1건이 맨 위. · v131 📥 직전 오답노트 */
 function lastCellHtml(name){
   var recs = recentBefore(name, S.date, 2).filter(function(r){
     return !!(r.content || r.note || r.memo || r.test);
   });
+  var lnote = lastNoteHtml(name);
   if (recs.length){
     var latest = recs[0];
     var html = recs.map(function(r, i){ return lastRecHtml(r, i > 0); }).join('');
     html += '<button class="copy" data-act="copy"' + (latest.content ? '' : ' disabled') + '>↩ 지난 진도 그대로</button>';
-    return html;
+    return html + lnote;
   }
   return '<div class="lc none">이전 기록 없음</div>' +
-    '<button class="copy" data-act="copy" disabled>↩ 지난 진도 그대로</button>';
+    '<button class="copy" data-act="copy" disabled>↩ 지난 진도 그대로</button>' + lnote;
 }
 
 /* ═════════════════ v91 · 🖨️ 출력됨 · ↪️ 이어서 보관 배지 (학생별 · 다음 수업에도 자동 표시 · 1안 + 2안 + 3안) ═════════════════
@@ -1644,7 +1663,7 @@ function rowFor(name, idx, total, isSpRow, entry){
     '<td class="test"><div class="dtbar">' +
       '<button type="button" class="qb daily" data-act="daily" title="일일테스트 시험지를 고르고 클큐 오답번호를 기록합니다 — 고른 시험지 이름은 이 학생의 일일테스트 시험명 칸에 넣습니다">📝 시험지·오답</button>' +
       '<span class="qbprev' + (wprev ? '' : ' hidden') + '" data-qbprev' + (wprev ? ' title="' + esc('오늘 클큐 오답번호 · ' + wprev.test) + '"' : '') + '>' + (wprev ? esc(dailyWrongLabel(wprev.wrong)) : '') + '</span>' +   /* v121 — 오답: 3, 7, 11 / 만점 */
-      '<a class="qbnote' + (nprev ? '' : ' hidden') + '" data-qbnote' + (nprev ? ' target="_blank" rel="noopener" href="' + esc(nprev.view) + '" title="' + esc('오늘 오답노트' + (nprev.test ? ' · ' + nprev.test : '') + ' — 새 탭에서 엽니다') + '"' : '') + '>오답노트</a>' +   /* v130 — 오답노트 배지(새 탭) */
+      '<a class="qbnote' + (nprev ? '' : ' hidden') + '" data-qbnote' + (nprev ? ((nprev.dl || (typeof dailyNoteDownloadUrl === 'function' ? dailyNoteDownloadUrl(nprev.url) : '')) ? ' href="' + esc(nprev.dl || dailyNoteDownloadUrl(nprev.url)) + '" download rel="noopener" title="' + esc('오늘 오답노트' + (nprev.test ? ' · ' + nprev.test : '') + ' — 바로 다운로드') + '"' : ' target="_blank" rel="noopener" href="' + esc(nprev.view) + '" title="' + esc('오늘 오답노트' + (nprev.test ? ' · ' + nprev.test : '') + ' — 새 탭에서 엽니다') + '"') : '') + '>' + (nprev && (nprev.dl || (typeof dailyNoteDownloadUrl === 'function' ? dailyNoteDownloadUrl(nprev.url) : '')) ? '📥 바로 다운로드' : '오답노트') + '</a>' +   /* v130 — 오답노트 배지 · v131 Drive 파일은 📥 바로 다운로드 */
     '</div><div class="ttp">' +
       '<input type="text" class="tp-n" autocomplete="off" placeholder="시험명 (예: 고차방정식)" title="시험명만 써도 되고, 점수와 함께 써도 됩니다. 예: 일일테스트, 고차방정식 — 이 내용은 학부모 문자에도 함께 들어갑니다." value="' + esc(tp.name) + '">' +
       '<input type="text" class="tp-s" autocomplete="off" placeholder="점수 (예: 8/10, 85점)" title="점수만 써도 되고, 시험명과 함께 써도 됩니다. 예: 8/10, 85점 — 이 내용은 학부모 문자에도 함께 들어갑니다." value="' + esc(tp.score) + '">' +
@@ -1703,17 +1722,29 @@ function patchRow(tr){
     wqEl.textContent = wq ? dailyWrongLabel(wq.wrong) : '';
     wqEl.title = wq ? ('오늘 클큐 오답번호 · ' + wq.test) : '';
   }
-  var nqEl = tr.querySelector('.qbnote');      // v130 — 오답노트 배지(.qbnote)도 지금 메모로
+  var nqEl = tr.querySelector('.qbnote');      // v130 — 오답노트 배지(.qbnote)도 지금 메모로 · v131 Drive 파일은 📥 바로 다운로드
   if (nqEl){
     var nq = (typeof dailyNoteLatest === 'function') ? dailyNoteLatest(mta ? mta.value : '') : null;
     nqEl.classList.toggle('hidden', !nq);
     if (nq){
-      nqEl.setAttribute('href', nq.view);
-      nqEl.setAttribute('target', '_blank');
-      nqEl.setAttribute('rel', 'noopener');
-      nqEl.title = '오늘 오답노트' + (nq.test ? ' · ' + nq.test : '') + ' — 새 탭에서 엽니다';
+      var nqDl = nq.dl || (typeof dailyNoteDownloadUrl === 'function' ? dailyNoteDownloadUrl(nq.url) : '');
+      if (nqDl){
+        nqEl.setAttribute('href', nqDl);
+        if (nqEl.removeAttribute) nqEl.removeAttribute('target');
+        nqEl.setAttribute('download', '');
+        nqEl.setAttribute('rel', 'noopener');
+        nqEl.title = '오늘 오답노트' + (nq.test ? ' · ' + nq.test : '') + ' — 바로 다운로드';
+      } else {
+        nqEl.setAttribute('href', nq.view);
+        nqEl.setAttribute('target', '_blank');
+        if (nqEl.removeAttribute) nqEl.removeAttribute('download');
+        nqEl.setAttribute('rel', 'noopener');
+        nqEl.title = '오늘 오답노트' + (nq.test ? ' · ' + nq.test : '') + ' — 새 탭에서 엽니다';
+      }
+      nqEl.textContent = nqDl ? '📥 바로 다운로드' : '오답노트';
     } else {
-      if (nqEl.removeAttribute) nqEl.removeAttribute('href');
+      if (nqEl.removeAttribute){ nqEl.removeAttribute('href'); nqEl.removeAttribute('target'); nqEl.removeAttribute('download'); }
+      nqEl.textContent = '오답노트';
       nqEl.title = '';
     }
   }
@@ -1934,6 +1965,16 @@ function onRowAction(e){
   if (!tr) return;
   var act = btn.dataset.act;
 
+  if (act === 'lnoteopen'){            // v131 — 지난 수업 칸 +N건 → 🔍 학생별 진도 조회 「오답노트 모음」으로 이동
+    if (e.stopPropagation) e.stopPropagation();
+    var lvnm = tr ? tr.dataset.name : '';
+    if (lvnm && typeof selectStudent === 'function'){
+      if (typeof showTab === 'function') showTab('lookup');
+      selectStudent(lvnm);
+      try { var lvEl = document.getElementById('lkVault'); if (lvEl && lvEl.scrollIntoView) lvEl.scrollIntoView({ block: 'center' }); } catch(eLV){}
+    }
+    return;
+  }
   if (act === 'rowmenu'){              // v92 — ⋮ 줄 메뉴 (🖨️ 출력됨 · ↪️ 이어서 보관 열기/관리)
     rowMenuToggle(tr.dataset.name, btn);
     return;

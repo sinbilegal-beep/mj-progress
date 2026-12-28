@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=130">
-<link rel="stylesheet" href="css/theme-braun.css?v=130">
+<link rel="stylesheet" href="css/app.css?v=131">
+<link rel="stylesheet" href="css/theme-braun.css?v=131">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v130</div>
+      <div class="s">v131</div>
     </div>
   </div>
   <div class="tbar">
@@ -763,7 +763,14 @@
        · v130 `#dailyNote` — 📄 오답노트: 오늘 줄 🔒 교사 메모(F열 · 학부모 비공개)의 `[오답노트: 시험지 | https://…]`(또는 `[오답노트: https://…]`) 태그를 읽어
          고른 시험지의 오답노트가 있으면 `📄 오답노트 열기`(Drive view 새 탭) · `🖨️ 오답노트 출력`(Drive preview 새 탭 → 🖨️ 인쇄) 버튼을 보여 주고,
          없으면 「아직 생성된 오답노트가 없습니다 — 오답 입력 후 자동 생성됩니다」 안내만 보여 줍니다(https:// 주소만 · javascript: 등 차단).
-         학생 줄 `.dtbar` 에는 오답노트가 있는 줄만 `오답노트` 배지(.qbnote · 누르면 새 탭으로 열기). 학부모 문자·진도 링크에는 clqStrip 이 태그를 지웁니다. -->
+         학생 줄 `.dtbar` 에는 오답노트가 있는 줄만 `오답노트` 배지(.qbnote · 누르면 새 탭으로 열기). 학부모 문자·진도 링크에는 clqStrip 이 태그를 지웁니다.
+     · v131 `📝 오답번호 기록하기`(#dailyWrongRec) — 태그를 교사 메모에 넣고 그 줄을 시트에 바로 저장(saveRows → apiSave · v129 초기화와 같은 줄 저장).
+       토스트 `「{시험지}」 오답({번호})을 기록하고 시트에 저장했습니다.`(다 맞으면 `만점`). 이미 같은 태그가 저장돼 있으면 다시 저장하지 않습니다.
+     · v131 📥 바로 다운로드 — Drive 파일 ID 가 있는 [오답노트] 태그는 #dailyNote 첫 버튼·학생 줄 .qbnote 배지가
+       `https://drive.google.com/uc?export=download&id=<ID>` 로 바로 받습니다(라벨 `📥 바로 다운로드` · 🖨️ 출력 버튼은 그대로).
+     · v131 🔍 학생별 진도 조회 「오답노트 모음」 — 그 학생 누적기록의 [오답노트] 태그를 최신 날짜순으로 모아(날짜 · 시험지명 · 📥 다운로드 · 🖨️ 출력).
+     · v131 📥 직전 오답노트 — 「오늘의 수업 입력」 학생 카드 「지난 수업 내용」 칸(td.last)에 오늘 줄을 뺀 가장 최근 [오답노트] 1건을
+       `📥 직전 오답노트`(Drive 바로 다운로드)로 표시 · 여러 건이면 `+N건`(누르면 학생별 진도 조회 오답노트 모음). -->
 <div class="modal hidden" id="dailyModal">
   <div class="sheet daily" role="dialog" aria-labelledby="dailyTitle">
     <div class="mhead dailyhead">
@@ -788,7 +795,7 @@
         <input type="text" id="dailyWrongInput" class="dwinput" autocomplete="off" inputmode="text" placeholder="예: 3, 7, 11 (다 맞으면 비워둠)" aria-label="클큐 오답번호 — 틀린 번호">
         <div class="dwchips" id="dailyWrongChips" role="group" aria-label="1~12번 빠른 선택"></div>
         <div class="dwacts">
-          <button type="button" class="btn primary mini dwrec" id="dailyWrongRec" title="고른 시험지 이름과 오답번호를 오늘 줄의 🔒 교사 메모(학부모 비공개)에 [클큐오답: 시험지 | 번호] 로 기록합니다 — 저장은 줄의 저장 버튼">📝 오답번호 기록하기</button>
+          <button type="button" class="btn primary mini dwrec" id="dailyWrongRec" title="고른 시험지 이름과 오답번호를 오늘 줄의 🔒 교사 메모(학부모 비공개)에 [클큐오답: 시험지 | 번호] 로 기록하고 시트에 바로 저장합니다">📝 오답번호 기록하기</button>
           <button type="button" class="btn ghost mini dwrst" id="dailyWrongReset" title="입력한 오답번호와 1~12번 선택을 모두 비웁니다 — 오늘 줄의 🔒 교사 메모에 저장된 이 시험지의 [클큐오답] 태그가 있으면 먼저 확인한 뒤 그 태그만 지우고 시트에 저장합니다">🗑️ 초기화</button>
           <span class="dwprev none" id="dailyWrongPrev">오늘 기록 없음</span>
         </div>
@@ -978,21 +985,21 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=130"></script>
-<script src="js/08-datepicker.js?v=130"></script>
-<script src="js/10-core.js?v=130"></script>
-<script src="js/20-cache.js?v=130"></script>
-<script src="js/30-queue.js?v=130"></script>
-<script src="js/40-exams.js?v=130"></script>
-<script src="js/45-common.js?v=130"></script>
-<script src="js/50-input.js?v=130"></script>
-<script src="js/55-roster.js?v=130"></script>
-<script src="js/60-lookup.js?v=130"></script>
-<script src="js/65-files.js?v=130"></script>
-<script src="js/70-note.js?v=130"></script>
-<script src="js/75-daily.js?v=130"></script>
-<script src="js/80-todo.js?v=130"></script>
-<script src="js/90-events.js?v=130"></script>
-<script src="js/99-boot.js?v=130"></script>
+<script src="js/00-api.js?v=131"></script>
+<script src="js/08-datepicker.js?v=131"></script>
+<script src="js/10-core.js?v=131"></script>
+<script src="js/20-cache.js?v=131"></script>
+<script src="js/30-queue.js?v=131"></script>
+<script src="js/40-exams.js?v=131"></script>
+<script src="js/45-common.js?v=131"></script>
+<script src="js/50-input.js?v=131"></script>
+<script src="js/55-roster.js?v=131"></script>
+<script src="js/60-lookup.js?v=131"></script>
+<script src="js/65-files.js?v=131"></script>
+<script src="js/70-note.js?v=131"></script>
+<script src="js/75-daily.js?v=131"></script>
+<script src="js/80-todo.js?v=131"></script>
+<script src="js/90-events.js?v=131"></script>
+<script src="js/99-boot.js?v=131"></script>
 </body>
 </html>

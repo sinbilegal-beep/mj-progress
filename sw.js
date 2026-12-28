@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v130)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v131)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -171,34 +171,42 @@
  *          #dailyModal 클큐 오답번호 아래 `📄 오답노트 열기`(Drive view 새 탭) · `🖨️ 오답노트 출력`(Drive preview 새 탭 → 🖨️ 인쇄) 버튼 표시
  *        · 오답노트가 없으면 「아직 생성된 오답노트가 없습니다 — 오답 입력 후 자동 생성됩니다」 안내만 · URL 은 https:// 만 허용(javascript: 등 차단)
  *        · 학생 줄 td.test .dtbar — 오답노트가 있는 줄만 `오답노트` 배지(.qbnote · 새 탭으로 열기) · clqStrip 이 [오답노트: …] 태그도 제거(학부모 문자·진도 링크 미노출)
- *        · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v130 · 에셋 ?v=130 · SW 캐시 mj-shell-v66
+ *        · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v130 · 에셋 ?v=131 · SW 캐시 mj-shell-v66
+ * v131 — 📝 오답번호 기록하기 자동 저장 + 📊 개념노트 모달 직전 수업 과목 자동 선택 (화면 전용 · 서버 변경 0 · 시트 변경 0)
+ *        · `📝 오답번호 기록하기`(#dailyWrongRec) → 태그를 교사 메모에 넣고 그 줄을 시트에 바로 저장(saveRows → apiSave · v129 초기화와 같은 줄 저장)
+ *          토스트 「{시험지}」 오답({번호})을 기록하고 시트에 저장했습니다.(다 맞으면 만점) · 이미 같은 태그면 다시 저장 안 함 · 다른 메모·[과제]·다른 시험지·[오답노트] 태그 보존
+ *        · 개념노트 모달을 열 때 과목을 직전 수업 과목으로 자동 선택(noteAutoSubject): 오늘 줄 글 → 최신 누적기록 최신순([개념노트]·단원 키워드) → 교재진도 최근 수정일시 → 예전 최다 언급
+ *        · 📥 바로 다운로드 — Drive 파일 ID 가 있는 [오답노트] 태그의 #dailyNote 첫 버튼 · 학생 줄 .qbnote 배지가 uc?export=download&id=<ID> · 라벨 📥 바로 다운로드(🖨️ 출력 버튼 그대로)
+ *        · 🔍 학생별 진도 조회 「오답노트 모음」(.lkvault) — 누적기록의 [오답노트] 태그를 최신 날짜순 카드로(날짜 · 시험지명 · 📥 다운로드 · 🖨️ 출력) · 학부모 문자·링크 비노출 그대로
+ *        · 📥 직전 오답노트 — 「오늘의 수업 입력」 학생 카드 「지난 수업 내용」 칸(td.last .lnote)에 오늘 줄 제외 가장 최근 [오답노트] 1건(Drive 바로 다운로드) · 여러 건이면 +N건 → 🔍 학생별 진도 조회 오답노트 모음
+ *        · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v131 · 에셋 ?v=131 · SW 캐시 mj-shell-v67
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v66';
+const CACHE_NAME = 'mj-shell-v67';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=130',
-  './css/theme-braun.css?v=130',
-  './js/00-api.js?v=130',
-  './js/08-datepicker.js?v=130',
-  './js/10-core.js?v=130',
-  './js/20-cache.js?v=130',
-  './js/30-queue.js?v=130',
-  './js/40-exams.js?v=130',
-  './js/45-common.js?v=130',
-  './js/50-input.js?v=130',
-  './js/55-roster.js?v=130',
-  './js/60-lookup.js?v=130',
-  './js/65-files.js?v=130',
-  './js/70-note.js?v=130',
-  './js/75-daily.js?v=130',
-  './js/80-todo.js?v=130',
-  './js/90-events.js?v=130',
-  './js/99-boot.js?v=130',
+  './css/app.css?v=131',
+  './css/theme-braun.css?v=131',
+  './js/00-api.js?v=131',
+  './js/08-datepicker.js?v=131',
+  './js/10-core.js?v=131',
+  './js/20-cache.js?v=131',
+  './js/30-queue.js?v=131',
+  './js/40-exams.js?v=131',
+  './js/45-common.js?v=131',
+  './js/50-input.js?v=131',
+  './js/55-roster.js?v=131',
+  './js/60-lookup.js?v=131',
+  './js/65-files.js?v=131',
+  './js/70-note.js?v=131',
+  './js/75-daily.js?v=131',
+  './js/80-todo.js?v=131',
+  './js/90-events.js?v=131',
+  './js/99-boot.js?v=131',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

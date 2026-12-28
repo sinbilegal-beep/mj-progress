@@ -1851,3 +1851,23 @@ html[data-theme="braun"] td.test .dtbar a.qbnote:hover{background:#2F6B3F;border
   html[data-theme="braun"] .dwnote a.btn.primary.mini,html[data-theme="braun"] .dwnote a.btn.ghost.mini{height:40px;font-size:13px}
   html[data-theme="braun"] td.test .dtbar a.qbnote{height:30px;font-size:12px;padding:0 10px}
 }
+
+/* ═══════════════ v131 — 📥 바로 다운로드 · 📄 오답노트 모음 (브라운 테마 · html[data-theme="braun"] 스코프만)
+   · 기본 테마 블록(css/app.css 끝)과 같은 구조 — .lkvault · .lkvrow · .lkva. */
+html[data-theme="braun"] .lkvault{background:#F7F6F2;border-color:#D8D6CE;border-radius:4px}
+html[data-theme="braun"] .lkvh .lkvlbl{color:#1C1C1E}
+html[data-theme="braun"] .lkvh .lkvc{background:#EAE9E4;border-color:#B9B8B2;color:#1F4A2A;border-radius:4px}
+html[data-theme="braun"] .lkvh .lkvhint{color:#55554F}
+html[data-theme="braun"] .lkvrow{background:#fff;border-color:#DDDBD4;border-radius:4px}
+html[data-theme="braun"] .lkvdate{color:#55554F}
+html[data-theme="braun"] .lkvtest{color:#1C1C1E}
+html[data-theme="braun"] .lkva{border-radius:4px;font-weight:700}
+html[data-theme="braun"] .lkva.dl,html[data-theme="braun"] .lkva.print{background:#EAE9E4;border-color:#2F6B3F;color:#1C1C1E}
+html[data-theme="braun"] .lkva.dl:hover,html[data-theme="braun"] .lkva.print:hover{background:#2F6B3F;border-color:#2F6B3F;color:#fff}
+html[data-theme="braun"] .lkva.open{background:#EAE9E4;border-color:#9DB7A6;color:#1F4A2A}
+
+/* ═══════════════ v131 — 📥 직전 오답노트 (지난 수업 칸 · 브라운 테마) */
+html[data-theme="braun"] .last .lnote a.lnote-dl{background:#EAE9E4;border:1px solid #2F6B3F;color:#1C1C1E;border-radius:4px;font-weight:700}
+html[data-theme="braun"] .last .lnote a.lnote-dl:hover{background:#2F6B3F;border-color:#2F6B3F;color:#fff}
+html[data-theme="braun"] .last .lnote .lnote-t{color:#55554F}
+html[data-theme="braun"] .last .lnote .lnote-more{background:#EAE9E4;border-color:#9DB7A6;color:#1F4A2A;border-radius:4px}

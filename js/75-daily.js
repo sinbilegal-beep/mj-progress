@@ -44,6 +44,15 @@
  *   · 학생 줄 td.test .dtbar — 오답노트가 있는 줄만 `오답노트` 배지(.qbnote · 누르면 새 탭으로 열기).
  *   · URL 은 https:// 만 허용(javascript: · data: · http: 차단). 학부모 문자·진도 링크 미노출 — clqStrip 이 [오답노트: …] 도 지웁니다.
  *   · 화면 전용(v130) — 서버(gs/) 변경 0 · 시트 변경 0.
+ *
+ * v131 — 📝 오답번호 기록하기 자동 저장 (dailyWrongRecord)
+ *   · `📝 오답번호 기록하기` 를 누르면 태그를 메모에 넣는 것에서 끝나지 않고 v129 초기화와 같은 줄 저장(saveRows([tr], '이 학생') → apiSave)까지
+ *     바로 합니다. 토스트: 「{시험지}」 오답({번호})을 기록하고 시트에 저장했습니다.(다 맞으면 `만점`).
+ *   · 이미 같은 태그가 저장돼 있으면 시트를 다시 저장하지 않습니다. 줄·메모 칸이 없으면 기존처럼 안내 토스트만, 모달은 열린 채.
+ *   · 다른 메모 · [과제: …] · 다른 시험지 [클큐오답] · [오답노트: …] 태그는 그대로 보존. 화면 전용(v131) — 서버(gs/) 변경 0.
+ *   · 📥 바로 다운로드 — Drive 파일 ID가 있는 [오답노트] 태그는 #dailyNote 첫 버튼·학생 줄 .qbnote 배지를
+ *     `https://drive.google.com/uc?export=download&id=<ID>`(dailyNoteDownloadUrl)로 바꿉니다(클릭 1번에 다운로드 · 🖨️ 출력 버튼 그대로).
+ *   · 🔍 학생별 진도 조회 「오답노트 모음」 — 그 학생 누적기록의 [오답노트] 태그를 최신 날짜순으로 모아(날짜 · 시험지명 · 📥 다운로드 · 🖨️ 출력).
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -757,7 +766,10 @@ function dailyWrongToggle(n){
   dailyWrongPaint();
 }
 
-/** 📝 오답번호 기록하기 — 오늘 줄 교사 메모에 [클큐오답: 시험지 | 번호] 태그를 넣습니다 (저장은 줄의 저장 버튼) */
+/** 📝 오답번호 기록하기 — 오늘 줄 교사 메모에 [클큐오답: 시험지 | 번호] 태그를 넣고,
+ *  v131 — 그 줄을 시트에 바로 저장합니다 (v129 초기화와 같은 줄 저장 그대로 — saveRows → apiSave).
+ *  · 태그가 이미 같은 내용으로 저장돼 있으면 시트를 다시 저장하지 않습니다.
+ *  · 줄·메모 칸을 찾지 못하면 기존처럼 안내 토스트만 띄우고 모달을 열린 채로 둡니다. */
 function dailyWrongRecord(){
   var tn = dailyCurrentName();
   var nm = DAILY.name;
@@ -771,6 +783,9 @@ function dailyWrongRecord(){
   var memoEl = tr.querySelector('td.memo textarea');
   if (!memoEl){ toast('교사 메모 칸을 찾지 못했습니다.', true); return; }
   var before = String(memoEl.value || '');
+  var kind = (tr.dataset && tr.dataset.kind === '특강') ? '특강' : (DAILY.kind || '');
+  var rec = (typeof recOn === 'function') ? recOn(nm, S.date, kind) : null;
+  var savedMemo = rec ? String(rec.memo || '') : '';
   var next = dailyWrongApplyMemo(before, tn, tag);
   memoEl.value = next;
   var fired = false;
@@ -789,11 +804,25 @@ function dailyWrongRecord(){
   }
   DAILY.wrong = (wrong === '만점') ? '' : wrong;
   try { if (typeof patchRow === 'function') patchRow(tr); } catch(e3){}
+  dailyWrongPaint();      // 배지 · 「오늘 기록됨」 즉시 갱신
+  /* v131 — 시트에 바로 저장 (바뀐 메모가 있을 때만) */
+  var changed = (next.trim() !== savedMemo.trim());
+  var didSave = false;
+  if (changed && typeof saveRows === 'function'){
+    try { saveRows([tr], '이 학생'); didSave = true; } catch(e4){ didSave = false; }
+  }
+  var wlab = (wrong === '만점') ? '만점' : wrong;
   dailyClose();
-  toast('📝 ' + nm + ' 님 오답번호를 기록했습니다 — ' + dailyWrongLabel(wrong) + '. 저장을 누르세요.');
-  try { if (tr.scrollIntoView) tr.scrollIntoView({ block: 'center' }); } catch(e4){}
+  if (didSave){
+    toast('📝 ' + nm + ' 님 「' + tn + '」 오답(' + wlab + ')을 기록하고 시트에 저장했습니다.');
+  } else if (changed){
+    toast('📝 ' + nm + ' 님 「' + tn + '」 오답(' + wlab + ')을 기록했습니다 — 저장을 눌러 주세요.');
+  } else {
+    toast('📝 ' + nm + ' 님 「' + tn + '」 오답(' + wlab + ')은 이미 기록되어 있습니다.');
+  }
+  try { if (tr.scrollIntoView) tr.scrollIntoView({ block: 'center' }); } catch(e5){}
   var sv = tr.querySelector('td.act .btnrow');
-  try { if (sv && sv.focus) sv.focus(); } catch(e5){}
+  try { if (sv && sv.focus) sv.focus(); } catch(e6){}
 }
 
 /** v129 — 🧹 초기화 — 입력칸·1~12번 칩을 비우고, 오늘 줄 교사 메모에 저장된 이 시험지의 [클큐오답] 태그가 있으면
@@ -920,14 +949,22 @@ function dailyNotePrintUrl(u){
   if (id) return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview';
   return dailyNoteViewUrl(s);
 }
-/** 메모 글에서 [오답노트: …] 태그 모두 — [{test, url, safe, view, print, raw, index}] */
+/** v131 — 바로 다운로드 주소 — Drive 파일이면 uc?export=download&id=<ID> · 아니면 '' */
+function dailyNoteDownloadUrl(u){
+  var s = dailyNoteSafeUrl(u);
+  if (!s) return '';
+  var id = dailyNoteDriveId(s);
+  if (!id) return '';
+  return 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(id);
+}
+/** 메모 글에서 [오답노트: …] 태그 모두 — [{test, url, safe, view, print, dl, raw, index}] */
 function dailyNoteTags(text){
   var s = String(text == null ? '' : text), out = [], re = /\[오답노트:\s*([^\]]*?)\s*\]/g, m;
   while ((m = re.exec(s))){
     var body = String(m[1] == null ? '' : m[1]).trim(), test = '', url = body, cut = body.indexOf('|');
     if (cut >= 0){ test = body.slice(0, cut).trim(); url = body.slice(cut + 1).trim(); }
     var view = dailyNoteViewUrl(url), safe = !!view;
-    out.push({ test: test, url: url, safe: safe, view: view, print: safe ? dailyNotePrintUrl(url) : '', raw: m[0], index: m.index });
+    out.push({ test: test, url: url, safe: safe, view: view, print: safe ? dailyNotePrintUrl(url) : '', dl: safe ? dailyNoteDownloadUrl(url) : '', raw: m[0], index: m.index });
   }
   return out;
 }
@@ -969,17 +1006,64 @@ function dailyNotePaint(){
     return;
   }
   var isDrive = !!dailyNoteDriveId(note.url);
+  var dl = isDrive ? (note.dl || dailyNoteDownloadUrl(note.url)) : '';
   var who = note.test ? (' · ' + note.test) : '';
-  var tipOpen = isDrive ? ('오답노트' + who + ' — Google Drive 새 탭에서 엽니다')
+  var tipOpen = dl ? ('오답노트' + who + ' — Google Drive에서 바로 다운로드(PC 다운로드 폴더에 저장)')
     : ('오답노트' + who + ' — 새 탭에서 엽니다');
   var tipPrint = isDrive ? ('오답노트' + who + ' — Drive 미리보기를 새 탭으로 열고 도구 모음의 🖨️ 인쇄를 누르세요')
     : ('오답노트' + who + ' — 새 탭에서 열어 브라우저의 인쇄를 누르세요');
   box.className = 'dwnote on';
   box.innerHTML =
     '<span class="dwnotel">오답노트</span>' +
-    '<a class="btn primary mini dnoteopen" id="dailyNoteOpen" data-note-open target="_blank" rel="noopener" href="' + esc(note.view) + '" title="' + esc(tipOpen) + '">📄 오답노트 열기</a>' +
+    (dl
+      ? '<a class="btn primary mini dnoteopen" id="dailyNoteOpen" data-note-open href="' + esc(dl) + '" download rel="noopener" title="' + esc(tipOpen) + '">📥 바로 다운로드</a>'
+      : '<a class="btn primary mini dnoteopen" id="dailyNoteOpen" data-note-open target="_blank" rel="noopener" href="' + esc(note.view) + '" title="' + esc(tipOpen) + '">📄 오답노트 열기</a>') +
     '<a class="btn ghost mini dnoteprint" id="dailyNotePrint" data-note-print target="_blank" rel="noopener" href="' + esc(note.print) + '" title="' + esc(tipPrint) + '">🖨️ 오답노트 출력</a>' +
     '<span class="dwnoteh">' + esc(isDrive ? 'Drive 미리보기에서 🖨️ 인쇄' : '새 탭에서 인쇄') + '</span>';
+}
+
+/* ───────────── v131 — 🔍 학생별 진도 조회 「오답노트 모음」 섹션 ─────────────
+ *  · 그 학생의 누적기록(S.idx[name]) 전체에서 교사 메모의 [오답노트: 시험지 | URL] 태그를 모두 모아 최신 날짜순으로
+ *    날짜 · 시험지명 · 📥 다운로드(Drive 파일 ID 있으면 uc?export=download&id=… · 아니면 📄 열기) · 🖨️ 출력(Drive preview) 카드로 보여 줍니다.
+ *  · 학부모 문자·진도 링크에는 나가지 않습니다(clqStrip 그대로). */
+function dailyNoteVaultList(name){
+  var list = (S.idx && S.idx[name]) || [], out = [];
+  for (var i = 0; i < list.length; i++){
+    var r = list[i];
+    if (!r || !r.memo) continue;
+    var tags = dailyNoteTags(r.memo);
+    for (var j = 0; j < tags.length; j++){
+      var g = tags[j];
+      if (!g || !g.safe) continue;
+      out.push({ date: String(r.date || ''), test: g.test || '', view: g.view, print: g.print, dl: g.dl || '', url: g.url || '', raw: g.raw });
+    }
+  }
+  out.sort(function(a, b){ return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
+  return out;
+}
+function dailyNoteVaultHtml(name){
+  var items = dailyNoteVaultList(name);
+  if (!items.length) return '';
+  var h = '<div class="lkvault" id="lkVault">' +
+    '<div class="lkvh"><span class="lkvlbl">📄 오답노트 모음</span><span class="lkvc">' + items.length + '건</span>' +
+      '<span class="lkvhint">누적기록의 [오답노트: 시험지 | 링크] 태그를 최신순으로 모았습니다</span></div>' +
+    '<div class="lkvlist">';
+  for (var i = 0; i < items.length; i++){
+    var x = items[i], dt = x.date ? x.date.replace(/-/g, '.') : '';
+    var nm = x.test || '오답노트';
+    var isDrive = !!x.dl;
+    h += '<div class="lkvrow">' +
+      '<span class="lkvdate">' + esc(dt) + '</span>' +
+      '<span class="lkvtest">' + esc(nm) + '</span>' +
+      '<span class="lkvacts">' +
+        (isDrive
+          ? '<a class="lkva dl" href="' + esc(x.dl) + '" download rel="noopener" title="' + esc(nm + ' — Google Drive에서 바로 다운로드') + '">📥 다운로드</a>'
+          : '<a class="lkva open" target="_blank" rel="noopener" href="' + esc(x.view) + '" title="' + esc(nm + ' — 새 탭에서 엽니다') + '">📄 열기</a>') +
+        '<a class="lkva print" target="_blank" rel="noopener" href="' + esc(x.print) + '" title="' + esc(nm + (isDrive ? ' — Drive 미리보기에서 🖨️ 인쇄' : ' — 새 탭에서 인쇄')) + '">🖨️ 출력</a>' +
+      '</span></div>';
+  }
+  h += '</div></div>';
+  return h;
 }
 
 /* ───────────── 그리기 ───────────── */

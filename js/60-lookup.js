@@ -578,6 +578,8 @@ function renderStudent(name, silent){
     '</div>' +
     /* v123 — 📈 일일테스트 점수 추이 (점수 기록이 1건 이상일 때만 · SVG 꺾은선 + 평균·최근 배지) */
     (typeof testScoreTrendHtml === 'function' ? testScoreTrendHtml(name) : '') +
+    /* v131 — 📄 오답노트 모음 (누적기록의 [오답노트: 시험지 | URL] 태그를 최신 날짜순으로 · 날짜·시험지명·📥 다운로드·🖨️ 출력) */
+    (typeof dailyNoteVaultHtml === 'function' ? dailyNoteVaultHtml(name) : '') +
     fileVaultHtml(name);   // v77 — 📁 학생 자료함 (대상 반: 정현 · 민지애 · 학생을 고를 때 지연 로딩)
 
   if (!total && !list.length){
