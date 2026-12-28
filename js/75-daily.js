@@ -63,17 +63,26 @@
  *     줄 끝 주석에 적었습니다. 화면 전용(v132) — 서버(gs/) 변경 0 · 시트 변경 0.
  *   · 📈 일일테스트 추이 그래프 1안 — 과목 필터 칩(전체 + 기록에 있는 과목 · 판별 불가 기타) · 전체 모드는 과목별 색 점 + 옅은 점선 + 범례 ·
  *     과목을 고르면 그 과목만 진한 실선 · 점 클릭/탭(PC hover) 상세 줄(날짜 · 과목 색점 · 시험지명 · 점수) · 그래프 아래 최신순 기록 목록.
+ *
+ * v133 — 📝 일일테스트 PDF 중2-2 33쌍(66개) 추가 — 7과목 247쌍
+ *   · DAILY_TEST_PDF_MAP 에 중2-2 16단원 33쌍을 더합니다(공통수학2 45 + 대수 34 + 중2-1 43 + 공통수학1 48 + 중2-2 33 + 중3-1 27 + 중3-2 17 = 247쌍).
+ *   · 회차 — 0501 경우의 수 3회((1)(B)~(3)(B)) 는 DAILY_TEST_EXTRA_ROUNDS 에 `'중2-2 0501': 3` 추가. 나머지 15단원은 2회씩.
+ *   · 키 이름(교재목차 중단원 이름)이 드라이브 PDF 파일 이름과 33/33 일치합니다(공백·괄호 차이 없음).
+ *     화면 전용(v133) — 서버(gs/) 변경 0 · 시트 변경 0.
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v132)
+ * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v133)
  *   · 키  = 시험지 이름 `과목 코드.단원(회차)(B)` (dailyTestName 이 만드는 이름)
  *   · 값  = { id: 시험지 PDF File ID, sol: _해설지.pdf File ID }
  *           Google Drive 주소 `…/file/d/<ID>/view` 의 그 부분
- *   · 2026-12-28 드라이브 `_00.일일테스트` 안 5과목 PDF 폴더를 전수 스캔해 채웠습니다.
+ *   · 2026-12-28 드라이브 `_00.일일테스트` 안 과목별 PDF 폴더를 전수 스캔해 채웠습니다.
  *     1) 2026-12-28 오전 5과목 — 공통수학2 45쌍 · 대수 34쌍 · 중3-1 27쌍 · 중3-2 17쌍 · 중2-1 43쌍 = 166쌍
  *     2) v132 2026-12-28 16:28 KST `_00.일일테스트/공통수학1 일일테스트 PDF` 전수(96 PDF · 48쌍 · 중복 0 · 짝 누락 0) —
  *        공통수학1 22단원 48쌍. 합계 6과목 214쌍(시험지 + _해설지 한 쌍씩).
+ *     3) v133 2026-12-28 17:01 KST `_00.일일테스트/중2-2 일일테스트 PDF` 전수(66 PDF · 33쌍 · 중복 0 · 짝 누락 0) —
+ *        중2-2 16단원 33쌍. 합계 7과목 247쌍(시험지 + _해설지 한 쌍씩).
+ *     · 중2-2 — 0501 경우의 수만 3회((1)(B)~(3)(B)), 나머지 15단원은 2회씩. 파일 이름이 앱 이름과 모두 같습니다.
  *     · 공통수학1 — 0103 항등식 3회 · 0104 나머지정리와 인수정리 4회 · 0105 인수분해 3회 · 0201 복소수 4회.
  *       0209 일차부등식 · 0211 연립이차부등식은 시험지가 1회뿐(`공통수학1 0209.일차부등식(B).pdf` · `공통수학1 0211.연립이차부등식(B).pdf`)
  *       이라 회차 번호 없이 `(B)` 키로 연결합니다(DAILY_TEST_EXTRA_ROUNDS 값 1).
@@ -310,6 +319,39 @@ var DAILY_TEST_PDF_MAP = {
   '공통수학1 0402.행렬의 덧셈과 뺄셈, 실수배(2)(B)': { id: '17YfuGMtPWkw8YU-MNRMY55CuspoLbD22', sol: '1uOSrD2iZUcBHncGUKdYa7DpQRe11lKEF' },   // 드라이브 파일 이름: 공통수학1 0402.행렬의덧셈과뺄셈,실수배(2)(B)
   '공통수학1 0403.행렬의 곱셈(1)(B)': { id: '11bB7jlyJmeuLegSUTAGAwIUR64h_AAFK', sol: '10ZgPeuvysVrbdJnPDKnish4aJ9oABKq2' },   // 드라이브 파일 이름: 공통수학1 0403.행렬의곱셈(1)(B)
   '공통수학1 0403.행렬의 곱셈(2)(B)': { id: '1q44gEdtvRMYawH5t7CUNCVyrugFxAXjF', sol: '1xrrzFLNVwLMI2F1zYwAuLp8cbifkP_ob' },   // 드라이브 파일 이름: 공통수학1 0403.행렬의곱셈(2)(B)
+  '중2-2 0101.이등변삼각형의 성질과 조건(1)(B)': { id: '1HEKhONcb3MDigXIda8VeH1iA0ypY-caX', sol: '11fvBrTOnGtaaU_O2J0qPaxviqj1tqpM0' },
+  '중2-2 0101.이등변삼각형의 성질과 조건(2)(B)': { id: '1_p7xaMVnIrD6U4Sz5WhWkF6KHalhGKIp', sol: '1skds27zD4A01MgzpfQrx5E6YQ60lURA3' },
+  '중2-2 0102.직각삼각형의 합동 조건과 각의 이등분선(1)(B)': { id: '1xZjQJfgrGcBR_sbApQkjFe5TOfzVpSrH', sol: '1b_evNiqy60s6b3aKF87rLUjhSP7hv1tQ' },
+  '중2-2 0102.직각삼각형의 합동 조건과 각의 이등분선(2)(B)': { id: '1znYN9EgeBUbeD57r8auxNBfIir8mlvey', sol: '1Uov8_v_NxBwC2ledksmUq5df8o3dmkZo' },
+  '중2-2 0103.삼각형의 외심(1)(B)': { id: '1zuH4DjWMZ0BBUZE4RrTgH3taLHayLBaH', sol: '1oBvUN84tYpEuuizGnKwj9Ysth7Ug2zaB' },
+  '중2-2 0103.삼각형의 외심(2)(B)': { id: '1Wy-n5qDlMmSZv0r4JNk-POSDQnI-JDyf', sol: '1m-VtZSiUnSZIXoKEwX0BHDhRBcH-6e25' },
+  '중2-2 0104.삼각형의 내심(1)(B)': { id: '1Y_0Mu4Dm-EbAzf_ijQwDePsX8ko-ty15', sol: '1YiDPKDsniNx-SiSo05-fc_7reQxiloOn' },
+  '중2-2 0104.삼각형의 내심(2)(B)': { id: '1G0GXNrc3clxcYCtD3wR9hNgYNO2kg3Gm', sol: '1xDwPYdyjW17SwQFx0wCzkWsMZLX08cI8' },
+  '중2-2 0201.평행사변형의 뜻과 성질(1)(B)': { id: '1dflbuf4hZzPIMEYJ5lp-OllZp4vg5oZv', sol: '1Q5KIqn30oPh2CgqqbpA3hOA0eamhQrnn' },
+  '중2-2 0201.평행사변형의 뜻과 성질(2)(B)': { id: '1u2LLwact8WwFsbs_ZTUMWcKq_81KC4g8', sol: '1QwhqwupKFoV-x84KA6UnsbVQHeh04Z4P' },
+  '중2-2 0202.평행사변형이 되는 조건과 넓이(1)(B)': { id: '1RTjZoOPTHwvg97gppM4A1YwNckpujLHv', sol: '1SHGWi5TJFbquwK3bCGr2DXicgBwaKdkC' },
+  '중2-2 0202.평행사변형이 되는 조건과 넓이(2)(B)': { id: '1lEJcgnn0S26oeymNIgCScjIW86B_HqVM', sol: '1IdgDspMT-mKXvUzH_Zgi8sGz2Z_znPR8' },
+  '중2-2 0203.여러 가지 사각형(1)(B)': { id: '1V9O2ElFXN2-qaVVInKro7I1s5VtASwnm', sol: '1pi9LAshztprV4REIhkD4rSLuYXytnwET' },
+  '중2-2 0203.여러 가지 사각형(2)(B)': { id: '1G3yDRC1IC6xH03FEVzAB6NI-HFF5FQBU', sol: '1FR2WFbl2el0EaDnnFOmq0oaqYzxOX0br' },
+  '중2-2 0204.여러 가지 사각형의 관계와 평행선과 넓이(1)(B)': { id: '1VAXwpB3YVglS8KZVG50IsQUDh9s3kqiU', sol: '13-xPh5jL6Vc-cD8G0pIWlyacqYCuAhN8' },
+  '중2-2 0204.여러 가지 사각형의 관계와 평행선과 넓이(2)(B)': { id: '1GUWx8BYvdOPxdyDV4HAWKxv6Fgy25MBa', sol: '1JjQCtVT_6y7RULy8SplySzFZLzsqk3Yw' },
+  '중2-2 0301.도형의 닮음과 삼각형의 닮음 조건(1)(B)': { id: '1bxJAxKw_RfLh4U1-I0CQRrfOkpCbl0N1', sol: '1PQAhH5KbU22hX0UGcObRvpgoxXuvWmMs' },
+  '중2-2 0301.도형의 닮음과 삼각형의 닮음 조건(2)(B)': { id: '13PYLJHMJucFYno_X8zO1yC9GI6BAU3-t', sol: '1QKPqpUD3QfoNzQXzNJgNH0AD3CHE4flD' },
+  '중2-2 0302.평행선과 선분의 길이의 비(1)(B)': { id: '1j6pFgoDFXUdjbyZJy-Xg479e8kfcVjlo', sol: '13l_wShJCeoEJKxpJPi0uFlVUiChZ1bKu' },
+  '중2-2 0302.평행선과 선분의 길이의 비(2)(B)': { id: '1hcZ0l5O8EsqBNsOnXi3BH80OF76j3XHR', sol: '1xaCxFkmSrrKeWbKs1f1AdtALUeMuqlFv' },
+  '중2-2 0303.삼각형의 중점연결정리와 무게중심(1)(B)': { id: '1ICjxTmxfgqpVrz0fZJo1K33NuzIAD4rp', sol: '1izidUpmPmuYm20otGYgoNE56njXAKTcQ' },
+  '중2-2 0303.삼각형의 중점연결정리와 무게중심(2)(B)': { id: '1fjZgi2Jk77d3mlhEfQsWgOj6O_qGUMUn', sol: '1zrqwae4ksYNNgJTbTx03fAKtgB55u-jB' },
+  '중2-2 0304.닮은 도형의 넓이와 부피의 비(1)(B)': { id: '1L11eHlCjAJ5LpCYUT69DmeOzSIadseZj', sol: '1FwEXKxvapfwDlgdgBnoUhIJCpUQoyYwD' },
+  '중2-2 0304.닮은 도형의 넓이와 부피의 비(2)(B)': { id: '1S4iafB8o9iMgnwRvn8hx6ESe38UW9uSm', sol: '1FP0OHO0hosgpi7okMHm12tHEp6F-C-kJ' },
+  '중2-2 0401.피타고라스 정리와 증명(1)(B)': { id: '1YoD--Iou3Z3KY4EOWS3xSaeC4W8f5jh9', sol: '1WGLmBrBcX5o72jg-Y9LSESRrfoki8ssr' },
+  '중2-2 0401.피타고라스 정리와 증명(2)(B)': { id: '1CjkhSV3K7qpQtg5O8bV75p7L9b_g6RsO', sol: '1oX5odzz9fkgYRJKk_Xc6k03Fz-NEtWAI' },
+  '중2-2 0402.피타고라스 정리의 활용(1)(B)': { id: '11HODBco04rBOGb_YvWx1oMPxhzuMW6m6', sol: '1e0UonbvCJGM17x8AF1PLhmNYY7yY934v' },
+  '중2-2 0402.피타고라스 정리의 활용(2)(B)': { id: '1MfO1_fgT4kBD8VJMP59L3PTc5Mzwm1uQ', sol: '1eUHCsdUrEkEyScDiY9UnQFjAch1yJO-o' },
+  '중2-2 0501.경우의 수(1)(B)': { id: '1mLDOmV01nEHddSROFt1C5yK1RVqCZHTE', sol: '1KgcikaHrSkyBL5NEOHlPW7gub1u_jZC6' },
+  '중2-2 0501.경우의 수(2)(B)': { id: '1kWxe-FhwDXLl4e9tp8U2PnYX453H07Yj', sol: '1HY-MmMUNlOt3fsCHBTw8VzV43BnT387i' },
+  '중2-2 0501.경우의 수(3)(B)': { id: '1SYBe0md401V8ZrIwxLl24FUAwqyl8QOa', sol: '1dtovtXeC4Ie9zcAzLhsAC2aTi_-kW-Np' },
+  '중2-2 0502.확률(1)(B)': { id: '1NurrbLNwgU16KTMOH-cL8hsv_3QtkNQy', sol: '1AIVmfqD4FDFKc3vey60Lh6KQ1eh-puAg' },
+  '중2-2 0502.확률(2)(B)': { id: '18m_qPveTFXt2KXqKrbri-lu6q3QeufXQ', sol: '1NdG7Y963EhPNh6-9k_hFMqWHt1cbLXZd' },
 };
 
 /* 회차 수 — 기본 2회 · 값이 2보다 크면 그만큼, 1이면 단일 회차(v132). 실제 드라이브 PDF 파일 기준(v132):
@@ -321,6 +363,7 @@ var DAILY_TEST_PDF_MAP = {
  *   · 공통수학1 0103 항등식 3종 · 0104 나머지정리와 인수정리 4종 · 0105 인수분해 3종 · 0201 복소수 4종  ← v132
  *   · 공통수학1 0209 일차부등식 1종 · 0211 연립이차부등식 1종  ← v132: PDF 가 `…일차부등식(B)` · `…연립이차부등식(B)` 하나뿐
  *     → 값 1 은 회차 버튼 하나 `(B)` · 시험지 이름도 회차 번호 없이 `과목 코드.단원(B)` (dailyTestName · dailyRoundsFor).
+ *   · 중2-2 0501 경우의 수 3종  ← v133: (1)(B)~(3)(B) 3쌍 · 나머지 중2-2 15단원은 2회씩
  * v126 에서 2회차로 되돌렸던 중3-1 0201 은 v128 에서 (3)(B) PDF 가 드라이브에 올라와(2026-12-28 14:01 KST)
  * 다시 3회차가 되었습니다(ClassIQ 27종 = 27쌍 완주).
  * 나중에 다른 단원도 (3)(B) PDF 가 생기면 DAILY_TEST_PDF_MAP 에 ID 를 넣거나
@@ -328,7 +371,8 @@ var DAILY_TEST_PDF_MAP = {
 var DAILY_TEST_EXTRA_ROUNDS = { '공통수학2 0203': 3, '중3-2 0101': 3, '중3-1 0201': 3,
   '중2-1 0101': 4, '중2-1 0102': 3, '중2-1 0103': 3, '중2-1 0105': 4, '중2-1 0304': 3,
   '공통수학1 0103': 3, '공통수학1 0104': 4, '공통수학1 0105': 3, '공통수학1 0201': 4,
-  '공통수학1 0209': 1, '공통수학1 0211': 1 };
+  '공통수학1 0209': 1, '공통수학1 0211': 1,
+  '중2-2 0501': 3 };
 var DAILY_TEST_ROUND_MAX = 5;
 
 var DAILY_KEY_LAST = 'mj_daily_last_v1';   // 기기에 마지막으로 고른 과목·단원·회차
