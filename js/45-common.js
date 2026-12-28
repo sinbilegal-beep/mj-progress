@@ -599,6 +599,7 @@ function loadBoot(){
   if (cached){
     try {
       applyBoot(cached);
+      try { saveqApplyToCache(); } catch(eSQ0) {}   // v135 — 저장 실패로 임시 보관 중인 변경을 화면 초안으로 다시 얹습니다
       histRestore();              // v33 — 저장해 둔 전체 기록도 바로 메모리로(조회 0ms)
       nlazyRestore();             // v73 — 저장해 둔 개념노트 지연 묶음(진도율·학부모 링크)도 바로 메모리로
       try { prnRestore(); } catch(ePRc) {}   // v92 — 저장해 둔 🖨️ 출력보관 목록도 먼저 메모리로(첫 화면부터 배지 표시 · 서버 목록은 뒤에서)
@@ -634,6 +635,7 @@ function loadBoot(){
 function bootAccept(res, painted, prnSnap, prSnap){
   var keep = painted ? { date: S.date } : null;
   applyBoot(res);
+  try { saveqApplyToCache(res.teacher || S.t); } catch(eSQ1) {}   // v135 — 서버 응답 뒤에도 임시 보관 중인 변경을 화면 초안으로 다시 얹습니다
   histRestore();                // v33 — 서버 응답 전에 저장해 둔 이력부터
   if (HISTGOT) histIngest(HISTGOT);   // v38 — 부팅보다 먼저 도착해 있던 전체 기록을 다시 합칩니다
   nlazyRestore();               // v73 — 저장해 둔 개념노트 지연 묶음은 탭을 열 때 서버 호출 없이 바로 씁니다
@@ -644,6 +646,7 @@ function bootAccept(res, painted, prnSnap, prSnap){
   updateHeader();
   readyPing();
   bootAcceptExtras(res, prnSnap, prSnap);
+  try { saveqBootKick(); } catch(eSQ2) {}   // v135 — 앱을 다시 열면 임시 큐 자동 재시도
 }
 
 /** v94 — 부팅 응답에 함께 온 🎯 예비생 · 🖨️ 출력보관 목록을 반영합니다.
@@ -740,6 +743,7 @@ function sync(silent){
     var keepDate = S.date, keepDay = S.day, keepCur = S.current;
     var hadLazy = nlazyReady();       // v73 — 개념노트 지연 묶음을 이미 쓰고 있었는지
     mergeBootTeacher(res, who);
+    try { saveqApplyToCache(who); } catch(eSQ3) {}   // v135 — 임시 보관 중인 변경은 동기화 뒤에도 그대로
     S.files = {}; S.fileUp = {};       // v77 — ⟳ 동기화 때는 학생 자료함 목록도 새로 받아 옵니다
     if (hadLazy && !nlazyHasPack(res) && verOK(res.version)){   // v78 — 응답 버전(v73~v78) 이면 다시 받습니다
       S.noteLazy = 'idle';            // v73 — 동기화 때는 개념노트 묶음도 시트 최신으로 다시 받습니다

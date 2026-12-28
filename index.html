@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=134">
-<link rel="stylesheet" href="css/theme-braun.css?v=134">
+<link rel="stylesheet" href="css/app.css?v=135">
+<link rel="stylesheet" href="css/theme-braun.css?v=135">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v134</div>
+      <div class="s">v135</div>
     </div>
   </div>
   <div class="tbar">
@@ -142,6 +142,12 @@
         title="Tab 옆 칸 · Enter 다음 학생 · Alt+Enter 칸 안 줄바꿈 · Ctrl+Enter 이 학생 저장">? 단축키</button>
       <button class="btn ghost" id="btnSel">선택 저장 <b id="selN">0</b></button>
       <button class="btn primary" id="btnAll">전체 일괄 저장</button>
+    </div>
+
+    <!-- v135 — 🛡️ 저장 안전장치: 미저장 줄 경고 띠(누르면 지금 저장) · 저장 실패 임시 보관(재시도) 배지 -->
+    <div class="saveguard hidden" id="saveGuard" aria-live="polite">
+      <button type="button" class="sgbtn sg-unsaved hidden" id="unsavedBar" title="아직 시트에 저장되지 않은 학생 줄입니다 — 누르면 지금 바로 저장합니다"><span id="unsavedTxt">⚠️ 미저장 0명 · 지금 저장</span></button>
+      <button type="button" class="sgbtn sg-retry hidden" id="retryBar" title="저장에 실패해 이 기기에 임시 보관 중인 변경을 다시 시도합니다 — 누르면 지금 재시도"><span id="retryTxt">저장 대기 0건 (재시도 중)</span></button>
     </div>
 
     <!-- v99 — 4안 · 오늘 상담 배지와 요약 띠를 한 줄 통합 요약 바(#topBars)로 묶었습니다(PC ≥769px 에서 가로 1줄 · 모바일은 기존 두 줄 그대로).
@@ -779,7 +785,12 @@
        중2-2 0501 경우의 수만 3회((1)(B)~(3)(B)) · 나머지 15단원은 2회씩.
      · v134 🔒 교사 메모에는 선생님이 직접 쓴 글만 — textarea(접힘·펼침 모두)에 [클큐오답: …] · [오답노트: …] · [과제: …] 시스템 태그를 표시하지 않고
        순수 메모만 보여 줍니다. 시스템 태그는 줄의 _memoTags 에 보관해 저장 때 F열에 다시 합칩니다(무손실 병합 · rowMemoFull/rowMemoSet).
-       기본 접힘에서는 시스템 태그만 있는 메모를 tr.has-memo 로 세지 않아 모바일 카드에 교사 메모 칸 자체가 나오지 않습니다. -->
+       기본 접힘에서는 시스템 태그만 있는 메모를 tr.has-memo 로 세지 않아 모바일 카드에 교사 메모 칸 자체가 나오지 않습니다.
+     · v135 🛡️ 저장 안전장치 — ① 결석 버튼 · 과제 3칩(완료/부분/미완료)은 누르는 즉시 그 학생 1줄을 apiSave 로 자동 저장하고,
+       성공 응답을 받은 뒤에만 「✕ 결석 저장됨」/「저장됨」 배지가 뜹니다(저장 중·실패 상태에선 절대 「저장됨」으로 보이지 않음).
+       ② 입력을 고쳤거나 저장이 끝나지 않은 줄이 있으면 `⚠️ 미저장 N명 · 지금 저장` 띠(누르면 즉시 저장) + 닫기·새로고침 beforeunload 경고.
+       ③ 저장 실패는 그 줄의 최신 값을 localStorage 임시 큐(mj_saveq_v135)에 보관하고 `저장 대기 N건 (재시도 중)` 배지 ·
+       online 복귀 · 10초/30초/60초 백오프 · 앱 재오픈 때 자동 재시도 → 성공하면 「임시 저장된 N건 반영 완료」 토스트. -->
 <div class="modal hidden" id="dailyModal">
   <div class="sheet daily" role="dialog" aria-labelledby="dailyTitle">
     <div class="mhead dailyhead">
@@ -994,21 +1005,21 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=134"></script>
-<script src="js/08-datepicker.js?v=134"></script>
-<script src="js/10-core.js?v=134"></script>
-<script src="js/20-cache.js?v=134"></script>
-<script src="js/30-queue.js?v=134"></script>
-<script src="js/40-exams.js?v=134"></script>
-<script src="js/45-common.js?v=134"></script>
-<script src="js/50-input.js?v=134"></script>
-<script src="js/55-roster.js?v=134"></script>
-<script src="js/60-lookup.js?v=134"></script>
-<script src="js/65-files.js?v=134"></script>
-<script src="js/70-note.js?v=134"></script>
-<script src="js/75-daily.js?v=134"></script>
-<script src="js/80-todo.js?v=134"></script>
-<script src="js/90-events.js?v=134"></script>
-<script src="js/99-boot.js?v=134"></script>
+<script src="js/00-api.js?v=135"></script>
+<script src="js/08-datepicker.js?v=135"></script>
+<script src="js/10-core.js?v=135"></script>
+<script src="js/20-cache.js?v=135"></script>
+<script src="js/30-queue.js?v=135"></script>
+<script src="js/40-exams.js?v=135"></script>
+<script src="js/45-common.js?v=135"></script>
+<script src="js/50-input.js?v=135"></script>
+<script src="js/55-roster.js?v=135"></script>
+<script src="js/60-lookup.js?v=135"></script>
+<script src="js/65-files.js?v=135"></script>
+<script src="js/70-note.js?v=135"></script>
+<script src="js/75-daily.js?v=135"></script>
+<script src="js/80-todo.js?v=135"></script>
+<script src="js/90-events.js?v=135"></script>
+<script src="js/99-boot.js?v=135"></script>
 </body>
 </html>

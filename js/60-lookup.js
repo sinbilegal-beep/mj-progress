@@ -349,8 +349,17 @@ function histRestore(){
   return true;
 }
 /** apiHistAll 응답을 선생님별로 메모리에 합칩니다. */
-function histIngest(res){
+function histIngest(res, revAt){
   if (!res || !res.ok || !res.records) return false;
+  /* v135 — 전체 이력 요청 뒤에 새로 저장·입력한 줄(ROWVER > revAt)은 늦게 온 응답으로 덮지 않습니다 */
+  var keepH = [];
+  if (revAt != null && typeof rowVerOf === 'function'){
+    Object.keys(S.byT || {}).forEach(function(tt){
+      (S.byT[tt] || []).forEach(function(r){
+        if (rowVerOf(tt, r.date, r.name, r.kind) > revAt) keepH.push({ tt: tt, r: r });
+      });
+    });
+  }
   var byT = {}, order = [];
   (res.records || []).forEach(function(a){
     var t = a[4] || S.t;
@@ -360,17 +369,32 @@ function histIngest(res){
   order.forEach(function(t){ mergeRecs(t, byT[t]); S.histFull[t] = true; });
   if (res.teacher) S.histFull[res.teacher] = true;
   if (res.hv) S.histHv = res.hv;
+  keepH.forEach(function(x){ applyLocalRec(x.tt, x.r.date, x.r.name, x.r.content, x.r.note, x.r.memo, x.r.test, x.r.kind); });
+  try { if (typeof saveqApplyToCache === 'function') saveqApplyToCache(); } catch(eSQH0) {}   // v135 — 전체 이력 응답으로도 임시 보관 중인 변경을 덮지 않습니다
   return true;
 }
 /** 한 선생님 기록을 받은 그대로 교체합니다(동기화·저장 뒤 조용한 최신화). */
-function histReplaceTeacher(t, rows){
+function histReplaceTeacher(t, rows, revAt){
   var out = (rows || []).map(function(a){
     return { date: a[0], name: a[1], content: a[2], note: a[3], teacher: a[4] || t, memo: a[5] || '', test: a[6] || '', kind: (a[7] === '특강' ? '특강' : '') };
   });
   out.sort(function(x, y){ return x.date < y.date ? 1 : (x.date > y.date ? -1 : 0); });
+  if (revAt != null && typeof rowVerOf === 'function'){   // v135 — 요청 뒤 새로 저장·입력한 줄은 옛 이력으로 덮지 않음
+    var local = {};
+    (S.byT[t] || []).forEach(function(r){
+      if (rowVerOf(t, r.date, r.name, r.kind) > revAt) local[r.date + '|' + r.name + '|' + (r.kind || '')] = r;
+    });
+    var lk = Object.keys(local);
+    if (lk.length){
+      out = out.filter(function(r){ return !local[r.date + '|' + r.name + '|' + (r.kind || '')]; });
+      lk.forEach(function(k){ out.push(local[k]); });
+      out.sort(function(x, y){ return x.date < y.date ? 1 : (x.date > y.date ? -1 : 0); });
+    }
+  }
   S.byT[t] = out;
   S.histFull[t] = true;
   if (t === S.t){ S.recs = out.slice(); rebuildIndex(); rebuildStudents(); }
+  try { if (typeof saveqApplyToCache === 'function') saveqApplyToCache(t); } catch(eSQH1) {}   // v135 — 서버 이력으로 교체한 뒤 임시 보관분을 초안으로 다시 얹습니다
 }
 function histWaitFlush(){
   var list = S.histWait || [];
@@ -394,12 +418,13 @@ function histPreload(){
 }
 function histPreloadRun(){
   HISTBUSY = 1;
+  var revAt = (typeof ROWVER_N !== 'undefined') ? ROWVER_N : 0;
   call('apiHistAll', [], function(res){
     HISTBUSY = 0;
     S.histPre = 0; S.histDone = 1;
     if (res && res.ok && res.records){
       HISTGOT = res;                    // v38 — 부팅 응답이 나중에 오면 다시 합칩니다
-      histIngest(res);
+      histIngest(res, revAt);
       histCacheSet(res.hv);
       if ($('#histLoading') && S.current) renderStudent(S.current, true);   // 기다리던 화면이 있으면 바로
       try { paintSlotF(); } catch(ePS3) {}                                   // v123 — 전체 기록 도착 뒤 📋 과제 미완료 N 칩 숫자 맞춤
@@ -415,9 +440,10 @@ function histPreloadRun(){
 /** 저장·동기화 뒤 — 그 선생님 기록을 서버에서 조용히 다시 받아 교체합니다. */
 function histRefreshQuiet(t, done){
   var who = t || S.t;
+  var revAt = (typeof ROWVER_N !== 'undefined') ? ROWVER_N : 0;
   call('apiHistAll', [who], function(res){
     if (res && res.ok && res.records){
-      histReplaceTeacher(who, res.records);
+      histReplaceTeacher(who, res.records, revAt);
       histCacheSet(res.hv);
       if (S.current) renderStudent(S.current, true);
       try { if (who === S.t) paintSlotF(); } catch(ePS4) {}                  // v123 — 📋 과제 미완료 N 칩 숫자 맞춤

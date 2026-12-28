@@ -288,10 +288,20 @@ function ensureDay(date, cb){
   var k = teacher + '|' + date;
   if (S.dayBusy[k]){ if (cb) cb(false); return; }
   S.dayBusy[k] = 1;
+  var revAt = (typeof ROWVER_N !== 'undefined') ? ROWVER_N : 0;
   call('apiDay', [date, teacher], function(res){
     delete S.dayBusy[k];
     if (res && res.ok){
+      /* v135 — apiDay 요청 뒤에 새로 저장·입력한 줄(ROWVER > revAt)은 늦게 온 응답으로 덮지 않습니다 */
+      var keep = [];
+      if (typeof ROWVER !== 'undefined' && typeof rowSaveKey === 'function'){
+        (S.byT[teacher] || []).forEach(function(r){
+          if (r.date === date && (ROWVER[rowSaveKey(teacher, date, r.name, r.kind)] || 0) > revAt) keep.push(r);
+        });
+      }
       mergeDay(teacher, date, res);
+      keep.forEach(function(r){ applyLocalRec(teacher, date, r.name, r.content, r.note, r.memo, r.test, r.kind); });
+      try { if (typeof saveqApplyToCache === 'function') saveqApplyToCache(teacher); } catch(eSQD) {}   // v135 — 임시 보관 중인 변경을 초안으로 다시 얹습니다
       S.dayLoad[k] = 1;
       afterDayLoad(date);
       if (cb) cb(false);
@@ -884,6 +894,7 @@ function renderRows(){
         '<button class="btn primary" data-act="allslot">전체로 보기</button></div>');
     }
     paintSlotF();
+    try { paintSaveGuard(); } catch (eSG0) {}
     return;
   }
   $('#emptyDay').classList.add('hidden');
@@ -910,6 +921,7 @@ function renderRows(){
   renderDday();
   paintTT();      // v26 — 🕒 시간표 탭이 보이면 함께 갱신
   try { prnPaintRows(); } catch (ePR) {}   // v91 — 줄을 새로 그린 뒤에도 보관 배지(색·글자)를 지금 상태로 맞춥니다
+  try { paintSaveGuard(); } catch (eSG0b) {}   // v135 — 미저장 경고 띠 · 재시도 배지
 }
 
 /** 입력 칸 자동 높이 (한 줄로 시작해 내용이 늘면 늘어남) */
@@ -1664,6 +1676,10 @@ function rowFor(name, idx, total, isSpRow, entry){
     (mk.done ? ' — 출석으로 저장되어 보강완료' : '') + '. 진도·테스트·과제·출결은 이 줄에 함께 기록됩니다. ✕를 누르면 이 날 보강만 뺍니다.') : '';
   var pending = !!S.tx[k2(S.date, name)];
   var absState = absentStateOf(rec, draft);      // v60 — 결석 표시(지금 화면 / 저장됨)
+  /* v135 — 서버 저장이 확인된 줄만 「저장됨」 배지 (저장 중 · 입력 미저장 · 임시 큐면 숨김) */
+  var dirty0 = dirtyOfVals(content, note, memo, test, rec);
+  var queued0 = (typeof saveqHas === 'function') && saveqHas(S.t, S.date, name, isSp ? '특강' : '');
+  var confirmed0 = !!rec && !pending && !dirty0 && !queued0;
   // 🕙 시간대 배지 — 이 요일 시간(1부/2부, 토요일은 10시/12시). 누르면 1부 ↔ 2부 (v22)
   var slot = isSp ? '특강' : (isExtra ? exOn.s : slotOf(name, S.day));
   var no = (isSp || isExtra) ? 0 : ((GS_NO && GS_NO[name]) ? GS_NO[name] : groupNo(name));   // 이 시간대 묶음 안에서 1,2,3… (v23 · v71 학년순이면 화면 차례)
@@ -1677,7 +1693,7 @@ function rowFor(name, idx, total, isSpRow, entry){
   if (sched && sched.skind === '보강') tr.classList.add('sp-makeup');    // v110 — 특강일정 「보강」
   if (rec) tr.classList.add('has-rec');
   if (absState.live) tr.classList.add('absent');                  // v60 — 이름 취소선·흐린 톤
-  if (absState.saved) tr.classList.add('absent-saved');            // v60 — 연한 빨강 줄 + 붉은 강조선
+  if (absState.saved && confirmed0) tr.classList.add('absent-saved');   // v60 · v135 — 서버 저장이 확인된 결석 줄만
   if (S.sel[k2(S.date, name)]) tr.classList.add('checked');
   if (mk) tr.classList.add('has-mk');                             // v116 — 같은 날 정규 수업 + 보강(+ 보강 배지)
   var memoSp = memoSplit(memo);                              // v134 — textarea 에는 순수 메모만 · 시스템 태그는 _memoTags 로 보관
@@ -1709,9 +1725,9 @@ function rowFor(name, idx, total, isSpRow, entry){
         '<div class="r2l">' +
           examBadgeHtml(name, S.date) +
           '<button class="abs' + (absState.live ? ' on' : '') + '" data-act="abs">결석</button>' +
-          '<span class="badge-saved' + (absState.saved ? ' abs-saved' : '') + (rec ? '' : ' hidden') + '" title="' +
-            (absState.saved ? '결석으로 저장된 줄입니다' : '오늘 진도가 저장되어 있습니다') + '">' +
-            (absState.saved ? '✕ 결석 저장됨' : '저장됨') + '</span>' +
+          '<span class="badge-saved' + ((absState.saved && confirmed0) ? ' abs-saved' : '') + (confirmed0 ? '' : ' hidden') + '" title="' +
+            (confirmed0 ? (absState.saved ? '결석으로 저장된 줄입니다' : '오늘 진도가 저장되어 있습니다') : '아직 시트에 저장이 끝나지 않은 줄입니다') + '">' +
+            (confirmed0 ? (absState.saved ? '✕ 결석 저장됨' : '저장됨') : '') + '</span>' +
           (mk ? '<span class="mkgrp"><span class="tag-mk' + (mk.done ? ' done' : '') + '" title="' + esc(mkTip) + '">' + (mk.done ? '보강완료' : '+ 보강') + '</span>' +
             '<button type="button" class="rmx mkrx" data-act="rmmk" title="이 날 보강만 빼기 — 정규 수업 줄은 그대로 둡니다">✕</button></span>' : '') +
           (isSp ? '<span class="tag-sp">[특강]</span>' : '') +
@@ -1775,17 +1791,21 @@ function patchRow(tr){
   var draft = draftOf(S.date, name);
   var absState = absentStateOf(rec, draft);       // v60 — rec(저장됨)·초안(저장 전)을 함께 봅니다
   var pending = !!S.tx[k2(S.date, name)];
+  /* v135 — 서버 저장이 확인된 줄만 「저장됨」 배지 (저장 중 · 입력 미저장 · 임시 큐면 숨김) */
+  var dirtyRow = rowIsDirty(tr);
+  var queuedRow = (typeof saveqHas === 'function') && saveqHas(S.t, S.date, name, tr.dataset.kind);
+  var confirmed = !!rec && !pending && !dirtyRow && !queuedRow;
   tr.classList.toggle('has-rec', !!rec);
   tr.classList.toggle('absent', absState.live);                 // 이름 취소선
-  tr.classList.toggle('absent-saved', absState.saved);          // 연한 빨강 줄 (저장된 결석)
+  tr.classList.toggle('absent-saved', absState.saved && confirmed);   // 연한 빨강 줄 (서버에 저장된 결석)
   var absBtn = tr.querySelector('.abs');
   if (absBtn) absBtn.classList.toggle('on', absState.live);      // 결석 버튼 빨간 활성
   var badge = tr.querySelector('.badge-saved');
   if (badge){
-    badge.classList.toggle('hidden', !rec);
-    badge.classList.toggle('abs-saved', absState.saved);
-    badge.textContent = absState.saved ? '✕ 결석 저장됨' : '저장됨';
-    badge.title = absState.saved ? '결석으로 저장된 줄입니다' : '오늘 진도가 저장되어 있습니다';
+    badge.classList.toggle('hidden', !confirmed);
+    badge.classList.toggle('abs-saved', absState.saved && confirmed);
+    badge.textContent = confirmed ? (absState.saved ? '✕ 결석 저장됨' : '저장됨') : '';
+    badge.title = confirmed ? (absState.saved ? '결석으로 저장된 줄입니다' : '오늘 진도가 저장되어 있습니다') : '아직 시트에 저장이 끝나지 않은 줄입니다';
   }
   var btn = tr.querySelector('td.act .btnrow');
   if (btn){
@@ -1925,19 +1945,372 @@ function collect(rows){
   return out;
 }
 
+/* ═════════════════ v135 — 🛡️ 저장 안전장치: 원터치 즉시 저장 · 미저장 경고 · 실패 자동 재시도 (화면 전용 · 서버/시트 변경 없음)
+ *   · ① 원터치(결석 · 과제 3칩)는 누르는 즉시 이 학생 1줄을 apiSave 로 자동 저장합니다.
+ *        성공 응답(res.ok)을 받은 뒤에만 「✕ 결석 저장됨」/「저장됨」 배지와 토스트가 뜹니다 —
+ *        저장 중(pending) 또는 실패(임시 큐) 상태에서는 절대 「저장됨」으로 보이지 않습니다.
+ *   · ② 텍스트 입력칸(진도 · 과제 · 일일테스트 · 교사 메모)을 고쳤거나 저장이 끝나지 않은 줄 수를 실시간으로 세어
+ *        `⚠️ 미저장 N명 · 지금 저장` 띠(#unsavedBar)로 보여 줍니다. 누르면 미저장 줄을 바로 저장합니다.
+ *        미저장 줄이나 재시도 대기 큐가 남아 있으면 beforeunload 로 닫기·새로고침을 막습니다(90-events).
+ *   · ③ 저장 실패(네트워크 끊김 · 타임아웃 · 서버 오류)는 화면을 되돌리고 그 줄의 최신 내용을 localStorage
+ *        임시 큐(SAVEQ_KEY = 'mj_saveq_v135')에 보관합니다. `저장 대기 N건 (재시도 중)` 배지를 띄우고
+ *        online 이벤트 · 10초/30초/60초 백오프 타이머 · 앱 재오픈 때 자동 재시도해 성공하면 큐에서 지우고
+ *        「임시 저장된 N건 반영 완료」 토스트를 띄웁니다.
+ *   · ④ 오래된 화면 덮어쓰기 최소화 — 줄마다 ROWVER(최신 입력·저장 번호)를 두고, 응답이 돌아온 사이 더 새로 고쳤거나
+ *        저장한 줄은 옛 응답으로 덮지 않습니다. 재시도는 보내기 직전 화면의 최신 값으로 다시 채워 보냅니다.
+ */
+var ROWVER = {};
+var ROWVER_N = 0;
+function rowSaveKey(teacher, date, name, kind){ return teacher + '|' + date + '|' + name + '|' + (kind === '특강' ? '특강' : ''); }
+function rowVerOf(teacher, date, name, kind){ return ROWVER[rowSaveKey(teacher, date, name, kind)] || 0; }
+function rowVerBump(teacher, date, name, kind){ var k = rowSaveKey(teacher, date, name, kind); ROWVER[k] = ++ROWVER_N; return ROWVER[k]; }
+function dirtyOfVals(content, note, memo, test, rec){
+  var c = (content || '').trim(), n = (note || '').trim(), m = (memo || '').trim(), t = (test || '').trim();
+  var sc = rec ? (rec.content || '').trim() : '';
+  var sn = rec ? (rec.note || '').trim() : '';
+  var sm = rec ? (rec.memo || '').trim() : '';
+  var st = rec ? (rec.test || '').trim() : '';
+  return !(c === sc && n === sn && m === sm && t === st);
+}
+/** 지금 화면의 이 줄이 시트 저장값(recOn)과 다른가 — 아직 저장하지 않은 입력이 있는 줄 */
+function rowIsDirty(tr){
+  if (!tr || !tr.querySelector) return false;
+  try {
+    var v = rowValues(tr);
+    return dirtyOfVals(v.content, v.note, v.memo, v.test, recOn(v.name, S.date, v.kind));
+  } catch(e){ return false; }
+}
+function rowPending(tr){ return !!(tr && S.tx && S.tx[k2(S.date, tr.dataset.name)]); }
+function rowQueued(tr){
+  return !!(tr && typeof saveqHas === 'function' && saveqHas(S.t, S.date, tr.dataset.name, tr.dataset.kind));
+}
+function rowUnconfirmed(tr){ return rowIsDirty(tr) || rowPending(tr) || rowQueued(tr); }
+
+/* ── localStorage 임시 큐 (저장 실패분 자동 재시도) ── */
+var SAVEQ_KEY = 'mj_saveq_v135';
+var SAVEQ_DELAYS135 = [10000, 30000, 60000];
+var SAVEQ = { items: [], busy: false, timer: null, delay: 0, loaded: false, manual: false, batchDone: 0, lastErr: '' };
+function saveqLoad(){
+  if (SAVEQ.loaded) return SAVEQ.items;
+  SAVEQ.loaded = true;
+  try {
+    var raw = localStorage.getItem(SAVEQ_KEY);
+    if (raw){
+      var o = JSON.parse(raw);
+      var arr = (o && o.items) ? o.items : (o && o.length ? o : []);
+      if (arr && arr.length){
+        SAVEQ.items = arr.filter(function(x){ return !!(x && x.name && x.date && x.teacher); }).map(function(x){
+          var kd = (x.kind === '특강') ? '특강' : '';
+          return { key: rowSaveKey(x.teacher, x.date, x.name, kd), teacher: x.teacher, date: x.date, name: x.name,
+            kind: kd, slot: x.slot || '', content: x.content || '', note: x.note || '', memo: x.memo || '',
+            test: x.test || '', ver: x.ver || 0, tries: x.tries || 0, ts: x.ts || 0 };
+        });
+      }
+    }
+  } catch(e){ SAVEQ.items = []; }
+  return SAVEQ.items;
+}
+function saveqPersist(){
+  try { localStorage.setItem(SAVEQ_KEY, JSON.stringify({ v: 135, items: SAVEQ.items })); } catch(e){}
+}
+function saveqFind(teacher, date, name, kind){
+  saveqLoad();
+  var k = rowSaveKey(teacher, date, name, kind);
+  for (var i = 0; i < SAVEQ.items.length; i++) if (SAVEQ.items[i].key === k) return SAVEQ.items[i];
+  return null;
+}
+function saveqHas(teacher, date, name, kind){ return !!saveqFind(teacher, date, name, kind); }
+function saveqCount(){ saveqLoad(); return SAVEQ.items.length; }
+function saveqPut(rec, teacher, date, ver){
+  saveqLoad();
+  var kd = (rec.kind === '특강') ? '특강' : '';
+  var k = rowSaveKey(teacher, date, rec.name, kd);
+  var it = saveqFind(teacher, date, rec.name, kd);
+  if (!it){
+    it = { key: k, teacher: teacher, date: date, name: rec.name, kind: kd, slot: rec.slot || '', ver: 0, tries: 0, ts: 0 };
+    SAVEQ.items.push(it);
+  }
+  it.content = rec.content || ''; it.note = rec.note || ''; it.memo = rec.memo || ''; it.test = rec.test || '';
+  if (rec.slot != null && rec.slot !== '') it.slot = rec.slot;
+  it.ver = (ver != null) ? ver : (ROWVER[k] || 0);
+  it.ts = Date.now();
+  saveqPersist();
+  saveqPaint();
+  return it;
+}
+/** 저장을 새로 시작하는 줄의 임시 보관이 있으면 최신 스냅샷으로 맞춰 둡니다(성공 시 지움 · 실패 시 그대로 재시도) */
+function saveqSync(teacher, date, rec, ver){
+  var it = saveqFind(teacher, date, rec.name, rec.kind);
+  if (!it) return null;
+  it.content = rec.content || ''; it.note = rec.note || ''; it.memo = rec.memo || ''; it.test = rec.test || '';
+  if (rec.slot != null && rec.slot !== '') it.slot = rec.slot;
+  it.ver = (ver != null) ? ver : it.ver;
+  it.ts = Date.now();
+  saveqPersist();
+  saveqPaint();
+  return it;
+}
+function saveqRemoveKey(key){
+  var changed = false;
+  for (var i = SAVEQ.items.length - 1; i >= 0; i--) if (SAVEQ.items[i].key === key){ SAVEQ.items.splice(i, 1); changed = true; }
+  if (changed){ saveqPersist(); saveqPaint(); }
+  return changed;
+}
+/** 저장 성공한 버전 이하의 임시 보관만 지웁니다 — 그 사이 더 새로 고친 줄(ver > maxVer)은 남겨 둡니다 */
+function saveqRemoveRow(teacher, date, name, kind, maxVer){
+  var it = saveqFind(teacher, date, name, kind);
+  if (!it) return false;
+  if (maxVer != null && it.ver > maxVer) return false;
+  return saveqRemoveKey(it.key);
+}
+/** rows: 지금 화면에 보이는 줄인지 — teacher/date/name/kind 가 같으면 화면의 최신 값 스냅샷 */
+function rowSnapshotFor(teacher, date, name, kind){
+  if (teacher !== S.t || date !== S.date) return null;
+  var kd = (kind === '특강') ? '특강' : '';
+  var rows = $$('#tbody tr');
+  for (var i = 0; i < rows.length; i++){
+    var tr = rows[i];
+    if (tr.classList.contains('grprow')) continue;
+    if (tr.dataset.name !== name) continue;
+    if ((tr.dataset.kind === '특강' ? '특강' : '') !== kd) continue;
+    try { return rowValues(tr); } catch(e){ return null; }
+  }
+  return null;
+}
+/** 임시 큐 항목을 지금 화면의 초안(S.drafts)으로 얹습니다 — 앱을 다시 열거나 ⟳ 동기화 · apiDay · 전체 이력 응답이 와도
+ *  보관 중인 변경이 화면에서 사라지지 않고, 저장된 값(recOn)과 달라 「미저장」으로 세어지고 저장 버튼·지금 저장이 그대로 보냅니다.
+ *  (캐시 recOn 은 서버가 확인한 값 그대로 두어 「저장됨」 오표시와, 저장된 값과 같아 collect 에서 빠지는 값 유실을 막습니다.) */
+function saveqApplyToCache(teacher){
+  saveqLoad();
+  var any = false;
+  SAVEQ.items.forEach(function(it){
+    if (teacher && it.teacher !== teacher) return;
+    if (!S.byT[it.teacher]) return;
+    if (it.teacher !== S.t) return;        // 초안 키(k2)는 지금 선생님(S.t) 기준 — 다른 선생님 것은 그 화면으로 바꿀 때 얹습니다
+    S.drafts[k2(it.date, it.name)] = { content: it.content || '', note: it.note || '', memo: it.memo || '', test: it.test || '' };
+    if (!it.ver) it.ver = rowVerBump(it.teacher, it.date, it.name, it.kind);
+    any = true;
+  });
+  if (any) saveqPersist();
+  return any;
+}
+function saveqPaint(){
+  saveqLoad();
+  try { paintSaveGuard(); } catch(e){}
+  return SAVEQ.items.length;
+}
+function saveqSchedule(ms){
+  saveqLoad();
+  if (!SAVEQ.items.length) return;
+  if (SAVEQ.timer) return;
+  var d = (ms != null) ? ms : SAVEQ_DELAYS135[Math.min(SAVEQ.delay, SAVEQ_DELAYS135.length - 1)];
+  SAVEQ.timer = setTimeout(function(){ SAVEQ.timer = null; saveqPump(); }, d);
+}
+function saveqRetryNow(manual){
+  if (manual) SAVEQ.manual = true;
+  if (SAVEQ.timer){ clearTimeout(SAVEQ.timer); SAVEQ.timer = null; }
+  saveqPump();
+}
+function saveqBootKick(){
+  saveqLoad();
+  try { paintSaveGuard(); } catch(e){}
+  if (!SAVEQ.items.length) return 0;
+  if (tokGet() && (typeof navigator === 'undefined' || navigator.onLine !== false)) saveqSchedule(1200);
+  return SAVEQ.items.length;
+}
+function saveqPump(){
+  saveqLoad();
+  if (SAVEQ.busy) return;
+  if (!SAVEQ.items.length){ SAVEQ.delay = 0; saveqPaint(); return; }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false){ saveqSchedule(); return; }
+  if (!tokGet()) return;
+  var it = null;
+  for (var i = 0; i < SAVEQ.items.length; i++){
+    var x = SAVEQ.items[i];
+    if (S.tx && S.tx[k3(x.teacher, x.date, x.name)]) continue;   // SQ 가 지금 저장 중인 줄은 그쪽 응답을 기다립니다
+    it = x; break;
+  }
+  if (!it){ saveqSchedule(5000); return; }
+  /* 큐 항목이 최신 스냅샷입니다 — 입력할 때마다 input 핸들러가 qit 를 화면 값으로 갱신하므로
+     여기서 화면 값을 다시 읽지 않습니다(늦게 도착한 apiDay·동기화의 낡은 화면 값으로 보관분을 덮지 않게). */
+  var sent = { key: it.key, ver: it.ver || 0, content: it.content || '', note: it.note || '', memo: it.memo || '', test: it.test || '', slot: it.slot || '' };
+  SAVEQ.busy = true;
+  call('apiSave', [{ teacher: it.teacher, date: it.date, records: [{ name: it.name, kind: it.kind || '', slot: sent.slot, content: sent.content, note: sent.note, memo: sent.memo, test: sent.test }] }], function(res){
+    SAVEQ.busy = false;
+    if (!res || !res.ok){ saveqFail(sent.key, (res && res.message) || '서버 오류'); return; }
+    saveqOk(sent, res);
+  }, function(err){
+    SAVEQ.busy = false;
+    saveqFail(sent.key, (err && err.message) ? err.message : String(err || '네트워크 오류'));
+  });
+}
+function saveqFail(key, msg){
+  SAVEQ.lastErr = msg || '';
+  var it = null;
+  for (var i = 0; i < SAVEQ.items.length; i++) if (SAVEQ.items[i].key === key){ it = SAVEQ.items[i]; break; }
+  if (it){ it.tries = (it.tries || 0) + 1; it.ts = Date.now(); saveqPersist(); }
+  SAVEQ.delay = Math.min(SAVEQ.delay + 1, SAVEQ_DELAYS135.length - 1);
+  saveqPaint();
+  if (SAVEQ.manual){ SAVEQ.manual = false; try { toast('재시도 실패: ' + (msg || '알 수 없는 오류') + ' — 잠시 후 다시 시도합니다.', true); } catch(e){} }
+  saveqSchedule();
+}
+function saveqOk(sent, res){
+  var it = null, idx = -1;
+  for (var i = 0; i < SAVEQ.items.length; i++) if (SAVEQ.items[i].key === sent.key){ it = SAVEQ.items[i]; idx = i; break; }
+  if (!it){ SAVEQ.busy = false; saveqPump(); return; }
+  var x = (res && res.results && res.results[0]) ? res.results[0] : null;
+  var outC = x ? (x.content || '') : sent.content, outN = x ? (x.note || '') : sent.note;
+  var outM = x ? (x.memo || '') : sent.memo, outT = x ? (x.test || '') : sent.test;
+  var live = rowSnapshotFor(it.teacher, it.date, it.name, it.kind);
+  var liveChanged = live && dirtyOfVals(live.content, live.note, live.memo, live.test, { content: sent.content, note: sent.note, memo: sent.memo, test: sent.test });
+  var newerVer = (it.ver || 0) > (sent.ver || 0);
+  var tx = S.tx ? S.tx[k3(it.teacher, it.date, it.name)] : null;
+  if (!tx){
+    /* 방금 저장된 값으로 캐시를 맞춥니다(그 사이 새 저장이 떠 있으면 그쪽 낙관적 값을 덮지 않음) */
+    applyLocalRec(it.teacher, it.date, it.name, outC, outN, outM, outT, it.kind);
+    if (liveChanged){
+      /* 보내는 사이 그 줄을 더 고쳤습니다 — 새 값은 큐에 남겨 이어서 재시도 */
+      it.content = live.content || ''; it.note = live.note || ''; it.memo = live.memo || ''; it.test = live.test || '';
+      if (live.slot) it.slot = live.slot;
+      it.ver = Math.max(it.ver || 0, ROWVER[it.key] || 0);
+      saveqPersist();
+    } else if (!newerVer){
+      SAVEQ.items.splice(idx, 1);
+      saveqPersist();
+      dropDraftFor(it.teacher, it.date, it.name, it.kind);
+      SAVEQ.batchDone = (SAVEQ.batchDone || 0) + 1;
+    }
+  } else {
+    /* 그 사이 SQ 가 이 줄의 새 저장을 시작했습니다 — 큐 항목은 그 저장이 끝날 때 정리됩니다 */
+    if (it.ver && it.ver <= sent.ver) { SAVEQ.items.splice(idx, 1); saveqPersist(); }
+  }
+  if (it.teacher === S.t && it.date === S.date){
+    var trq = rowByName(it.name, it.kind);
+    if (trq) patchRow(trq);
+    refreshLastCells();
+  }
+  updateLookupCounts();
+  if (S.current) renderStudent(S.current, true);
+  updateHeader();
+  try { paintSlotF(); } catch(ePSq) {}
+  try { histRefreshSoon(it.teacher); } catch(eHq) {}
+  saveqPaint();
+  if (!SAVEQ.items.length){
+    SAVEQ.delay = 0; SAVEQ.lastErr = '';
+    var dn = SAVEQ.batchDone || 0; SAVEQ.batchDone = 0;
+    if (dn > 0) toast('임시 저장된 ' + dn + '건 반영 완료');
+  }
+  SAVEQ.busy = false;
+  saveqPump();
+}
+/** 드래프트 비우기 — teacher/date/name 의 초안을 지웁니다(지금 선생님·날짜면 k2) */
+function dropDraftFor(teacher, date, name, kind){
+  if (teacher === S.t) dropDraft(date, name);
+  else delete S.drafts[teacher + '|' + date + '|' + name];
+}
+/** 지금 화면의 오늘 줄 중 아직 시트 저장이 끝나지 않은 학생 수 (다른 입력 · 저장 중 · 임시 큐) */
+function unsavedRowCount(){
+  var rows = $$('#tbody tr');
+  var seen = {}, n = 0;
+  for (var i = 0; i < rows.length; i++){
+    var tr = rows[i];
+    if (tr.classList.contains('grprow')) continue;
+    var name = tr.dataset.name || '';
+    if (!name) continue;
+    if (seen[name]) continue;
+    if (rowUnconfirmed(tr)){ seen[name] = 1; n++; }
+  }
+  return n;
+}
+function hasUnsavedWork(){
+  try {
+    if (typeof SQ !== 'undefined' && (SQ.busy || SQ.items.length)) return true;
+    if (saveqCount() > 0) return true;
+    if (unsavedRowCount() > 0) return true;
+  } catch(e){}
+  return false;
+}
+/** #saveGuard — `⚠️ 미저장 N명 · 지금 저장` 띠 + `저장 대기 N건 (재시도 중)` 배지 */
+function paintSaveGuard(){
+  var box = $('#saveGuard');
+  var ub = $('#unsavedBar'), rb = $('#retryBar');
+  if (!ub && !rb) return null;
+  var un = 0;
+  try { un = unsavedRowCount(); } catch(e){ un = 0; }
+  var qn = 0;
+  try { qn = saveqCount(); } catch(e2){ qn = 0; }
+  if (ub){
+    ub.classList.toggle('hidden', !(un > 0));
+    var ut = $('#unsavedTxt');
+    if (ut) ut.textContent = '⚠️ 미저장 ' + un + '명 · 지금 저장';
+    else ub.textContent = '⚠️ 미저장 ' + un + '명 · 지금 저장';
+  }
+  if (rb){
+    rb.classList.toggle('hidden', !(qn > 0));
+    rb.classList.toggle('fail', !!(qn > 0 && SAVEQ.lastErr));
+    var rt = $('#retryTxt');
+    var qtxt = '저장 대기 ' + qn + '건 (재시도 중)';
+    if (rt) rt.textContent = qtxt; else rb.textContent = qtxt;
+    rb.title = qn > 0
+      ? ('저장에 실패해 이 기기에 임시 보관 중인 변경 ' + qn + '건 — 누르면 지금 바로 다시 시도합니다.' + (SAVEQ.lastErr ? ' (마지막 오류: ' + SAVEQ.lastErr + ')' : ''))
+      : '';
+  }
+  if (box && box.classList) box.classList.toggle('hidden', !(un > 0 || qn > 0));
+  return { unsaved: un, queued: qn };
+}
+/** `지금 저장` — 지금 화면의 미저장·임시 보관 줄을 모두 시트에 저장합니다 */
+function saveUnsavedNow(){
+  var rows = $$('#tbody tr').filter(function(tr){
+    if (tr.classList.contains('grprow')) return false;
+    return rowIsDirty(tr) || rowQueued(tr);
+  });
+  if (!rows.length){
+    if (SQ.busy || SQ.items.length) toast('저장 중입니다…');
+    else toast('미저장 내용이 없습니다.');
+    paintSaveGuard();
+    return 0;
+  }
+  saveRows(rows, '미저장', { quietEmpty: true });
+  return rows.length;
+}
+
 /* ───── 저장: 화면 먼저, 서버는 백그라운드 ───── */
 var SQ = { items: [], busy: false };
-function saveRows(rows, label){
+function saveRows(rows, label, opts){
+  opts = opts || {};
   var recs = collect(rows);
-  if (!recs.length){ toast('저장할 내용이 없습니다. (바뀐 칸이 없습니다)'); return; }
+  if (!recs.length){
+    var cleaned = false;
+    try {
+      (rows || []).forEach(function(tr){
+        if (!tr || !tr.dataset) return;
+        var it = (typeof saveqFind === 'function') ? saveqFind(S.t, S.date, tr.dataset.name, tr.dataset.kind) : null;
+        if (it){
+          var v = rowValues(tr);
+          if (!dirtyOfVals(v.content, v.note, v.memo, v.test, { content: it.content, note: it.note, memo: it.memo, test: it.test })){ saveqRemoveKey(it.key); cleaned = true; }
+        }
+      });
+    } catch(e0){}
+    if (!opts.quiet) toast('저장할 내용이 없습니다. (바뀐 칸이 없습니다)');
+    try { paintSaveGuard(); } catch(e1){}
+    return 0;
+  }
   var date = S.date;
   var teacher = S.t;
-  var mkDone = [];     // v116 — 같은 날 정규 수업 + 보강: 출석으로 저장해 보강완료가 된 학생
+  var mkDone = [];
+  var prevs = {}, vers = {};
   recs.forEach(function(r){
+    var key = rowSaveKey(teacher, date, r.name, r.kind);
+    var prev = recOn(r.name, date, r.kind);
+    prevs[key] = prev
+      ? { existed: true, content: prev.content || '', note: prev.note || '', memo: prev.memo || '', test: prev.test || '' }
+      : { existed: false, content: '', note: '', memo: '', test: '' };
+    var ver = rowVerBump(teacher, date, r.name, r.kind);
+    vers[key] = ver;
     var wasDone = extraDoneFor(teacher, date, r.name);
     applyLocalRec(teacher, date, r.name, r.content, r.note, r.memo, r.test, r.kind);   // 화면·카운트 즉시 갱신
-    dropDraft(date, r.name);
-    S.tx[k3(teacher, date, r.name)] = true;
+    S.tx[k3(teacher, date, r.name)] = ver;
+    if (typeof saveqSync === 'function' && saveqHas(teacher, date, r.name, r.kind)) saveqSync(teacher, date, r, ver);
     if (!wasDone && extraSameDayReg(teacher, date, r.name) && extraReservedOn(teacher, date, r.name) && extraDoneFor(teacher, date, r.name)) mkDone.push(r.name);
   });
   rows.forEach(function(tr){
@@ -1950,21 +2323,24 @@ function saveRows(rows, label){
   updateSelCount();
   refreshLastCells();
   updateLookupCounts();
-  paintTT();      // v26 — 저장된 기록이 보강 줄로 올라올 수 있음
-  paintExJump();  // v116 — 보강 예정 칩·보강 미정 줄도 함께 (같은 날 정규 보강은 출석 저장으로 보강완료)
-  paintGangboMiss();   // v51 — 결석으로 저장하면 「보강 미정」 줄에도 바로 반영
-  try { if (GB.open) renderGbModal(); } catch (eGB0) {}   // v116 — 보강 관리가 열려 있으면 보강완료로 바로 갱신
-  try { paintSlotF(); } catch (ePS1) {}   // v91 · 1안 — 저장(결석 저장됨 등) 뒤 🖨️ 미출력 N · 📋 과제 미완료 N 숫자도 바로 맞춥니다
-  try { if (typeof HWM !== 'undefined' && HWM.open) hwRenderModal(); } catch (eHW1) {}   // v123 — 과제 미완료 목록이 열려 있으면 바로 갱신
+  paintTT();
+  paintExJump();
+  paintGangboMiss();
+  try { if (GB.open) renderGbModal(); } catch (eGB0) {}
+  try { paintSlotF(); } catch (ePS1) {}
+  try { if (typeof HWM !== 'undefined' && HWM.open) hwRenderModal(); } catch (eHW1) {}
   if (S.current) renderStudent(S.current, true);
   updateHeader();
-  toast(label + ' ' + recs.length + '명 저장됨' + (recs.length > 1 ? ' — 저장 중…' : ''));
-  SQ.items.push({ teacher: teacher, date: date, records: recs, mkDone: mkDone });
+  if (opts.doneMsg) toast(opts.doneMsg + ' 저장 중…');
+  else toast(label + ' ' + recs.length + '명 저장됨' + (recs.length > 1 ? ' — 저장 중…' : ''));
+  SQ.items.push({ teacher: teacher, date: date, records: recs, mkDone: mkDone, prevs: prevs, vers: vers, doneMsg: opts.doneMsg || '', label: label || '' });
   pumpSave();
+  try { paintSaveGuard(); } catch(e2){}
+  return recs.length;
 }
 
 function pumpSave(){
-  if (SQ.busy || !SQ.items.length){ updateHeader(); return; }
+  if (SQ.busy || !SQ.items.length){ updateHeader(); try { paintSaveGuard(); } catch(e0){} return; }
   var job = SQ.items.shift();
   SQ.busy = true;
   updateHeader();
@@ -1972,43 +2348,91 @@ function pumpSave(){
     SQ.busy = false;
     if (!res || !res.ok){
       saveFailed(job, res && res.message);
+      pumpSave();
       return;
     }
-    (job.records || []).forEach(function(r){ delete S.tx[k3(job.teacher, job.date, r.name)]; });
-    (res.results || []).forEach(function(x){
-      applyLocalRec(job.teacher, job.date, x.name, x.content || '', x.note || '', x.memo || '', x.test || '', x.kind || '');
-    });
-    if (job.teacher === S.t && job.date === S.date){
-      (job.records || []).forEach(function(r){ patchRow(rowByName(r.name, r.kind)); });
-      refreshLastCells();
-    }
-    updateLookupCounts();
-    if (S.current) renderStudent(S.current, true);
-    updateHeader();
-    try { paintSlotF(); } catch (ePS2) {}
-    try { if (typeof HWM !== 'undefined' && HWM.open) hwRenderModal(); } catch (eHW2) {}
-    histRefreshSoon(job.teacher);      // v33 — 저장한 그 선생님 이력만 조용히 맞춥니다
-    if (job.mkDone && job.mkDone.length && job.teacher === S.t && job.date === S.date){
-      try { if (GB.open) renderGbModal(); } catch (eGB1) {}
-      paintTT(); paintExJump();
-      toast(job.mkDone.join(', ') + ' 님 보강완료 처리했습니다.');   // v116 — 같은 날 정규 줄 출석 저장 → 그 날 보강예약 완료
-    }
+    saveOk(job, res);
     pumpSave();
   }, function(err){
     SQ.busy = false;
     saveFailed(job, err && err.message ? err.message : err);
+    pumpSave();
   });
 }
 
-function saveFailed(job, msg){
-  (job.records || []).forEach(function(r){ delete S.tx[k3(job.teacher, job.date, r.name)]; });
-  toast('저장 실패: ' + (msg || '알 수 없는 오류') + ' — 시트에서 다시 불러옵니다.', true);
+/** 저장 성공 응답 처리 — 최신 버전(ROWVER)인 줄만 응답 값으로 맞추고, 그 사이 더 고친 줄은 덮지 않습니다. */
+function saveOk(job, res){
+  var byName = {};
+  (res && res.results || []).forEach(function(x){ byName[(x.name || '') + '|' + (x.kind || '')] = x; });
+  var anyLatest = false;
+  (job.records || []).forEach(function(r){
+    var key = rowSaveKey(job.teacher, job.date, r.name, r.kind);
+    var ver = job.vers ? job.vers[key] : 0;
+    var isLatest = (!ver || ver === ROWVER[key]);
+    var txK = k3(job.teacher, job.date, r.name);
+    if (!ver || S.tx[txK] === ver) delete S.tx[txK];   // 더 새 저장이 걸려 있으면 그 표시는 남겨 둡니다
+    if (!isLatest) return;
+    var x = byName[(r.name || '') + '|' + (r.kind || '')];
+    applyLocalRec(job.teacher, job.date, r.name,
+      x ? (x.content || '') : (r.content || ''), x ? (x.note || '') : (r.note || ''),
+      x ? (x.memo || '') : (r.memo || ''), x ? (x.test || '') : (r.test || ''), r.kind || '');
+    dropDraftFor(job.teacher, job.date, r.name, r.kind);
+    if (typeof saveqRemoveRow === 'function') saveqRemoveRow(job.teacher, job.date, r.name, r.kind, ver);
+    anyLatest = true;
+  });
   if (job.teacher === S.t && job.date === S.date){
     (job.records || []).forEach(function(r){ patchRow(rowByName(r.name, r.kind)); });
+    refreshLastCells();
   }
+  updateLookupCounts();
+  if (S.current) renderStudent(S.current, true);
   updateHeader();
-  SQ.items.length = 0;
-  sync(true);
+  try { paintSlotF(); } catch (ePS2) {}
+  try { if (typeof HWM !== 'undefined' && HWM.open) hwRenderModal(); } catch (eHW2) {}
+  histRefreshSoon(job.teacher);
+  if (job.mkDone && job.mkDone.length && job.teacher === S.t && job.date === S.date){
+    try { if (GB.open) renderGbModal(); } catch (eGB1) {}
+    paintTT(); paintExJump();
+    toast(job.mkDone.join(', ') + ' 님 보강완료 처리했습니다.');
+  }
+  if (job.doneMsg && anyLatest) toast(job.doneMsg);   // v135 — 원터치 저장 성공 확인 (실패 시엔 절대 뜨지 않음)
+  try { paintSaveGuard(); } catch(eSG0) {}
+}
+
+function saveFailed(job, msg){
+  var errMsg = msg || '알 수 없는 오류';
+  SAVEQ.lastErr = errMsg;   // v135 — 재시도 배지(.fail · title)에 마지막 오류를 보여 줍니다
+  var queued = 0;
+  (job.records || []).forEach(function(r){
+    var key = rowSaveKey(job.teacher, job.date, r.name, r.kind);
+    var ver = job.vers ? job.vers[key] : 0;
+    var isLatest = (!ver || ver === ROWVER[key]);
+    var txK = k3(job.teacher, job.date, r.name);
+    if (!ver || S.tx[txK] === ver) delete S.tx[txK];
+    if (!isLatest) return;             // 그 사이 더 새로 저장·입력한 줄은 새 버전이 처리합니다
+    /* 저장 전 시트 값으로 되돌립니다 — 성공 전에 「저장됨」으로 보이지 않게 */
+    var prev = job.prevs && job.prevs[key];
+    if (prev){
+      if (prev.existed) applyLocalRec(job.teacher, job.date, r.name, prev.content, prev.note, prev.memo, prev.test, r.kind || '');
+      else applyLocalRec(job.teacher, job.date, r.name, '', '', '', '', r.kind || '');
+    }
+    /* 지금 화면 값(그 사이 더 고쳤을 수 있음)을 우선해 localStorage 임시 큐에 보관 */
+    var live = rowSnapshotFor(job.teacher, job.date, r.name, r.kind);
+    var rec = live || { name: r.name, kind: r.kind || '', slot: r.slot || '', content: r.content || '', note: r.note || '', memo: r.memo || '', test: r.test || '' };
+    saveqPut(rec, job.teacher, job.date, ver || undefined);
+    queued++;
+  });
+  if (job.teacher === S.t && job.date === S.date){
+    (job.records || []).forEach(function(r){ patchRow(rowByName(r.name, r.kind)); });
+    refreshLastCells();
+  }
+  updateLookupCounts();
+  if (S.current) renderStudent(S.current, true);
+  updateHeader();
+  toast('저장 실패: ' + errMsg + ' — 이 기기에 임시 보관하고 자동 재시도합니다.', true);
+  try { paintSlotF(); } catch(e1){}
+  try { paintSaveGuard(); } catch(e2){}
+  if (queued && typeof saveqSchedule === 'function') saveqSchedule();
 }
 
 /* ───── 줄 동작: 지난 진도 복사 / 결석 / 저장 / 보강 줄 빼기 ───── */
@@ -2091,7 +2515,12 @@ function onRowAction(e){
     }
     S.drafts[k2(S.date, tr.dataset.name)] = { content: tr.querySelector('td.today textarea').value, note: ni.value,
       test: testOf(tr), memo: rowMemoFull(tr) };
-    patchRow(tr);      // v60 — 결석 버튼·이름 취소선·줄 표시를 한 곳에서 맞춥니다 (해제 뒤 「수정 저장」으로 되돌릴 수 있음)
+    patchRow(tr);      // v60 — 결석 버튼·이름 취소선·줄 표시를 한 곳에서 맞춥니다
+    /* v135 — 누르는 즉시 이 학생 1줄을 시트에 자동 저장 (성공 응답 뒤에만 「결석 저장됨」 표시 · 실패 시 임시 큐) */
+    try {
+      rowVerBump(S.t, S.date, tr.dataset.name, tr.dataset.kind);
+      saveRows([tr], '이 학생', { auto: true, quietEmpty: true, doneMsg: on ? '결석 저장됨' : '결석 해제 저장됨' });
+    } catch (eABS) {}
   } else if (act === 'save'){
     /* v109 — 저장 버튼 → 확인 팝업 없이 바로 저장 · 🖨️ 출력됨 배지는 그대로 둠(수동 해제만 — 배지 팝오버 · ⋮ 메뉴) */
     saveRows([tr], '이 학생');

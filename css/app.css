@@ -3946,3 +3946,29 @@ td.test .dtbar a.qbnote:hover{background:#e2f5ea;border-color:#9dd5b8;color:#085
   .sctrow .sctrd{font-size:11px}
   .sctlegend{font-size:10.5px}
 }
+
+/* ═══════════════ v135 — 🛡️ 저장 안전장치: 미저장 경고 띠 · 저장 대기(재시도) 배지 (화면 전용 · 서버 변경 0)
+   · PC(≥769px): 오늘의 수업 입력 툴바(.bar) 바로 아래 한 줄(#saveGuard) — 조건이 없으면 .hidden 으로 자리 0.
+   · 모바일(≤768px): 하단 고정 저장 바(68px) 바로 위에 고정(fixed · bottom 72px + safe-area · z-index 32) — 스크롤과 무관하게 보입니다.
+   · #unsavedBar  `⚠️ 미저장 N명 · 지금 저장` (앰버) → 누르면 미저장 줄 즉시 저장(saveUnsavedNow).
+   · #retryBar    `저장 대기 N건 (재시도 중)` (파랑 · 마지막 재시도 오류가 있으면 .fail 빨강) → 누르면 지금 재시도(saveqRetryNow). */
+#saveGuard{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-2px 0 10px}
+#saveGuard .sgbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border-radius:9px;
+  font-family:inherit;font-size:13px;font-weight:800;letter-spacing:-.2px;line-height:1;white-space:nowrap;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:background .12s ease,border-color .12s ease}
+#saveGuard .sgbtn:focus-visible{outline:2px solid #9ec3fb;outline-offset:1px}
+#saveGuard #unsavedBar{background:#fff7e6;border:1.5px solid #f0b429;color:#8a4b00;box-shadow:0 1px 4px rgba(180,83,9,.12)}
+#saveGuard #unsavedBar:hover{background:#ffefcc;border-color:#e0a01a}
+#saveGuard #unsavedBar:active{background:#ffe3ad}
+#saveGuard #retryBar{background:#eef4ff;border:1.5px solid #9fc2fb;color:#1d4fd7}
+#saveGuard #retryBar:hover{background:#e3edff;border-color:#7fb0f7}
+#saveGuard #retryBar.fail{background:#fdecec;border:1.5px solid #f3b9b9;color:#c92a2a}
+#saveGuard #retryBar.fail:hover{background:#fbdede}
+/* 브라운 테마 — 밝은 매트 본문 위에서도 같은 색 계열 유지(테두리만 살짝 진하게) */
+html[data-theme="braun"] #saveGuard #unsavedBar{border-color:#d99a12;color:#7a4200}
+html[data-theme="braun"] #saveGuard #retryBar{border-color:#7fa7e8;color:#1a46bd}
+@media (max-width:768px){
+  #saveGuard{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:32;
+    margin:0;flex-direction:column;align-items:stretch;gap:6px;pointer-events:none}
+  #saveGuard .sgbtn{width:100%;height:42px;font-size:13.5px;pointer-events:auto;box-shadow:0 4px 14px rgba(15,23,42,.18)}
+}

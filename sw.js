@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v134)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v135)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -198,33 +198,40 @@
  *        · 기본 접힘에서 시스템 태그만 있는 메모는 tr.has-memo 로 세지 않아 모바일 카드에 교사 메모 칸 자체가 나오지 않음(닫힘 유지) · 직접 쓴 메모가 있으면 기존처럼 표시
  *        · 오답번호 기록하기 · 🧹 초기화 · 과제 3칩은 전체 메모에서 태그만 바꾸고 다시 나눠 넣음(다른 메모·다른 태그 보존) · 🔍 조회·지난 수업·메시지 탭 안내도 순수 메모만
  *        · 기존 clqStrip(학부모 문자·진도 링크) 그대로 · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v134 · 에셋 ?v=134 · SW 캐시 mj-shell-v70
+ * v135 — 🛡️ 저장 안전장치: 원터치 즉시 저장 · 미저장 경고 · 실패 자동 재시도 (화면 전용 · 서버 변경 0 · 시트 변경 0)
+ *        · ① 결석 버튼 · 과제 3칩(완료/부분/미완료)을 누르는 즉시 그 학생 1줄을 apiSave 로 자동 저장 — 성공 응답(res.ok) 확인 뒤에만 「✕ 결석 저장됨」/「저장됨」 배지 · 토스트
+ *        · ② 진도·과제·일일테스트·교사 메모를 고쳤거나 저장이 끝나지 않은(student pending · 임시 큐) 줄 수를 실시간 집계 → `⚠️ 미저장 N명 · 지금 저장` 띠(누르면 미저장 줄 즉시 저장)
+ *        · ③ 미저장 줄 · 임시 큐가 1건 이상이면 beforeunload 경고(브라우저/PWA 닫기 · 새로고침 차단) · online 복귀 · visibilitychange · 10초/30초/60초 백오프 · 앱 재오픈 때 자동 재시도
+ *        · ④ 저장 실패 시 화면을 직전 저장값으로 되돌리고 최신 줄 내용을 localStorage 'mj_saveq_v135' 임시 큐에 보관 → `저장 대기 N건 (재시도 중)` 배지 · 성공 시 「임시 저장된 N건 반영 완료」
+ *        · ⑤ 줄마다 ROWVER(최신 입력·저장 번호)로 늦게 온 옛 응답이 새 입력·새 저장을 덮지 않게 보호 · 재시도는 보내기 직전 화면 최신 값으로 다시 채워 전송
+ *        · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v135 · 에셋 ?v=135 · SW 캐시 mj-shell-v71
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v70';
+const CACHE_NAME = 'mj-shell-v71';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=134',
-  './css/theme-braun.css?v=134',
-  './js/00-api.js?v=134',
-  './js/08-datepicker.js?v=134',
-  './js/10-core.js?v=134',
-  './js/20-cache.js?v=134',
-  './js/30-queue.js?v=134',
-  './js/40-exams.js?v=134',
-  './js/45-common.js?v=134',
-  './js/50-input.js?v=134',
-  './js/55-roster.js?v=134',
-  './js/60-lookup.js?v=134',
-  './js/65-files.js?v=134',
-  './js/70-note.js?v=134',
-  './js/75-daily.js?v=134',
-  './js/80-todo.js?v=134',
-  './js/90-events.js?v=134',
-  './js/99-boot.js?v=134',
+  './css/app.css?v=135',
+  './css/theme-braun.css?v=135',
+  './js/00-api.js?v=135',
+  './js/08-datepicker.js?v=135',
+  './js/10-core.js?v=135',
+  './js/20-cache.js?v=135',
+  './js/30-queue.js?v=135',
+  './js/40-exams.js?v=135',
+  './js/45-common.js?v=135',
+  './js/50-input.js?v=135',
+  './js/55-roster.js?v=135',
+  './js/60-lookup.js?v=135',
+  './js/65-files.js?v=135',
+  './js/70-note.js?v=135',
+  './js/75-daily.js?v=135',
+  './js/80-todo.js?v=135',
+  './js/90-events.js?v=135',
+  './js/99-boot.js?v=135',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

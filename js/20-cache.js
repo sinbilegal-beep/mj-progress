@@ -250,6 +250,7 @@ function setTeacher(t){
   resetDetail();
   try { prnRestore(); } catch (ePRc) {}   // v92 — 저장해 둔 🖨️ 출력보관 목록으로 먼저 칠하고(서버 목록은 아래 prnLoad 가 뒤에서 맞춤)
   try { prosRestore(); } catch (ePSc) {}  // v94 — 저장해 둔 🎯 예비생·상담 목록으로 오늘 상담 배지를 먼저 칠하고(서버 목록은 아래 prospectWarm 이 뒤에서 맞춤)
+  try { if (typeof saveqApplyToCache === 'function') saveqApplyToCache(S.t); } catch(eSQ) {}   // v135 — 임시 보관 중인 변경을 새 선생님 화면에도 반영
   renderRows();
   buildLookup();
   fillDatalist();

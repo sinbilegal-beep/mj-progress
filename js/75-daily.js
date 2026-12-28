@@ -1787,7 +1787,8 @@ function hwPaintRow(tr){
     if (chips[i].setAttribute) chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
   }
 }
-/** 과제 칩 누름 — 같은 칩을 다시 누르면 해제 · 다른 칩이면 그 상태로 교체(중복 0) → 교사 메모(F열)에 태그 · 저장은 줄의 저장 버튼 */
+/** 과제 칩 누름 — 같은 칩을 다시 누르면 해제 · 다른 칩이면 그 상태로 교체(중복 0) → 교사 메모(F열)에 태그
+ *  v135 — 누르는 즉시 이 학생 1줄을 시트에 자동 저장(성공 응답 뒤에만 「저장됨」 · 실패 시 임시 큐에서 재시도) */
 function hwToggle(tr, status){
   if (!tr || HW_STATUSES.indexOf(status) < 0) return '';
   var me = tr.querySelector('td.memo textarea');
@@ -1807,6 +1808,11 @@ function hwToggle(tr, status){
   tr.classList.toggle('has-memo', !!String(me.value || '').trim());   // v134 — 직접 쓴 메모(순수 메모)가 있을 때만
   try { if (typeof patchRow === 'function') patchRow(tr); } catch(e3){}
   try { hwPaintRow(tr); } catch(e4){}
+  /* v135 — 칩 누르는 즉시 이 학생 1줄을 시트에 자동 저장 (실패 시 임시 큐 · 성공 응답 뒤에만 「저장됨」) */
+  try {
+    if (typeof rowVerBump === 'function') rowVerBump(S.t, S.date, tr.dataset.name, tr.dataset.kind);
+    if (typeof saveRows === 'function') saveRows([tr], '이 학생', { auto: true, quietEmpty: true, doneMsg: next ? ('과제 ' + next + ' 저장됨') : '과제 해제 저장됨' });
+  } catch(e5){}
   return next;
 }
 

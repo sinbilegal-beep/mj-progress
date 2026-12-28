@@ -772,6 +772,21 @@ function wire(){
       else if (e.target.classList && (e.target.classList.contains('tsq-hit') || e.target.classList.contains('tsq-tot')) && typeof tsqQuickInput === 'function') tsqQuickInput(tr, e.target.classList.contains('tsq-hit') ? 'hit' : 'tot');
     } catch(eTS) {}
     try { if (e.target === memoEl && typeof hwPaintRow === 'function') hwPaintRow(tr); } catch(eHW) {}
+    /* v135 — 줄 버전 올림(늦게 온 옛 응답이 새 입력을 덮지 않게) · 임시 큐가 있는 줄이면 화면의 최신 값으로 함께 갱신 */
+    try {
+      var vr = rowVerBump(S.t, S.date, tr.dataset.name, tr.dataset.kind);
+      if (!S.tx[k3(S.t, S.date, tr.dataset.name)]){
+        var qit = saveqFind(S.t, S.date, tr.dataset.name, tr.dataset.kind);
+        if (qit){
+          var qv = rowValues(tr);
+          qit.content = qv.content.trim(); qit.note = qv.note.trim(); qit.memo = qv.memo.trim(); qit.test = qv.test.trim();
+          qit.ver = vr; qit.ts = Date.now();
+          saveqPersist();
+        }
+      }
+    } catch(eVR) {}
+    try { patchRow(tr); } catch(ePR5) {}          // v135 — 입력하는 순간 「저장됨」 배지 숨김(아직 저장 전)
+    try { paintSaveGuard(); } catch(eSG5) {}      // v135 — ⚠️ 미저장 N명 · 지금 저장
   });
 
   $('#tbody').addEventListener('click', onRowAction);
@@ -1018,6 +1033,21 @@ function wire(){
 
   // 동기화
   $('#btnSync').addEventListener('click', function(){ sync(false); });
+
+  /* v135 — 🛡️ 저장 안전장치 배선: 지금 저장 띠 · 재시도 배지 · 온라인 복귀 · 닫기 경고 */
+  if ($('#unsavedBar')) $('#unsavedBar').addEventListener('click', function(){ saveUnsavedNow(); });
+  if ($('#retryBar')) $('#retryBar').addEventListener('click', function(){ saveqRetryNow(true); });
+  window.addEventListener('online', function(){ try { saveqRetryNow(false); } catch(eON) {} });
+  document.addEventListener('visibilitychange', function(){
+    try { if (!document.hidden && saveqCount() > 0) saveqRetryNow(false); } catch(eVS) {}
+  });
+  window.addEventListener('beforeunload', function(e){
+    if (!hasUnsavedWork()) return;
+    e.preventDefault();
+    e.returnValue = '';
+    return '';
+  });
+  try { saveqLoad(); paintSaveGuard(); saveqBootKick(); } catch(eSG0) {}
 
   // 키보드: Tab 옆 칸, Enter 다음 학생, Ctrl+Enter 이 학생 저장
   $('#tbody').addEventListener('keydown', function(e){
