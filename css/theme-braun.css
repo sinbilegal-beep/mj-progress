@@ -2075,3 +2075,7 @@ html[data-theme="braun"] .dprev .dprevgo{background:#FF5500;border:1px solid #E0
 html[data-theme="braun"] .dprev .dprevgo:hover{background:#E04B00}
 html[data-theme="braun"] .dprev .dprevgo.nu{background:#F7F6F2;border:1px solid #B9B8B2;color:#1C1C1E}
 html[data-theme="braun"] .dprev .dprevgo.nu:hover{background:#D8D7D1;border-color:#9C9B95;color:#1C1C1E}
+
+/* ═══════════════ v144 — 🗓️ 예비시간표 ＋ 예비생(가명) 최대 10명 카운터 (브라운 테마 · html[data-theme="braun"] 스코프만) */
+html[data-theme="braun"] #btnDttProv .dttprovn{background:#E3E2DC;color:#33332F;border-radius:3px}
+html[data-theme="braun"] #btnDttProv[disabled] .dttprovn{background:#EDECE7;color:#6B6A66}

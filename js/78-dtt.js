@@ -1,4 +1,4 @@
-/* 78-dtt.js — v141 · 🗓️ 예비시간표 탭 (시뮬레이션용 · 클라이언트 전용 · 서버 무변경)
+/* 78-dtt.js — v141 · 🗓️ 예비시간표 탭 (시뮬레이션용 · 클라이언트 전용 · 서버 무변경) · v144 예비생(가명) 최대 10명
  * ─────────────────────────────────────────────────────────────────────────────
  * 실제 시간표(🕒 시간표 탭 · 학생DB의 요일·시간대·선생님 배정)를 깊은 복사해 온 독립 초안에서
  * 학생 칩을 자유롭게 옮겨 보고(요일 추가·삭제 · 교시 변경 · 선생님 변경 · 예비생 추가),
@@ -18,10 +18,13 @@
  *  · 예비생(가명)은 초안에만 있고 실제 학생DB 쓰기에서 자동으로 빠집니다.
  *  · 원장은 전체/선생님별 필터 전환, teacher 역할은 본인 반만(다른 반 칸은 보이지도, 쓰지도 않음).
  *  · Undo(실행 취소)는 이 화면을 연 동안의 변경을 되돌립니다(최대 30단계 · 기기 저장 안 함).
+ *  · v144: ＋ 예비생(가명)은 최대 DTT_MAX_PROV(10)명 — 자동 이름 예비생1~예비생10 · #btnDttProv 카운터(N/10) ·
+ *          10명이 차면 버튼 disabled(10/10) · dttProvOpen/dttProvAdd 에서도 차단(안내 토스트) · 초안 모양·저장 키·반영 로직은 v141 그대로.
  */
 var DTT_KEY = 'mj_draft_tt_v141';
 var DTT_BACKUP_KEY = 'mj_draft_tt_backup_v141';
 var DTT_MAX_UNDO = 30;
+var DTT_MAX_PROV = 10;   // v144 — ＋ 예비생(가명) 최대 10명 (예비생1 ~ 예비생10)
 var DTT = {
   loaded: false,
   draft: null,
@@ -119,6 +122,7 @@ function dttEnsureLoaded(){
     };
     if (o.filter) DTT.filter = o.filter;
     DTT.undo = [];
+    dttProvPrune('');   // v144 — 저장본에 남은 배치 전 빈 예비생(가명) 껍데기 정리
   } catch (e){ DTT.draft = null; }
 }
 function dttSaveDraft(){
@@ -175,6 +179,7 @@ function dttUndo(){
   DTT.draft.items = s.items;
   DTT.draft.seq = s.seq;
   DTT.sel = null;
+  dttProvPrune('');   // v144 — 되돌린 뒤 선택 없는 배치 전 예비생(가명) 빈 껍데기 정리
   dttSaveDraft();
   renderDTT();
   toast('↶ 직전 변경을 되돌렸습니다.');
@@ -453,6 +458,26 @@ function dttStuEnter(){
 }
 
 /* ───────────────────────── ＋ 예비생(가명) ───────────────────────── */
+/** v144 — 초안에 들어 있는 예비생(가명) 수 (지금 선택 중인 배치 전 항목 포함) */
+function dttProvCount(){
+  var n = 0;
+  if (DTT.draft && DTT.draft.items) DTT.draft.items.forEach(function(it){ if (it.provisional) n++; });
+  return n;
+}
+/** v144 — 요일이 하나도 없는 예비생(가명) 중 keepId(지금 선택 중)가 아닌 빈 껍데기를 초안에서 뺍니다 (origin 에는 예비생이 없음) */
+function dttProvPrune(keepId){
+  if (!DTT.draft || !DTT.draft.items) return 0;
+  var before = DTT.draft.items.length;
+  DTT.draft.items = DTT.draft.items.filter(function(it){
+    if (!it.provisional) return true;
+    if (dttItemDaysCount(it)) return true;
+    if (keepId && it.id === keepId) return true;
+    return false;
+  });
+  return before - DTT.draft.items.length;
+}
+/** v144 — 예비생(가명)이 상한(DTT_MAX_PROV · 10명)에 찼는지 */
+function dttProvFull(){ return dttProvCount() >= DTT_MAX_PROV; }
 function dttProvNextName(){
   var used = {};
   if (DTT.draft) DTT.draft.items.forEach(function(it){ if (it.provisional) used[it.name] = 1; });
@@ -461,10 +486,12 @@ function dttProvNextName(){
 }
 function dttProvOpen(){
   dttEnsureLoaded();
-  if (!DTT.draft){ toast('먼저 「📋 현재 시간표 가져오기」를 눌러 초안을 만드세요.', true); return; }
-  if (DTT.apply && DTT.apply.busy){ toast('반영 중에는 추가할 수 없습니다.', true); return; }
+  if (!DTT.draft){ toast('먼저 「📋 현재 시간표 가져오기」를 눌러 초안을 만드세요.', true); return false; }
+  if (DTT.apply && DTT.apply.busy){ toast('반영 중에는 추가할 수 없습니다.', true); return false; }
+  dttProvPrune(DTT.sel ? DTT.sel.id : '');
+  if (dttProvFull()){ toast('예비생(가명)은 최대 ' + DTT_MAX_PROV + '명까지입니다 — 한 명을 빼고 다시 넣어 주세요.', true); return false; }
   var m = $('#dttProvModal');
-  if (!m) return;
+  if (!m) return false;
   DTT.provOpen = true;
   var nm = $('#dttProvName'), sel = $('#dttProvTeacher'), hint = $('#dttProvHint');
   if (nm) nm.value = dttProvNextName();
@@ -476,16 +503,20 @@ function dttProvOpen(){
     var wrap = sel.closest ? sel.closest('.efield') : null;
     if (wrap) wrap.classList.toggle('hidden', ts.length <= 1);
   }
-  if (hint) hint.textContent = '학생DB에 없는 예비생(가명)을 칸에 넣어 정원을 미리 짜 봅니다 — 실제 반영 때는 자동으로 빠집니다.';
+  if (hint) hint.textContent = '학생DB에 없는 예비생(가명)을 칸에 넣어 정원을 미리 짜 봅니다 — 최대 ' + DTT_MAX_PROV + '명 (' + dttProvCount() + '/' + DTT_MAX_PROV + '명) · 실제 반영 때는 자동으로 빠집니다.';
+  var addBtn = $('#dttProvAdd'); if (addBtn) addBtn.disabled = false;
   m.classList.remove('hidden');
   setTimeout(function(){ try { if (nm){ nm.focus(); nm.select(); } } catch (e){} }, 20);
+  return true;
 }
 function dttProvClose(){
   DTT.provOpen = false;
   var m = $('#dttProvModal'); if (m) m.classList.add('hidden');
 }
 function dttProvAdd(){
-  if (!DTT.draft){ dttProvClose(); return; }
+  if (!DTT.draft){ dttProvClose(); return null; }
+  dttProvPrune('');
+  if (dttProvFull()){ dttProvClose(); toast('예비생(가명)은 최대 ' + DTT_MAX_PROV + '명까지입니다 — 한 명을 빼고 다시 넣어 주세요.', true); return null; }
   var nm = $('#dttProvName'), sel = $('#dttProvTeacher');
   var name = String((nm && nm.value) || '').trim().slice(0, 14) || dttProvNextName();
   var ts = dttTeacherList();
@@ -505,7 +536,7 @@ function dttProvAdd(){
   dttProvClose();
   dttSaveDraft();
   renderDTT();
-  toast('＋ 예비생 「' + name + '」 — 넣을 칸을 눌러 주세요. (Esc 로 취소)');
+  toast('＋ 예비생 「' + name + '」 (' + dttProvCount() + '/' + DTT_MAX_PROV + ') — 넣을 칸을 눌러 주세요. (Esc 로 취소)');
   return it;
 }
 
@@ -1150,6 +1181,15 @@ function renderDTT(){
   if (undoBtn) undoBtn.disabled = !has || !DTT.undo.length;
   var rbBtn = $('#btnDttRollback');
   if (rbBtn) rbBtn.disabled = !has || !dttBackupGet();
+  /* v144 — ＋ 예비생(가명) 카운터(N/10) · 10명이 차면 버튼 비활성(10/10) */
+  var provBtn = $('#btnDttProv'), provN = $('#dttProvN');
+  if (provBtn){
+    var pn = has ? dttProvCount() : 0, pfull = has && pn >= DTT_MAX_PROV;
+    if (provN) provN.textContent = has ? (pn + '/' + DTT_MAX_PROV) : '';
+    provBtn.disabled = pfull;
+    provBtn.title = '학생DB에 없는 예비생(가명)을 칸에 넣어 정원을 미리 짜 봅니다 — 최대 ' + DTT_MAX_PROV + '명 (지금 ' + pn + '/' + DTT_MAX_PROV + '명)' +
+      (pfull ? ' · 한 명을 빼야 새로 넣을 수 있습니다' : '') + ' — 실제 반영 때 자동 제외';
+  }
 
   var sum = $('#dttSum'), legend = $('#dttLegend'), selbar = $('#dttSelBar'), wrap = $('#dttWrap'), empty = $('#dttEmpty');
   if (!has){

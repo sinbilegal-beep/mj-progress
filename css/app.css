@@ -4310,3 +4310,14 @@ table.mjtt td.dtttd:hover{background:#f5f9ff}
   .dprev .dprevgo{height:32px;font-size:12px;padding:0 9px}
   .dprev .dprevnav{margin-left:0;flex:1 1 100%;justify-content:flex-end}
 }
+
+/* ═══════════════ v144 — 🗓️ 예비시간표 ＋ 예비생(가명) 최대 10명 (화면 전용 · 서버 무변경)
+   · #btnDttProv 안 카운터(#dttProvN · .dttprovn): `＋ 예비생(가명) 3/10` — 10명이 차면 버튼 disabled + `10/10`
+   · 모달 안내문구(#dttProvHint · .ehint)는 10명 기준 그대로. 기본 테마 공통(PC ≥769px · 모바일 ≤768px). */
+#btnDttProv .dttprovn{display:inline-block;margin-left:4px;padding:0 5px;height:18px;line-height:18px;border-radius:999px;
+  background:#f0e9ff;color:#6b3fc4;font-size:10.5px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:0;vertical-align:middle}
+#btnDttProv .dttprovn:empty{display:none}
+#btnDttProv[disabled] .dttprovn{background:#e9edf3;color:#6b7d96}
+@media (max-width:768px){
+  #btnDttProv .dttprovn{margin-left:3px;padding:0 4px;font-size:10px}
+}

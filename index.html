@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=143">
-<link rel="stylesheet" href="css/theme-braun.css?v=143">
+<link rel="stylesheet" href="css/app.css?v=144">
+<link rel="stylesheet" href="css/theme-braun.css?v=144">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v143</div>
+      <div class="s">v144</div>
     </div>
   </div>
   <div class="tbar">
@@ -325,7 +325,9 @@
        · 칩 클릭 → 목적지 칸 클릭(모바일·아이패드) · PC 드래그앤드롭 · ✕ 칸에서 빼기(원래 칸 「제외」 고스트 클릭 = 되돌리기)
        · 칸마다 인원수 + 변동(+1/-1) · 배지 이동(파랑)·추가(초록)·제외(빨강)·예비생(보라)
        · 상단 요약: 변경 N건 · 변경 내역 보기 · 실제 시간표에 반영 →#dttModal 확인 모달 → apiRosterSet(선생님 변경은 apiMoveStudentTeacher 뒤 저장) 순차 반영
-       · 반영 직전 스냅샷 localStorage['mj_draft_tt_backup_v141'] → ↩️ 직전 반영 되돌리기 · 예비생(가명)은 실제 DB 쓰기에서 제외 -->
+       · 반영 직전 스냅샷 localStorage['mj_draft_tt_backup_v141'] → ↩️ 직전 반영 되돌리기 · 예비생(가명)은 실제 DB 쓰기에서 제외
+       · v144: ＋ 예비생(가명) 최대 10명(DTT_MAX_PROV) — 자동 이름 예비생1~예비생10 · 버튼 카운터 #dttProvN(N/10) · 10명이 차면 버튼 disabled
+         · dttProvOpen/dttProvAdd 에서도 차단(안내 토스트) · 모달 안내문구·범례 「최대 10명」 · 초안 저장 키·v141 기능 100% 보존 -->
   <section id="view-dtt" class="hidden">
     <div class="dttbar">
       <div class="grp mfchips" id="dttF" title="선생님으로 골라 보기 (원장)"></div>
@@ -334,7 +336,7 @@
         <button type="button" class="btn primary mini" id="btnDttImport" data-dttact="import" title="지금 실제 시간표(학생DB)를 복사해 새 초안을 만듭니다">📋 현재 시간표 가져오기</button>
         <button type="button" class="btn ghost mini" id="btnDttReset" data-dttact="reset" title="초안의 변경을 모두 버리고 지금 실제 시간표로 되돌립니다">↺ 초안 초기화(현재로 되돌리기)</button>
         <button type="button" class="btn ghost mini" id="btnDttUndo" data-dttact="undo" title="직전 변경을 되돌립니다 (이 화면을 연 동안 최대 30단계)">↶ 실행 취소</button>
-        <button type="button" class="btn ghost mini" id="btnDttProv" data-dttact="prov" title="학생DB에 없는 예비생(가명)을 칸에 넣어 정원을 미리 짜 봅니다 — 실제 반영 때 자동 제외">＋ 예비생(가명)</button>
+        <button type="button" class="btn ghost mini" id="btnDttProv" data-dttact="prov" title="학생DB에 없는 예비생(가명)을 칸에 넣어 정원을 미리 짜 봅니다 — 최대 10명 · 실제 반영 때 자동 제외">＋ 예비생(가명)<span class="dttprovn" id="dttProvN" aria-label="예비생 인원"></span></button>
         <button type="button" class="btn ghost mini" id="btnDttRollback" data-dttact="rollback" title="직전에 실제 시간표에 반영한 내용을 반영 직전 상태로 되돌립니다">↩️ 직전 반영 되돌리기</button>
       </div>
       <div class="dttstuwrap" id="dttStuWrap">
@@ -349,7 +351,7 @@
       <span class="lg"><em class="bx cmv">이동</em> 자리·교시·선생님이 바뀐 학생</span>
       <span class="lg"><em class="bx cadd">추가</em> 수업 횟수를 늘린 학생</span>
       <span class="lg"><em class="bx crm">제외</em> 뺀 칸 (원래 칸 고스트 — 누르면 되돌리기)</span>
-      <span class="lg"><em class="bx cprov">예비생</em> 가명 — 실제 DB에 쓰지 않음</span>
+      <span class="lg"><em class="bx cprov">예비생</em> 가명 — 실제 DB에 쓰지 않음 (최대 10명)</span>
       <span class="lghint">칩을 누르고 → 옮길 칸을 누르세요 · PC는 끌어다 놓기 · ✕ 칸에서 빼기 · Esc 선택 취소</span>
     </div>
     <div class="dttwrap hidden" id="dttWrap">
@@ -1121,7 +1123,7 @@
       <div class="erow2">
         <button class="btn primary" id="dttProvAdd" type="button">추가하고 칸 고르기</button>
         <button class="btn ghost" id="dttProvCancel" type="button">취소</button>
-        <span class="ehint">추가하면 바로 「옮기는 중」 상태 — 넣고 싶은 요일·교시 칸을 누르세요. Esc 로 취소합니다.</span>
+        <span class="ehint">최대 10명까지 넣을 수 있습니다. 추가하면 바로 「옮기는 중」 상태 — 넣고 싶은 요일·교시 칸을 누르세요. Esc 로 취소합니다.</span>
       </div>
     </div>
   </div>
@@ -1141,22 +1143,22 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=143"></script>
-<script src="js/08-datepicker.js?v=143"></script>
-<script src="js/10-core.js?v=143"></script>
-<script src="js/20-cache.js?v=143"></script>
-<script src="js/30-queue.js?v=143"></script>
-<script src="js/40-exams.js?v=143"></script>
-<script src="js/45-common.js?v=143"></script>
-<script src="js/50-input.js?v=143"></script>
-<script src="js/55-roster.js?v=143"></script>
-<script src="js/60-lookup.js?v=143"></script>
-<script src="js/65-files.js?v=143"></script>
-<script src="js/70-note.js?v=143"></script>
-<script src="js/75-daily.js?v=143"></script>
-<script src="js/78-dtt.js?v=143"></script>
-<script src="js/80-todo.js?v=143"></script>
-<script src="js/90-events.js?v=143"></script>
-<script src="js/99-boot.js?v=143"></script>
+<script src="js/00-api.js?v=144"></script>
+<script src="js/08-datepicker.js?v=144"></script>
+<script src="js/10-core.js?v=144"></script>
+<script src="js/20-cache.js?v=144"></script>
+<script src="js/30-queue.js?v=144"></script>
+<script src="js/40-exams.js?v=144"></script>
+<script src="js/45-common.js?v=144"></script>
+<script src="js/50-input.js?v=144"></script>
+<script src="js/55-roster.js?v=144"></script>
+<script src="js/60-lookup.js?v=144"></script>
+<script src="js/65-files.js?v=144"></script>
+<script src="js/70-note.js?v=144"></script>
+<script src="js/75-daily.js?v=144"></script>
+<script src="js/78-dtt.js?v=144"></script>
+<script src="js/80-todo.js?v=144"></script>
+<script src="js/90-events.js?v=144"></script>
+<script src="js/99-boot.js?v=144"></script>
 </body>
 </html>
