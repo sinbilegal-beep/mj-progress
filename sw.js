@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v141)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v142)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -229,7 +229,7 @@
  *        · #dailyModal `🖨️ 인쇄` → `⏳ 불러오는 중…` 잠금 → apiDailyPdf(id) → Blob URL → 숨은 iframe(#dailyPrintFrame) contentWindow.print()
  *        · 실패 · 20초 타임아웃 · 아이패드/아이폰 Safari → Drive /preview 새 탭 폴백 + 안내 토스트
  *        · 📄 시험지 PDF · 📘 해설지 링크 그대로 · 9과목 325쌍 · v139~v134 100% 보존
- *        · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v140 · 에셋 ?v=141 · SW 캐시 mj-shell-v76
+ *        · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v140 · 에셋 ?v=140 · SW 캐시 mj-shell-v76
  * v141 — 🗓️ 예비시간표 탭 — 시뮬레이션용 초안 (화면 전용 · 클라이언트 전용 · 서버 배포 145 그대로 · 시트 변경 0)
  *        · 🕒 시간표 옆 `🗓️ 예비시간표` 탭 (#tabDTT · #view-dtt) — 원장은 전체/선생님별 필터, 담당 선생님은 자기 반만
  *        · `📋 현재 시간표 가져오기`: 실제 학생DB 배정(S.allDays·S.slots)을 깊은 복사해 독립 초안(localStorage['mj_draft_tt_v141'] · 자동 저장 시각)
@@ -241,34 +241,41 @@
  *          · 예비생(가명)은 실제 DB에 쓰지 않고 초안에 남김 · 요일이 모두 빠진 학생은 휴원생으로 내림(purge 안 함)
  *        · 반영 직전 스냅샷 localStorage['mj_draft_tt_backup_v141'] → ↩️ 직전 반영 되돌리기(원 클릭 복구 · 같은 API 역순)
  *        · JS 신규 js/78-dtt.js · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v141 · 에셋 ?v=141 · SW 캐시 mj-shell-v77
+ * v142 — 📝 일일테스트 모달 4단계 동선 (현님 수업 플로우대로 위→아래 순차 클릭 · 화면 전용 · 서버 배포 145 그대로 · 시트 변경 0)
+ *        · ① 시험지 선택(과목 → 단원 → 회차 → 선택한 시험지 카드) → ② 📝 시험명 칸에 넣기(눌러도 모달을 닫지 않고 유지 · `✓ 시험명 칸에 넣었습니다` 토스트 + 상태 배지)
+ *          → ③ 시험지 열기 · 인쇄(🖨️ 인쇄 원클릭 인쇄 · 📄 시험지 PDF · 📘 해설지 · 🖨️ 출력 체크) → ④ 클큐 오답번호 입력(1~12번 칩 · 📝 오답번호 기록하기 · 🗑️ 초기화 · 오답노트)
+ *        · 단계마다 작은 번호 배지(1~4) · 기본·브라운 테마 통일
+ *        · 맨 위 #dailyPrev — 누적기록 G열에서 이 학생이 현재 날짜 이전에 본 가장 최근 시험지를 `직전 시험지: <날짜> · <시험지명> · <점수>` 로 표시
+ *          (누르면 그 과목·단원의 다음 회차로 이동 · 기록이 없으면 `직전 시험지 기록 없음` · localStorage 「최근 선택」은 `이 기기 최근 선택` 줄로 구분)
+ *        · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v142 · 에셋 ?v=142 · SW 캐시 mj-shell-v78
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v77';
+const CACHE_NAME = 'mj-shell-v78';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=141',
-  './css/theme-braun.css?v=141',
-  './js/00-api.js?v=141',
-  './js/08-datepicker.js?v=141',
-  './js/10-core.js?v=141',
-  './js/20-cache.js?v=141',
-  './js/30-queue.js?v=141',
-  './js/40-exams.js?v=141',
-  './js/45-common.js?v=141',
-  './js/50-input.js?v=141',
-  './js/55-roster.js?v=141',
-  './js/60-lookup.js?v=141',
-  './js/65-files.js?v=141',
-  './js/70-note.js?v=141',
-  './js/75-daily.js?v=141',
-  './js/78-dtt.js?v=141',
-  './js/80-todo.js?v=141',
-  './js/90-events.js?v=141',
-  './js/99-boot.js?v=141',
+  './css/app.css?v=142',
+  './css/theme-braun.css?v=142',
+  './js/00-api.js?v=142',
+  './js/08-datepicker.js?v=142',
+  './js/10-core.js?v=142',
+  './js/20-cache.js?v=142',
+  './js/30-queue.js?v=142',
+  './js/40-exams.js?v=142',
+  './js/45-common.js?v=142',
+  './js/50-input.js?v=142',
+  './js/55-roster.js?v=142',
+  './js/60-lookup.js?v=142',
+  './js/65-files.js?v=142',
+  './js/70-note.js?v=142',
+  './js/75-daily.js?v=142',
+  './js/78-dtt.js?v=142',
+  './js/80-todo.js?v=142',
+  './js/90-events.js?v=142',
+  './js/99-boot.js?v=142',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=141">
-<link rel="stylesheet" href="css/theme-braun.css?v=141">
+<link rel="stylesheet" href="css/app.css?v=142">
+<link rel="stylesheet" href="css/theme-braun.css?v=142">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v141</div>
+      <div class="s">v142</div>
     </div>
   </div>
   <div class="tbar">
@@ -842,7 +842,12 @@
      · v140 🖨️ 일일테스트 원클릭 인쇄 — #dailyModal `🖨️ 인쇄` 를 누르면 서버 apiDailyPdf(fileId) 로 시험지 PDF 를 받아(base64)
        Blob URL → 숨은 iframe(#dailyPrintFrame)에서 바로 인쇄 창을 엽니다(누르는 동안 `⏳ 불러오는 중…` · 중복 클릭 차단).
        실패 · 20초 타임아웃 · 아이패드/아이폰 Safari 는 기존 Drive /preview 새 탭 폴백 + 안내 토스트.
-       `📄 시험지 PDF` · `📘 해설지` 버튼은 그대로 Drive 보기 링크 · 서버 apiDailyPdf(v140) 함께 배포. -->
+       `📄 시험지 PDF` · `📘 해설지` 버튼은 그대로 Drive 보기 링크 · 서버 apiDailyPdf(v140) 함께 배포.
+     · v142 📝 일일테스트 모달 4단계 동선 — 현님 수업 플로우 그대로 위→아래 순차 클릭:
+       ① 시험지 선택(과목 → 단원 → 회차 → 선택한 시험지 카드) → ② 📝 시험명 칸에 넣기(모달을 닫지 않고 유지 · `✓ 시험명 칸에 넣었습니다` 토스트 + 상태 배지)
+       → ③ 시험지 열기 · 인쇄(🖨️ 인쇄 · 📄 시험지 PDF · 📘 해설지 · 🖨️ 출력 체크) → ④ 클큐 오답번호 입력(키패드 · 📝 오답번호 기록하기 · 🗑️ 초기화 · 오답노트).
+       맨 위 `#dailyPrev` — 누적기록 G열에서 이 학생이 현재 날짜 이전에 본 가장 최근 시험지를 찾아 `직전 시험지: <날짜> · <시험지명> · <점수>` 로 표시(누르면 그 과목·단원의 다음 회차로 이동).
+       기록이 없으면 `직전 시험지 기록 없음` · 기존 「최근 선택」(이 기기 localStorage)은 아래 `이 기기 최근 선택` 줄로 구분. 화면 전용(v142) — 서버(gs/) 변경 0 · 시트 변경 0. -->
 <div class="modal hidden" id="dailyModal">
   <div class="sheet daily" role="dialog" aria-labelledby="dailyTitle">
     <div class="mhead dailyhead">
@@ -850,30 +855,57 @@
       <span class="who" id="dailyWho"></span>
       <button class="mclose" id="dailyClose" type="button" title="닫기">✕</button>
     </div>
-    <div class="dbar">
-      <span class="dbl">과목</span>
-      <div class="dsubj" id="dailySubj" role="group" aria-label="과목 선택"></div>
-    </div>
     <div class="mbody dbody" id="dailyBody">
-      <div class="dsecline"><span class="dsecl">단원</span><span class="dsech">오늘 진도와 따로 — 지난 단원을 자유롭게 고릅니다</span></div>
-      <div class="dunits" id="dailyUnits" role="group" aria-label="단원 선택"></div>
-      <div class="dsecline"><span class="dsecl">시험지</span><span class="dsech">회차를 고르세요 — 유형이 많은 단원은 (3)(B) 까지</span></div>
-      <div class="drounds" id="dailyRounds" role="group" aria-label="회차 선택"></div>
-      <div class="dname" id="dailyName"></div>
-      <div class="dpdf" id="dailyPdf"></div>
-      <div class="dwsec" id="dailyWrong">
-        <div class="dsecline"><span class="dsecl">클큐 오답번호</span><span class="dsech">틀린 번호를 톡톡 찍거나 직접 씁니다 — 다 맞으면 비워둠</span></div>
-        <div class="dwtest" id="dailyWrongTest"></div>
-        <input type="text" id="dailyWrongInput" class="dwinput" autocomplete="off" inputmode="text" placeholder="예: 3, 7, 11 (다 맞으면 비워둠)" aria-label="클큐 오답번호 — 틀린 번호">
-        <div class="dwchips" id="dailyWrongChips" role="group" aria-label="1~12번 빠른 선택"></div>
-        <div class="dwacts">
-          <button type="button" class="btn primary mini dwrec" id="dailyWrongRec" title="고른 시험지 이름과 오답번호를 오늘 줄의 🔒 교사 메모(학부모 비공개)에 [클큐오답: 시험지 | 번호] 로 기록하고 시트에 바로 저장합니다">📝 오답번호 기록하기</button>
-          <button type="button" class="btn ghost mini dwrst" id="dailyWrongReset" title="입력한 오답번호와 1~12번 선택을 모두 비웁니다 — 오늘 줄의 🔒 교사 메모에 저장된 이 시험지의 [클큐오답] 태그가 있으면 먼저 확인한 뒤 그 태그만 지우고 시트에 저장합니다">🗑️ 초기화</button>
-          <span class="dwprev none" id="dailyWrongPrev">오늘 기록 없음</span>
+      <!-- v142 — 직전 시험지: 누적기록 G열의 가장 최근(현재 날짜 이전) 일일테스트 시험지 -->
+      <div class="dprev none" id="dailyPrev" aria-live="polite"></div>
+
+      <!-- ① 시험지 선택 -->
+      <section class="dstep" id="dailyStep1" data-dstep="1" aria-labelledby="dailyStepL1">
+        <div class="dstephead"><span class="dstepn">1</span><b class="dstepl" id="dailyStepL1">시험지 선택</b><span class="dsteph">과목 → 단원 → 회차</span></div>
+        <div class="dbar">
+          <span class="dbl">과목</span>
+          <div class="dsubj" id="dailySubj" role="group" aria-label="과목 선택"></div>
         </div>
-        <div class="dwnote none" id="dailyNote" aria-live="polite"></div>
-      </div>
-      <div class="dacts" id="dailyActs"></div>
+        <div class="dsecline"><span class="dsecl">단원</span><span class="dsech">오늘 진도와 따로 — 지난 단원을 자유롭게 고릅니다</span></div>
+        <div class="dunits" id="dailyUnits" role="group" aria-label="단원 선택"></div>
+        <div class="dsecline"><span class="dsecl">시험지</span><span class="dsech">회차를 고르세요 — 유형이 많은 단원은 (3)(B) 까지</span></div>
+        <div class="drounds" id="dailyRounds" role="group" aria-label="회차 선택"></div>
+        <div class="dname" id="dailyName"></div>
+      </section>
+
+      <!-- ② 시험명 칸에 넣기 — 선택한 시험지 카드 바로 아래 · 눌러도 모달을 닫지 않습니다 -->
+      <section class="dstep" id="dailyStep2" data-dstep="2" aria-labelledby="dailyStepL2">
+        <div class="dstephead"><span class="dstepn">2</span><b class="dstepl" id="dailyStepL2">시험명 칸에 넣기</b><span class="dsteph">오늘 줄 「일일테스트」 시험명 칸으로 — 모달은 열린 채 유지</span></div>
+        <div class="dputrow">
+          <button type="button" class="btn primary mini dput" id="dailyPut" data-dact="put" aria-pressed="false" title="이 시험지 이름을 오늘 줄의 「일일테스트」 시험명 칸에 넣습니다 — 모달은 닫히지 않고 이어서 ③ 인쇄를 누를 수 있습니다(저장은 그 줄의 저장 버튼)">📝 시험명 칸에 넣기</button>
+          <span class="dputst none" id="dailyPutState" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <!-- ③ 시험지 열기 · 인쇄 -->
+      <section class="dstep" id="dailyStep3" data-dstep="3" aria-labelledby="dailyStepL3">
+        <div class="dstephead"><span class="dstepn">3</span><b class="dstepl" id="dailyStepL3">시험지 열기 · 인쇄</b><span class="dsteph">🖨️ 인쇄는 바로 인쇄 창 · 출력 체크는 이 기기에</span></div>
+        <div class="dpdf" id="dailyPdf"></div>
+        <div class="dacts" id="dailyActs"></div>
+      </section>
+
+      <!-- ④ 클큐 오답번호 입력 -->
+      <section class="dstep" id="dailyStep4" data-dstep="4" aria-labelledby="dailyStepL4">
+        <div class="dwsec" id="dailyWrong">
+          <div class="dstephead"><span class="dstepn">4</span><b class="dstepl" id="dailyStepL4">클큐 오답번호 입력</b><span class="dsteph">틀린 번호를 톡톡 찍거나 직접 씁니다 — 다 맞으면 비워둠</span></div>
+          <div class="dwtest" id="dailyWrongTest"></div>
+          <input type="text" id="dailyWrongInput" class="dwinput" autocomplete="off" inputmode="text" placeholder="예: 3, 7, 11 (다 맞으면 비워둠)" aria-label="클큐 오답번호 — 틀린 번호">
+          <div class="dwchips" id="dailyWrongChips" role="group" aria-label="1~12번 빠른 선택"></div>
+          <div class="dwacts">
+            <button type="button" class="btn primary mini dwrec" id="dailyWrongRec" title="고른 시험지 이름과 오답번호를 오늘 줄의 🔒 교사 메모(학부모 비공개)에 [클큐오답: 시험지 | 번호] 로 기록하고 시트에 바로 저장합니다">📝 오답번호 기록하기</button>
+            <button type="button" class="btn ghost mini dwrst" id="dailyWrongReset" title="입력한 오답번호와 1~12번 선택을 모두 비웁니다 — 오늘 줄의 🔒 교사 메모에 저장된 이 시험지의 [클큐오답] 태그가 있으면 먼저 확인한 뒤 그 태그만 지우고 시트에 저장합니다">🗑️ 초기화</button>
+            <span class="dwprev none" id="dailyWrongPrev">오늘 기록 없음</span>
+          </div>
+          <div class="dwnote none" id="dailyNote" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- 이 기기(localStorage) 최근 선택 — 누적기록의 「직전 시험지」와 구분 -->
       <div class="dlast" id="dailyLast"></div>
     </div>
   </div>
@@ -1096,22 +1128,22 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=141"></script>
-<script src="js/08-datepicker.js?v=141"></script>
-<script src="js/10-core.js?v=141"></script>
-<script src="js/20-cache.js?v=141"></script>
-<script src="js/30-queue.js?v=141"></script>
-<script src="js/40-exams.js?v=141"></script>
-<script src="js/45-common.js?v=141"></script>
-<script src="js/50-input.js?v=141"></script>
-<script src="js/55-roster.js?v=141"></script>
-<script src="js/60-lookup.js?v=141"></script>
-<script src="js/65-files.js?v=141"></script>
-<script src="js/70-note.js?v=141"></script>
-<script src="js/75-daily.js?v=141"></script>
-<script src="js/78-dtt.js?v=141"></script>
-<script src="js/80-todo.js?v=141"></script>
-<script src="js/90-events.js?v=141"></script>
-<script src="js/99-boot.js?v=141"></script>
+<script src="js/00-api.js?v=142"></script>
+<script src="js/08-datepicker.js?v=142"></script>
+<script src="js/10-core.js?v=142"></script>
+<script src="js/20-cache.js?v=142"></script>
+<script src="js/30-queue.js?v=142"></script>
+<script src="js/40-exams.js?v=142"></script>
+<script src="js/45-common.js?v=142"></script>
+<script src="js/50-input.js?v=142"></script>
+<script src="js/55-roster.js?v=142"></script>
+<script src="js/60-lookup.js?v=142"></script>
+<script src="js/65-files.js?v=142"></script>
+<script src="js/70-note.js?v=142"></script>
+<script src="js/75-daily.js?v=142"></script>
+<script src="js/78-dtt.js?v=142"></script>
+<script src="js/80-todo.js?v=142"></script>
+<script src="js/90-events.js?v=142"></script>
+<script src="js/99-boot.js?v=142"></script>
 </body>
 </html>

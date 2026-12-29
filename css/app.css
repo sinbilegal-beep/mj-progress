@@ -4191,3 +4191,60 @@ table.mjtt td.dtttd:hover{background:#f5f9ff}
 @media (max-width:768px){
   nav.tabs button{font-size:clamp(9px, 2.45vw, 11.5px);letter-spacing:-.5px;padding:6px 1px}
 }
+
+/* ═══════════════ v142 — 📝 일일테스트 모달 4단계 동선 (① 시험지 선택 → ② 시험명 칸에 넣기 → ③ 시험지 열기·인쇄 → ④ 클큐 오답번호) + 직전 시험지
+   · #dailyModal 안을 위→아래 4단계(.dstep · 번호 배지 .dstepn 1~4)로 나눔 · #dailyPut 은 시험명 칸에 넣고도 모달을 닫지 않음
+   · 맨 위 #dailyPrev — 누적기록 G열의 직전 시험지 (날짜 · 시험지명 · 점수) · 누르면 다음 회차로 이동
+   · 기본 테마 공통(PC ≥769px · 모바일 ≤768px). 브라운 테마는 theme-braun.css 끝 v142 블록. */
+.dprev{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:36px;margin:0 0 10px;padding:7px 10px;
+  border:1px solid #dbe6f5;border-radius:10px;background:#f5f9ff}
+.dprev .dprevl{flex:0 0 auto;font-size:10.5px;font-weight:900;color:#3f6fb0;letter-spacing:.1px}
+.dprev .dprevb{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;
+  border:1px solid #cfe0f7;background:#fff;border-radius:999px;min-height:28px;padding:3px 10px;
+  font-family:inherit;font-size:11.5px;font-weight:800;color:#17324d;letter-spacing:-.2px;text-align:left;cursor:pointer}
+.dprev .dprevb:hover{background:#eaf2ff;border-color:#a9c8f5;color:#1d4fd7}
+.dprev .dprevb.static{cursor:default}
+.dprev .dprevb.static:hover{background:#fff;border-color:#cfe0f7;color:#17324d}
+.dprev .dprevdate{flex:0 0 auto;font-variant-numeric:tabular-nums}
+.dprev .dprevsep{flex:0 0 auto;color:#8a97a8}
+.dprev .dprevn{word-break:keep-all}
+.dprev .dprevsc{display:inline-flex;align-items:center;height:20px;border-radius:6px;padding:0 6px;
+  background:#e8f7f3;border:1px solid #8fd9c5;color:#0b6b57;font-size:10.5px;font-weight:800;white-space:nowrap}
+.dprev .dprevh{font-size:10.5px;font-weight:700;color:#8a97a8}
+.dprev .dprevnone{font-size:11.5px;font-weight:700;color:#5d6f88}
+
+.dstep{position:relative;margin-top:10px;padding-top:10px;border-top:1px dashed #e3e9f2}
+#dailyStep1{margin-top:0;padding-top:0;border-top:0}
+.dstephead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.dstepn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:19px;height:19px;
+  border-radius:50%;background:#eaf2ff;border:1px solid #a9c8f5;color:#1d4fd7;font-size:11px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.dstepl{font-size:12.5px;font-weight:900;color:#17324d;letter-spacing:-.2px}
+.dsteph{font-size:11px;font-weight:700;color:#8a97a8;letter-spacing:-.1px}
+.dstep .dbar{padding:0;border-bottom:0}
+.dstep .dsecline{margin:8px 0 5px}
+.dstep .dsecline:first-child{margin-top:0}
+.dstep .dacts{margin-top:8px;padding-top:8px;border-top:1px dashed #e3e9f2}
+.dstep .dwsec{margin:0}
+.dputrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dputrow .dput{height:36px;padding:0 13px;font-size:12.5px;font-weight:800}
+.dputrow .dput.done{background:#e0f6f0;border-color:#8fd9c5;color:#0b6b57}
+.dputst{font-size:11.5px;font-weight:800;letter-spacing:-.1px;color:#5d6f88}
+.dputst.ok{color:#0b6b57}
+.dputst.other{color:#8a5a14}
+.dputst.none{color:#8a97a8}
+.dlast{margin-top:10px;padding-top:8px;border-top:1px dashed #e3e9f2}
+@media (min-width:769px){
+  #dailyModal .sheet.daily{max-height:calc(100vh - 24px)}
+  .dprev{margin-bottom:8px}
+  .dstep{margin-top:8px;padding-top:8px}
+}
+@media (max-width:768px){
+  .dprev{margin-bottom:8px;padding:6px 9px}
+  .dprev .dprevb{min-height:32px;padding:3px 9px;font-size:12px}
+  .dstep{margin-top:9px;padding-top:9px}
+  .dstep .dsecline{margin:7px 0 4px}
+  .dputrow .dput{flex:1 1 auto;height:40px;font-size:13px}
+  .dputst{font-size:12px}
+  .dstep .dacts{margin-top:7px;padding-top:7px}
+  .dunits{max-height:132px}
+}

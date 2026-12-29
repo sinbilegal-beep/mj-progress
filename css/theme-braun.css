@@ -2024,3 +2024,25 @@ html[data-theme="braun"] #dttProvModal .btn.ghost{background:#D8D7D1;border:1px 
 @media (max-width:768px){
   html[data-theme="braun"] nav.tabs button{font-size:clamp(9px, 2.45vw, 12px);letter-spacing:-.6px;padding:6px 0}
 }
+
+/* ═══════════════ v142 — 📝 일일테스트 모달 4단계 동선 · 직전 시험지 (브라운 테마 · html[data-theme="braun"] 스코프만)
+   · 기본 테마 블록(css/app.css 끝)과 같은 구조 — .dprev · .dstep · .dputrow · .dlast. */
+html[data-theme="braun"] .dprev{background:#EAE9E4;border:1px solid #CFCEC8;border-radius:4px}
+html[data-theme="braun"] .dprev .dprevl{color:#33332F}
+html[data-theme="braun"] .dprev .dprevb{background:#F7F6F2;border:1px solid #B9B8B2;color:#1C1C1E;border-radius:4px}
+html[data-theme="braun"] .dprev .dprevb:hover{background:#D8D7D1;border-color:#9C9B95;color:#1C1C1E}
+html[data-theme="braun"] .dprev .dprevb.static{background:#F7F6F2;color:#1C1C1E}
+html[data-theme="braun"] .dprev .dprevsep,html[data-theme="braun"] .dprev .dprevh,html[data-theme="braun"] .dprev .dprevnone{color:#33332F}
+html[data-theme="braun"] .dprev .dprevsc{background:#3F7A4E;border:1px solid #3F7A4E;color:#fff;border-radius:4px}
+html[data-theme="braun"] .dstep{border-top:1px dashed #CFCEC8}
+html[data-theme="braun"] #dailyStep1{border-top:0}
+html[data-theme="braun"] .dstepn{background:#1C1C1E;border:1px solid #1C1C1E;color:#F2F1EC}
+html[data-theme="braun"] .dstepl{color:#1C1C1E}
+html[data-theme="braun"] .dsteph{color:#33332F}
+html[data-theme="braun"] .dstep .dbar{border-bottom:0}
+html[data-theme="braun"] .dputrow .dput{background:#1C1C1E;border:1px solid #1C1C1E;color:#F2F1EC;border-radius:4px}
+html[data-theme="braun"] .dputrow .dput.done{background:#3F7A4E;border-color:#3F7A4E;color:#fff}
+html[data-theme="braun"] .dputst{color:#33332F}
+html[data-theme="braun"] .dputst.ok{color:#2F6B3F}
+html[data-theme="braun"] .dputst.other{color:#8A5A14}
+html[data-theme="braun"] .dlast{border-top:1px dashed #CFCEC8}

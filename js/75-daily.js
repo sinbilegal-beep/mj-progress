@@ -115,6 +115,19 @@
  *   · 실패 · 20초 타임아웃 · 아이패드/아이폰 Safari 는 기존 Drive /preview 새 탭 폴백 + 안내 토스트(dailyPrintFallback).
  *   · `📄 시험지 PDF` · `📘 해설지` 버튼은 그대로 Drive 보기 링크입니다.
  *   · 화면 전용(v140) — 서버 apiDailyPdf(v140) 배포가 함께 필요합니다. 9과목 325쌍 그대로.
+ *
+ * v142 — 📝 일일테스트 모달 4단계 동선 (현님 수업 플로우대로 위→아래 순차 클릭) + 직전 시험지 (화면 전용 · 서버 변경 0 · 시트 변경 0)
+ *   · ① 시험지 선택 — 과목 → 단원 → 회차 → 선택한 시험지 카드 (#dailyStep1 · 기존 그대로)
+ *   · ② 시험명 칸에 넣기 (#dailyStep2 · 선택한 시험지 카드 바로 아래 `📝 시험명 칸에 넣기` #dailyPut):
+ *       눌러도 모달을 닫지 않고 유지합니다(v142 부터 — 그 전에는 넣고 바로 닫힘). 오늘 줄 「일일테스트」 시험명 칸(.tp-n)에 넣고
+ *       `✓ 시험명 칸에 넣었습니다` 토스트 + 상태 배지(#dailyPutState)로 즉시 반영 확인 — 이어서 곧바로 ③ 인쇄 클릭 가능.
+ *       이미 같은 시험명이 들어 있으면 다시 쓰지 않고 `✓ 이미 시험명 칸에 들어 있습니다 — <시험지>` 안내만.
+ *   · ③ 시험지 열기 · 인쇄 (#dailyStep3) — `🖨️ 인쇄`(v140 원클릭 인쇄 그대로) · `📄 시험지 PDF` · `📘 해설지` · `🖨️ 출력 체크`(이 기기에만)
+ *   · ④ 클큐 오답번호 입력 (#dailyStep4 · #dailyWrong) — 1~12번 칩 · `📝 오답번호 기록하기` · `🗑️ 초기화` · 오답노트 열기/다운로드 (v129~v134 그대로)
+ *   · 단계마다 작은 번호 배지(1~4) · 기본·브라운 테마 통일. 맨 아래 #dailyLast 는 「이 기기 최근 선택」(localStorage) 으로 이름을 바꿔 구분.
+ *   · 맨 위 #dailyPrev — 누적기록(S.idx · S.byT 의 학생별 과거 기록)에서 현재 날짜(S.date)보다 이전에 본
+ *       가장 최근 일일테스트(G열 `시험명 | 점수`)를 찾아 `직전 시험지: <날짜> · <시험지명>` (+ 점수) 으로 표시(dailyPrevTest · dailyPrevPaint).
+ *       누르면 그 과목·단원의 다음 회차(없으면 그 회차)로 이동(dailyPrevPick · dailyParseTestName). 기록이 없으면 `직전 시험지 기록 없음`.
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -521,8 +534,9 @@ var DAILY_TEST_ROUND_MAX = 5;
 var DAILY_KEY_LAST = 'mj_daily_last_v1';   // 기기에 마지막으로 고른 과목·단원·회차
 var DAILY_KEY_SEL = 'mj_daily_sel_v1';     // 선생님|학생 → 최근 선택 · 출력 체크 (이 기기에만)
 
-/* 모달 상태 — open · 이름 · 줄 종류(특강 등) · 과목 · 단원 코드 · 회차(1~) · 오답번호 입력(wrong · wrongTn) */
-var DAILY = { open: false, name: '', kind: '', subj: '', code: '', round: 1, wrong: '', wrongTn: '' };
+/* 모달 상태 — open · 이름 · 줄 종류(특강 등) · 과목 · 단원 코드 · 회차(1~) · 오답번호 입력(wrong · wrongTn)
+ * v142 — prev(직전 시험지 기록) · prevNav(직전 시험지의 과목·단원·회차 이동 정보) */
+var DAILY = { open: false, name: '', kind: '', subj: '', code: '', round: 1, wrong: '', wrongTn: '', prev: null, prevNav: null };
 
 /* ───────────── 시험지 이름 · PDF 맵 도우미 (검사하기 쉬운 순수 함수) ───────────── */
 
@@ -679,6 +693,155 @@ function dailyRemember(){
   dailyLastSave(o);
 }
 
+/* ───────────── v142 — 직전 시험지 (누적기록 G열) · 시험명 칸 상태 ───────────── */
+
+/** 이 학생의 누적기록에서 현재 날짜(beforeDate · 기본 S.date)보다 이전에 본 가장 최근 일일테스트(G열) — 없으면 null
+ *  · S.idx[name](지금 선생님 기록 · 날짜 내림차순)과 S.byT(모든 선생님)를 합쳐 이름이 같은 기록만 봅니다.
+ *  · G열 값은 `시험명 | 점수` → testSplit 으로 { name, score } 로 나눕니다(점수 없으면 '').
+ *  · 같은 날짜(현재 날짜 포함)와 그 뒤 날짜는 제외 — 「바로 이전에 본」 시험지만 고릅니다.
+ *  반환: { date:'YYYY-MM-DD', test:'시험명 | 점수', name:'시험명', score:'점수', raw: 기록 } 또는 null */
+function dailyPrevTest(name, beforeDate){
+  var nm = String(name == null ? '' : name).trim();
+  if (!nm) return null;
+  var cur = String(beforeDate == null ? (S.date || '') : beforeDate).trim();
+  var cand = [], seen = {}, seq = 0;
+  function pushList(arr){
+    if (!arr || !arr.length) return;
+    for (var i = 0; i < arr.length; i++){
+      var r = arr[i];
+      if (!r || String(r.name == null ? '' : r.name).trim() !== nm) continue;
+      var t = String(r.test == null ? '' : r.test).trim();
+      if (!t) continue;
+      var d = String(r.date == null ? '' : r.date).trim();
+      if (!d) continue;
+      if (cur && d >= cur) continue;                      // 오늘(현재 날짜)과 그 뒤는 제외
+      var key = d + '|' + String(r.kind || '') + '|' + t;
+      if (seen[key]) continue;
+      seen[key] = 1;
+      var p;
+      if (typeof testSplit === 'function') p = testSplit(t);
+      else {
+        var cut = t.indexOf('|');
+        p = (cut < 0) ? { name: t, score: '' } : { name: t.slice(0, cut).trim(), score: t.slice(cut + 1).trim() };
+      }
+      cand.push({ date: d, test: t, name: String(p.name || t), score: String(p.score || ''), raw: r, ord: seq++ });
+    }
+  }
+  pushList(S.idx && S.idx[nm]);
+  if (S.byT){
+    var ts = Object.keys(S.byT);
+    for (var k = 0; k < ts.length; k++) pushList(S.byT[ts[k]]);
+  }
+  if (!cand.length) return null;
+  cand.sort(function(a, b){ return a.date < b.date ? 1 : (a.date > b.date ? -1 : (a.ord - b.ord)); });
+  return cand[0];
+}
+
+/** 시험지 이름(`과목 코드.단원(회차)(B)`)을 지금 교재목차 기준으로 풀어 봅니다 — { subj, code, round, rounds } 또는 null
+ *  · round 0 = 이름은 조금 달라도 과목·단원 코드는 찾음(그 단원 1회차로 이동). */
+function dailyParseTestName(testName){
+  var s = String(testName == null ? '' : testName).trim();
+  if (!s) return null;
+  var subs = (typeof noteSubjects === 'function') ? noteSubjects() : [], i, subj = '';
+  for (i = 0; i < subs.length; i++){
+    if (s.indexOf(subs[i] + ' ') === 0 && subs[i].length > subj.length) subj = subs[i];
+  }
+  if (!subj) return null;
+  var rest = s.slice(subj.length + 1);
+  var m = rest.match(/^(\d{4})\./);
+  if (!m) return null;
+  var code = m[1], units = dailyUnitList(subj), ok = false;
+  for (i = 0; i < units.length; i++) if (units[i].code === code){ ok = true; break; }
+  if (!ok) return null;
+  var mid = dailyUnitMid(subj, code), rn = dailyRoundsFor(subj, code, mid), round = 0;
+  for (var r = 1; r <= rn; r++) if (dailyTestName(subj, code, mid, r) === s){ round = r; break; }
+  return { subj: subj, code: code, round: round, rounds: rn };
+}
+
+/** 맨 위 #dailyPrev — 직전 시험지 표시. DAILY.prev · DAILY.prevNav 도 여기서 갱신합니다 */
+function dailyPrevPaint(){
+  var prev = dailyPrevTest(DAILY.name, S.date || '');
+  var nav = prev ? dailyParseTestName(prev.name) : null;
+  DAILY.prev = prev;
+  DAILY.prevNav = nav;
+  var box = $('#dailyPrev');
+  if (!box) return;
+  if (!prev){
+    box.className = 'dprev none';
+    box.innerHTML = '<span class="dprevl">직전 시험지</span>' +
+      '<span class="dprevnone">직전 시험지 기록 없음</span><span class="dprevh">누적기록 G열 기준</span>';
+    return;
+  }
+  var dt = String(prev.date || '').replace(/-/g, '.');
+  var nm = prev.name || prev.test || '';
+  var sc = String(prev.score || '').trim();
+  var inner = '<span class="dprevdate">' + esc(dt) + '</span>' +
+    '<span class="dprevsep">·</span><span class="dprevn">' + esc(nm) + '</span>' +
+    (sc ? '<span class="dprevsc">' + esc(sc) + '</span>' : '');
+  if (nav){
+    var hasNext = (nav.round >= 1 && nav.round < nav.rounds);
+    var hint = hasNext ? '누르면 다음 회차로 이동' : '누르면 이 단원으로 이동';
+    box.className = 'dprev on nav';
+    box.innerHTML = '<span class="dprevl">직전 시험지</span>' +
+      '<button type="button" class="dprevb" data-dprev="1" title="' + esc('직전 시험지 — ' + hint) + '">' + inner + '</button>' +
+      '<span class="dprevh">' + esc(hint) + '</span>';
+  } else {
+    box.className = 'dprev on';
+    box.innerHTML = '<span class="dprevl">직전 시험지</span>' +
+      '<span class="dprevb static">' + inner + '</span><span class="dprevh">누적기록 G열 기준</span>';
+  }
+}
+
+/** 직전 시험지 버튼 클릭 — 그 과목·단원으로 이동하고, 다음 회차가 있으면 다음 회차로 */
+function dailyPrevPick(){
+  if (!DAILY.open) return;
+  var nav = DAILY.prevNav;
+  if (!nav) return;
+  var subs = (typeof noteSubjects === 'function') ? noteSubjects() : [];
+  if (subs.indexOf(nav.subj) < 0) return;
+  var units = dailyUnitList(nav.subj), ok = false;
+  for (var i = 0; i < units.length; i++) if (units[i].code === nav.code){ ok = true; break; }
+  if (!ok) return;
+  var rn = dailyRoundsFor(nav.subj, nav.code, dailyUnitMid(nav.subj, nav.code));
+  var r = (nav.round >= 1 && nav.round < rn) ? (nav.round + 1) : (nav.round >= 1 ? nav.round : 1);
+  DAILY.subj = nav.subj;
+  DAILY.code = nav.code;
+  DAILY.round = Math.min(Math.max(1, r), rn);
+  dailyRemember();
+  dailyRender();
+  var ub = $('#dailyUnits'); if (ub) ub.scrollTop = 0;
+  toast('직전 시험지 기준 — ' + dailyCurrentName());
+}
+
+/** 오늘 줄의 「일일테스트」 시험명 칸(.tp-n) 지금 값 — 줄이나 칸이 없으면 null */
+function dailyPutCur(){
+  var nm = DAILY.name, tr = null;
+  if (nm && typeof rowByName === 'function'){ tr = rowByName(nm, DAILY.kind || ''); if (!tr) tr = rowByName(nm); }
+  if (!tr) return null;
+  var inp = tr.querySelector('td.test .tp-n');
+  return inp ? String(inp.value == null ? '' : inp.value) : null;
+}
+
+/** ② 시험명 칸에 넣기 상태 — 버튼(.done) · 옆 배지(#dailyPutState)를 지금 시험명 칸 값으로 맞춥니다 */
+function dailyPutPaint(tn){
+  var cur = dailyPutCur();
+  var st = $('#dailyPutState');
+  var ok = !!(tn && cur !== null && String(cur).trim() === tn);
+  if (st){
+    if (cur === null){ st.className = 'dputst none'; st.textContent = '오늘 줄을 찾지 못했습니다'; }
+    else if (!tn){ st.className = 'dputst none'; st.textContent = '시험지를 먼저 골라 주세요'; }
+    else if (ok){ st.className = 'dputst ok'; st.textContent = '✓ 시험명 칸에 넣었습니다'; }
+    else if (String(cur).trim()){ st.className = 'dputst other'; st.textContent = '칸에 다른 시험명이 들어 있음 — 눌러서 바꾸기'; }
+    else { st.className = 'dputst none'; st.textContent = '아직 시험명 칸에 넣지 않았습니다'; }
+  }
+  var b = $('#dailyPut');
+  if (b){
+    b.className = 'btn primary mini dput' + (ok ? ' done' : '');
+    b.setAttribute('aria-pressed', ok ? 'true' : 'false');
+  }
+  return ok;
+}
+
 /* ───────────── 모달 열기 · 닫기 ───────────── */
 
 /** 학생 줄 `📝 일일테스트` 버튼 → 이 학생의 일일테스트 선택 칸을 엽니다 */
@@ -735,6 +898,7 @@ function dailyOpen(student, kind){
   var who = $('#dailyWho'); if (who) who.textContent = nm;
   dailyRender();
   var ub = $('#dailyUnits'); if (ub) ub.scrollTop = 0;
+  var db = $('#dailyBody'); if (db) db.scrollTop = 0;   // v142 — 열 때마다 맨 위(직전 시험지 · ① 시험지 선택)부터
 }
 
 /** 모달 닫기 (✕ · 바깥 클릭 · Esc) */
@@ -827,6 +991,15 @@ function dailyPut(){
   if (!tr){ toast('오늘 줄을 찾지 못했습니다. 오늘의 수업 입력에서 다시 열어 주세요.', true); return; }
   var inp = tr.querySelector('td.test .tp-n');
   if (!inp){ toast('일일테스트 시험명 칸을 찾지 못했습니다.', true); return; }
+  var rec = dailyRecOf(nm) || {};
+  dailyRecSet(nm, { name: tn, subj: DAILY.subj, code: DAILY.code, round: DAILY.round,
+    at: dailyTodayStr(), printed: (rec.name === tn && !!rec.printed) });
+  /* v142 — 이미 같은 시험명이 들어 있으면 다시 쓰지 않고 안내만 · 모달은 열린 채 */
+  if (String(inp.value == null ? '' : inp.value).trim() === tn){
+    dailyRender();
+    toast('✓ 이미 시험명 칸에 들어 있습니다 — ' + tn);
+    return;
+  }
   inp.value = tn;
   var fired = false;
   try {
@@ -843,13 +1016,9 @@ function dailyPut(){
         test: testOf(tr), memo: me ? me.value : '' };
     } catch(e2){}
   }
-  var rec = dailyRecOf(nm) || {};
-  dailyRecSet(nm, { name: tn, subj: DAILY.subj, code: DAILY.code, round: DAILY.round,
-    at: dailyTodayStr(), printed: (rec.name === tn && !!rec.printed) });
-  dailyClose();
-  toast('📝 ' + nm + ' 님 일일테스트 시험명 칸에 넣었습니다 — 점수를 적고 저장을 누르세요.');
-  try { if (inp.scrollIntoView) inp.scrollIntoView({ block: 'center' }); } catch(e3){}
-  try { if (inp.focus) inp.focus(); if (inp.select) inp.select(); } catch(e4){}
+  /* v142 — 모달을 닫지 않고 유지(현님 요청) · 배지 「✓ 시험명 칸에 넣었습니다」 즉시 반영 → 곧바로 ③ 인쇄 클릭 */
+  dailyRender();
+  toast('✓ 시험명 칸에 넣었습니다 — ' + nm + ' 님 · ' + tn);
 }
 
 /** 이 학생·이 시험지의 출력 체크를 켜고 끕니다 (이 기기에만 저장) */
@@ -1355,6 +1524,9 @@ function dailyRender(){
   if (!DAILY.open) return;
   var subs = noteSubjects(), i;
 
+  /* v142 — 맨 위 「직전 시험지」 (누적기록 G열 · 현재 날짜 이전의 가장 최근 일일테스트) */
+  dailyPrevPaint();
+
   /* 과목 칩 — 교재목차 13과목 그대로 */
   var sh = '';
   for (i = 0; i < subs.length; i++){
@@ -1424,13 +1596,15 @@ function dailyRender(){
     }
   }
 
-  /* 1탭 반영 — 시험명 칸에 넣기 · 출력 체크 */
+  /* v142 — ② 시험명 칸에 넣기 상태 배지 · 버튼(.done) — 지금 오늘 줄 시험명 칸 값과 비교해 즉시 반영 */
+  dailyPutPaint(tn);
+
+  /* ③ 시험지 열기 · 인쇄 — 출력 체크 (이 기기에만 · 시험명 칸에 넣기는 ② #dailyPut 으로 이동) */
   var rec = dailyRecOf(DAILY.name);
   var checked = !!(rec && rec.name === tn && rec.printed);
   var ab = $('#dailyActs');
   if (ab){
     ab.innerHTML =
-      '<button type="button" class="btn primary mini dput" data-dact="put" title="' + esc('이 시험지 이름을 ' + DAILY.name + ' 님 오늘 줄의 「일일테스트」 시험명 칸에 넣습니다 — 저장은 그 줄의 저장 버튼') + '">📝 시험명 칸에 넣기</button>' +
       '<button type="button" class="btn ghost mini dchk' + (checked ? ' on' : '') + '" data-dact="check" aria-pressed="' + (checked ? 'true' : 'false') + '" title="' + esc('이 학생에게 이 일일테스트를 출력했는지 이 기기에 체크해 둡니다') + '">' + (checked ? '✓ 출력 체크됨' : '🖨️ 출력 체크') + '</button>';
   }
 
@@ -1447,16 +1621,16 @@ function dailyRender(){
   }
   dailyWrongPaint();
 
-  /* 최근 선택 · 출력 체크 기록 (이 학생) */
+  /* 이 기기 최근 선택 · 출력 체크 기록 (이 학생 · localStorage) — v142: 누적기록의 「직전 시험지」와 구분해 이름표를 바꿈 */
   var lb = $('#dailyLast');
   if (lb){
     if (rec && rec.name){
       var same = (rec.name === tn);
-      lb.innerHTML = '<span class="dlastl">최근 선택</span>' +
-        '<button type="button" class="dlastb' + (same ? ' same' : '') + '" data-dlast="1" title="눌러서 이 시험지로 돌아갑니다">' +
+      lb.innerHTML = '<span class="dlastl">이 기기 최근 선택</span>' +
+        '<button type="button" class="dlastb' + (same ? ' same' : '') + '" data-dlast="1" title="이 기기에 저장된 최근 선택 — 눌러서 이 시험지로 돌아갑니다">' +
         esc(rec.name) + ' · ' + esc(rec.at || '') + (rec.printed ? ' · ✓ 출력' : '') + '</button>';
     } else {
-      lb.innerHTML = '<span class="dlastnone">이 학생의 최근 선택 기록이 없습니다.</span>';
+      lb.innerHTML = '<span class="dlastl">이 기기 최근 선택</span><span class="dlastnone">아직 없음</span>';
     }
   }
 }
