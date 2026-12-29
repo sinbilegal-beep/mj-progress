@@ -1897,3 +1897,130 @@ html[data-theme="braun"] .sctrow.on .sctrscore{color:#1F4A2A}
   html[data-theme="braun"] .sctchip{height:30px;font-size:12px}
   html[data-theme="braun"] .sctrow{min-height:34px;font-size:12px}
 }
+
+/* ═══════════════ v141 — 🗓️ 예비시간표 탭 (브라운 테마 · html[data-theme="braun"] 스코프만)
+   · 기본 테마 블록(css/app.css 끝)과 같은 구조 — .dttbar/.dttacts/.dttstuwrap · #dttSelBar · #dttSum · #dttLegend ·
+     격자 칸(.dtttd/.dttmcell · .dttcbar/.dlt) · 칩 배지(.cmv/.cadd/.crm/.cprov) · 고스트 · #dttModal/.dttprovsheet.
+   · 이동=파랑 #3A6EA5 · 추가=초록 #4F8A5B · 제외=빨강 #C43D2F · 예비생=앰버 #C98A12 (상태 색만 사용) */
+html[data-theme="braun"] #view-dtt .dttwho,html[data-theme="braun"] .dttwho{color:#33332F}
+html[data-theme="braun"] .dttacts .btn{font-size:12.5px;font-weight:700}
+html[data-theme="braun"] #btnDttImport{background:#D8D7D1;border:1px solid #B9B8B2;color:#1C1C1E}
+html[data-theme="braun"] #btnDttImport:hover{background:#CFCEC8;border-color:#9C9B95}
+html[data-theme="braun"] #view-dtt .dttbar .mfchip{font-size:12px}
+html[data-theme="braun"] .dttstuwrap input{background:#fff;border:1px solid #C8C7C1;color:#1C1C1E;font-weight:600}
+html[data-theme="braun"] .dttstuwrap input:focus{outline:2px solid #FF5500;border-color:#FF5500}
+html[data-theme="braun"] .dttstulist{background:#F7F6F2;border:1px solid #CFCEC8;border-radius:4px;box-shadow:0 10px 24px rgba(28,28,30,.24)}
+html[data-theme="braun"] .dttsrow{color:#1C1C1E;border-radius:4px}
+html[data-theme="braun"] .dttsrow:hover,html[data-theme="braun"] .dttsrow:focus-visible{background:#E3E2DC}
+html[data-theme="braun"] .dttsrow b{color:#1C1C1E}
+html[data-theme="braun"] .dttsrow .meta,html[data-theme="braun"] .dttsrow .cur{color:#33332F}
+html[data-theme="braun"] .dttsrow .tb{border-radius:4px}
+html[data-theme="braun"] .dttsrow .tb.tc0{background:#DCE6F0;color:#173C63;border-color:#9DB7D3}
+html[data-theme="braun"] .dttsrow .tb.tc1{background:#EAE9E4;color:#1C1C1E;border-color:#B9B8B2}
+html[data-theme="braun"] .dttsrow .tb.tc2{background:#D9E6DA;color:#1F4A2A;border-color:#9DB7A6}
+html[data-theme="braun"] .dttsrow .tb.tc3{background:#F0E4C2;color:#5C4104;border-color:#D2B06B}
+html[data-theme="braun"] .dttsrow .sb.won{background:#E3E2DC;color:#33332F;border-color:#B9B8B2}
+html[data-theme="braun"] .dttsaved{color:#33332F;font-family:var(--br-mono)}
+html[data-theme="braun"] .dttselbar{background:#DCE6F0;border:1.5px solid #7E9C88;border-color:#7FA7E8;color:#1C1C1E;border-radius:4px}
+html[data-theme="braun"] .dttselin b{color:#173C63}
+html[data-theme="braun"] .dttselrm,html[data-theme="braun"] .dttselcancel{background:#F7F6F2;border:1px solid #9DB7D3;color:#173C63;border-radius:4px;font-weight:700}
+html[data-theme="braun"] .dttselrm{border-color:#D9A29A;color:#7A1F19}
+html[data-theme="braun"] .dttselrm:hover{background:#F3DCD8}
+html[data-theme="braun"] .dttselcancel:hover{background:#EAE9E4}
+html[data-theme="braun"] .dttsum{background:#F7F6F2;border:1px solid #CFCEC8;border-radius:6px;box-shadow:none}
+html[data-theme="braun"] .dttcntbig{color:#33332F}
+html[data-theme="braun"] .dttcntbig b{color:#33332F;font-family:var(--br-mono)}
+html[data-theme="braun"] .dttcntbig.on{color:#1C1C1E}
+html[data-theme="braun"] .dttcntbig.on b{color:#173C63}
+html[data-theme="braun"] .dttbreaks .ds{color:#1C1C1E}
+html[data-theme="braun"] .dttsame{color:#33332F}
+html[data-theme="braun"] #dttSum .btn.primary{background:#FF5500;border-color:#E04B00;color:#fff;font-weight:700}
+html[data-theme="braun"] #dttSum .btn.primary:hover{background:#F04F00}
+html[data-theme="braun"] #dttSum .btn.primary[disabled]{background:#D8D7D1;border-color:#B9B8B2;color:#5B5B57;opacity:.7}
+html[data-theme="braun"] #dttSum .btn.ghost{background:#D8D7D1;border:1px solid #B9B8B2;color:#1C1C1E}
+html[data-theme="braun"] .dttlegend{color:#33332F}
+html[data-theme="braun"] .dttlegend .lghint{color:#33332F}
+html[data-theme="braun"] .bx.cmv,html[data-theme="braun"] .ttstu em.bx.cmv{background:#DCE6F0;border:1px solid #9DB7D3;color:#173C63;border-radius:4px;font-size:12px;font-weight:700;padding:0 6px}
+html[data-theme="braun"] .bx.cadd,html[data-theme="braun"] .ttstu em.bx.cadd{background:#D9E6DA;border:1px solid #9DB7A6;color:#1F4A2A;border-radius:4px;font-size:12px;font-weight:700;padding:0 6px}
+html[data-theme="braun"] .bx.crm,html[data-theme="braun"] .ttstu em.bx.crm{background:#F3DCD8;border:1px solid #D9A29A;color:#7A1F19;border-radius:4px;font-size:12px;font-weight:700;padding:0 6px}
+html[data-theme="braun"] .bx.cprov,html[data-theme="braun"] .ttstu em.bx.cprov{background:#F0E4C2;border:1px solid #D2B06B;color:#5C4104;border-radius:4px;font-size:12px;font-weight:700;padding:0 6px}
+html[data-theme="braun"] .dttblock .ttbh .st.prov b{color:#5C4104}
+html[data-theme="braun"] .dttblock .ttbh .st.chg b{color:#173C63}
+html[data-theme="braun"] .dlt{border-radius:4px;font-family:var(--br-mono);font-weight:700}
+html[data-theme="braun"] .dlt.up{color:#1F4A2A;background:#D9E6DA;border:1px solid #9DB7A6}
+html[data-theme="braun"] .dlt.dn{color:#7A1F19;background:#F3DCD8;border:1px solid #D9A29A}
+html[data-theme="braun"] .dttcbar .cn{color:#33332F;font-family:var(--br-mono)}
+html[data-theme="braun"] .dttcbar .cn.zero{color:#8A8983}
+html[data-theme="braun"] table.mjtt td.dtttd:hover{background:#EAE9E4}
+html[data-theme="braun"] .dtttd.dropok,html[data-theme="braun"] .dttmcell.dropok{background:#EAE9E4;box-shadow:inset 0 0 0 1.5px #3A6EA5}
+html[data-theme="braun"] .dtttd.dropok:hover,html[data-theme="braun"] .dttmcell.dropok:hover{background:#DCE6F0;box-shadow:inset 0 0 0 2px #3A6EA5}
+html[data-theme="braun"] .dtttd.dragover,html[data-theme="braun"] .dttmcell.dragover{background:#DCE6F0 !important;box-shadow:inset 0 0 0 2px #3A6EA5 !important}
+html[data-theme="braun"] .ttstu.dttchip{border-radius:4px}
+html[data-theme="braun"] .ttstu.dttchip:hover{background:#EAE9E4}
+html[data-theme="braun"] .ttstu.dttchip.sel{background:#DCE6F0;box-shadow:inset 0 0 0 1.5px #3A6EA5}
+html[data-theme="braun"] .ttstu.dttchip.sel b{color:#173C63}
+html[data-theme="braun"] .ttstu.dttchip.prov b{color:#5C4104}
+html[data-theme="braun"] .ttstu.dttchip .dttx{color:#5B5B57}
+html[data-theme="braun"] .ttstu.dttchip .dttx:hover{color:#C43D2F;background:#F3DCD8}
+html[data-theme="braun"] .ttstu.dttchip.dghost{opacity:.8;background:#EFEAE6;border:1px dashed #C49089;border-radius:4px}
+html[data-theme="braun"] .ttstu.dttchip.dghost b{color:#7A1F19}
+html[data-theme="braun"] .ttstu.dttchip.dghost:hover{background:#F3DCD8}
+html[data-theme="braun"] .dttnon{color:#8A8983}
+html[data-theme="braun"] .dttmcell .pl .dttcbar .cn{color:#33332F}
+html[data-theme="braun"] .dttemptyhint{color:#33332F}
+html[data-theme="braun"] .modal .sheet.dttsheet{background:#F7F6F2;border:1px solid #CFCEC8;border-radius:6px}
+html[data-theme="braun"] #dttModal .mhead{border-bottom:1px solid #CFCEC8}
+html[data-theme="braun"] #dttModal .mhead b{color:#1C1C1E}
+html[data-theme="braun"] #dttModal .mhead .mhint{color:#33332F}
+html[data-theme="braun"] .dttmbar{background:#E3E2DC;border-bottom:1px solid #CFCEC8}
+html[data-theme="braun"] .dttmbar .dttwarn{color:#5C4104;background:#F0E4C2;border:1px solid #D2B06B;border-radius:4px}
+html[data-theme="braun"] .dttmbar .dttwarn.info{color:#173C63;background:#DCE6F0;border-color:#9DB7D3}
+html[data-theme="braun"] .dttmbar .dttnote{color:#33332F}
+html[data-theme="braun"] .dttmbar .dttprog{color:#1C1C1E}
+html[data-theme="braun"] .dttmbar .dttprog b{color:#173C63}
+html[data-theme="braun"] .dttpbar{background:#CFCEC8}
+html[data-theme="braun"] .dttpbar i{background:#3A6EA5}
+html[data-theme="braun"] #dttModal .dttmbody{background:#F7F6F2}
+html[data-theme="braun"] .dttrow{background:#fff;border:1px solid #CFCEC8;border-radius:4px}
+html[data-theme="braun"] .dttrow.mv{border-left:3px solid #3A6EA5}
+html[data-theme="braun"] .dttrow.add{border-left:3px solid #4F8A5B}
+html[data-theme="braun"] .dttrow.rem{border-left:3px solid #C43D2F}
+html[data-theme="braun"] .dttrow.fail{border-color:#D9A29A;background:#FBEEEC}
+html[data-theme="braun"] .dttrowh .nm{color:#1C1C1E}
+html[data-theme="braun"] .dttrowh .tc{color:#33332F}
+html[data-theme="braun"] .stpill{border-radius:4px}
+html[data-theme="braun"] .stpill.wait{color:#33332F;background:#E3E2DC;border:1px solid #B9B8B2}
+html[data-theme="braun"] .stpill.busy{color:#5C4104;background:#F0E4C2;border:1px solid #D2B06B}
+html[data-theme="braun"] .stpill.done{color:#1F4A2A;background:#D9E6DA;border:1px solid #9DB7A6}
+html[data-theme="braun"] .stpill.fail{color:#7A1F19;background:#F3DCD8;border:1px solid #D9A29A}
+html[data-theme="braun"] .dttline{color:#1C1C1E}
+html[data-theme="braun"] .dttline .lb{color:#33332F}
+html[data-theme="braun"] .dttline.from .v{color:#33332F;text-decoration-color:#8A8983}
+html[data-theme="braun"] .dttline.to .v{color:#1C1C1E;font-weight:700}
+html[data-theme="braun"] .dttnote{color:#33332F;background:#E3E2DC;border-radius:4px}
+html[data-theme="braun"] .dttnote.warn{color:#5C4104;background:#F0E4C2}
+html[data-theme="braun"] .dtterr{color:#7A1F19}
+html[data-theme="braun"] .dttprovs{background:#F0E4C2;border:1px dashed #D2B06B;border-radius:4px}
+html[data-theme="braun"] .dttprovh{color:#5C4104}
+html[data-theme="braun"] .dttprow{color:#1C1C1E}
+html[data-theme="braun"] .dttprow b{color:#5C4104}
+html[data-theme="braun"] .dttprow .tc{color:#33332F}
+html[data-theme="braun"] .dttprow .v{color:#5C4104}
+html[data-theme="braun"] .dttmempty{color:#33332F}
+html[data-theme="braun"] #dttModal .dttmfoot{background:#E3E2DC;border-top:1px solid #CFCEC8;color:#33332F}
+html[data-theme="braun"] .dttmfoot .dttpg{color:#1C1C1E}
+html[data-theme="braun"] .dttmfoot .dttpg.ok{color:#1F4A2A}
+html[data-theme="braun"] .dttmfoot .dttpg.fail{color:#7A1F19}
+html[data-theme="braun"] #dttModal .dttmfoot .btn.ghost{background:#D8D7D1;border:1px solid #B9B8B2;color:#1C1C1E;border-radius:4px}
+html[data-theme="braun"] #dttModal .dttmfoot .btn.primary{background:#FF5500;border:1px solid #E04B00;color:#fff;border-radius:4px;font-weight:700}
+html[data-theme="braun"] .modal .sheet.dttprovsheet{background:#F7F6F2;border:1px solid #CFCEC8;border-radius:6px}
+html[data-theme="braun"] #dttProvModal .mhead{border-bottom:1px solid #CFCEC8}
+html[data-theme="braun"] #dttProvModal .mhead b{color:#1C1C1E}
+html[data-theme="braun"] #dttProvModal .mhead .mhint{color:#33332F}
+html[data-theme="braun"] #dttProvModal .efield input,html[data-theme="braun"] #dttProvModal .efield select{background:#fff;border:1px solid #C8C7C1;color:#1C1C1E;border-radius:4px}
+html[data-theme="braun"] #dttProvModal .btn.ghost{background:#D8D7D1;border:1px solid #B9B8B2;color:#1C1C1E;border-radius:4px}
+
+/* v141 — 📱 모바일 상단 탭 7개(예비시간표 추가) 한 줄 유지 (브라운) */
+@media (max-width:768px){
+  html[data-theme="braun"] nav.tabs button{font-size:clamp(9px, 2.45vw, 12px);letter-spacing:-.6px;padding:6px 0}
+}

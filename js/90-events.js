@@ -4,11 +4,11 @@
 /* ───────────────────────── 이벤트 ───────────────────────── */
 function showTab(which){
   CURTAB = which;
-  var map = { input: ['#tabInput', '#view-input'], tt: ['#tabTT', '#view-tt'],
+  var map = { input: ['#tabInput', '#view-input'], tt: ['#tabTT', '#view-tt'], dtt: ['#tabDTT', '#view-dtt'],   // v141 — 🗓️ 예비시간표
     lookup: ['#tabLookup', '#view-lookup'],
     msg: ['#tabMsg', '#view-msg'], exam: ['#tabExam', '#view-exam'],
     todo: ['#tabTodo', '#view-todo'] };
-  ['input', 'tt', 'lookup', 'msg', 'exam', 'todo'].forEach(function(k){
+  ['input', 'tt', 'dtt', 'lookup', 'msg', 'exam', 'todo'].forEach(function(k){
     var on = k === which;
     $(map[k][0]).classList.toggle('on', on);
     $(map[k][1]).classList.toggle('hidden', !on);
@@ -26,6 +26,7 @@ function showTab(which){
   }
   if (which === 'exam') renderExams();
   if (which === 'tt') renderTT();
+  if (which === 'dtt') renderDTT();   // v141 — 🗓️ 예비시간표 (초안은 이 기기 localStorage · 서버 호출 0)
   if (which === 'todo') renderTodo();      // v58 — 📝 할일 탭 (0ms · 서버 호출 없음)
 }
 
@@ -60,6 +61,8 @@ function wire(){
   $('#tabMsg').addEventListener('click', function(){ showTab('msg'); });
   $('#tabExam').addEventListener('click', function(){ showTab('exam'); });
   $('#tabTT').addEventListener('click', function(){ showTab('tt'); });
+  if ($('#tabDTT')) $('#tabDTT').addEventListener('click', function(){ showTab('dtt'); });   // v141 — 🗓️ 예비시간표
+  if (typeof wireDTT === 'function') wireDTT();   // v141 — 🗓️ 예비시간표 이벤트 배선 (칩 이동·드래그·검색·모달)
   $('#tabTodo').addEventListener('click', function(){ showTab('todo'); });   // v58 — 📝 할일
 
   /* v58 — 📝 할일 탭 */
@@ -1121,6 +1124,10 @@ function wire(){
   if ($('#gsRoster')) $('#gsRoster').addEventListener('click', function(){ gsCycle('roster'); renderRoster(); });
 
   document.addEventListener('keydown', function(e){
+    // v141 — 🗓️ 예비시간표: 모달 → 칩 선택 취소 → 예비생 추가 모달 순으로 Esc 닫기
+    if (e.key === 'Escape' && typeof DTT !== 'undefined' && DTT.modal){ e.preventDefault(); dttCloseModal(); return; }
+    if (e.key === 'Escape' && typeof DTT !== 'undefined' && DTT.provOpen){ e.preventDefault(); dttProvClose(); return; }
+    if (e.key === 'Escape' && typeof DTT !== 'undefined' && DTT.sel){ e.preventDefault(); dttCancelSel(); return; }
     // v112 — 🗓️ 학생별 날짜 찍기 모달도 Esc 로 닫힙니다
     if (e.key === 'Escape' && typeof SPSTU !== 'undefined' && SPSTU.open){ e.preventDefault(); spStuClose(); return; }
     // v110 — ❄️ 특강 일정표 팝오버 · ＋ 추가 모달도 Esc 로 닫힙니다

@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v140)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v141)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -229,34 +229,46 @@
  *        · #dailyModal `🖨️ 인쇄` → `⏳ 불러오는 중…` 잠금 → apiDailyPdf(id) → Blob URL → 숨은 iframe(#dailyPrintFrame) contentWindow.print()
  *        · 실패 · 20초 타임아웃 · 아이패드/아이폰 Safari → Drive /preview 새 탭 폴백 + 안내 토스트
  *        · 📄 시험지 PDF · 📘 해설지 링크 그대로 · 9과목 325쌍 · v139~v134 100% 보존
- *        · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v140 · 에셋 ?v=140 · SW 캐시 mj-shell-v76
+ *        · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v140 · 에셋 ?v=141 · SW 캐시 mj-shell-v76
+ * v141 — 🗓️ 예비시간표 탭 — 시뮬레이션용 초안 (화면 전용 · 클라이언트 전용 · 서버 배포 145 그대로 · 시트 변경 0)
+ *        · 🕒 시간표 옆 `🗓️ 예비시간표` 탭 (#tabDTT · #view-dtt) — 원장은 전체/선생님별 필터, 담당 선생님은 자기 반만
+ *        · `📋 현재 시간표 가져오기`: 실제 학생DB 배정(S.allDays·S.slots)을 깊은 복사해 독립 초안(localStorage['mj_draft_tt_v141'] · 자동 저장 시각)
+ *          + 가져온 시점 origin 스냅샷 보관 → 변경 전 ↔ 변경 후 Diff 실시간 계산 · 기존 초안 있으면 덮어쓰기 confirm · ↺ 초안 초기화(현재로 되돌리기)
+ *        · 편집: 학생 칩 클릭/탭 → 목적지 칸 클릭(모바일·아이패드) · PC 드래그앤드롭 · ✕ 칸에서 빼기 · 요일 추가/삭제 · 교시 변경(5시↔7시 · 토 10시↔12시) · 선생님 변경(반 이동)
+ *          칸마다 인원수 + 변동(+1/-1) · 배지 이동(파랑)/추가(초록)/제외(빨강 고스트)/예비생(보라) · ↶ 실행 취소(최대 30단계) · 학생 검색 추가 · ＋ 예비생(가명)
+ *        · 상단 요약 `변경 N건 (이동·추가·제외·예비생)` + `변경 내역 보기` + `실제 시간표에 반영` → #dttModal 확인 모달(학생별 기존 → 변경 · 경고) → 확인을 눌러야만
+ *          기존 학생 수정 API apiRosterSet 로 순차 반영(진행률 · 실패 목록 · 재시도) · 선생님 변경은 원장만 apiMoveStudentTeacher(moveRecords) 뒤 apiRosterSet
+ *          · 예비생(가명)은 실제 DB에 쓰지 않고 초안에 남김 · 요일이 모두 빠진 학생은 휴원생으로 내림(purge 안 함)
+ *        · 반영 직전 스냅샷 localStorage['mj_draft_tt_backup_v141'] → ↩️ 직전 반영 되돌리기(원 클릭 복구 · 같은 API 역순)
+ *        · JS 신규 js/78-dtt.js · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v141 · 에셋 ?v=141 · SW 캐시 mj-shell-v77
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v76';
+const CACHE_NAME = 'mj-shell-v77';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=140',
-  './css/theme-braun.css?v=140',
-  './js/00-api.js?v=140',
-  './js/08-datepicker.js?v=140',
-  './js/10-core.js?v=140',
-  './js/20-cache.js?v=140',
-  './js/30-queue.js?v=140',
-  './js/40-exams.js?v=140',
-  './js/45-common.js?v=140',
-  './js/50-input.js?v=140',
-  './js/55-roster.js?v=140',
-  './js/60-lookup.js?v=140',
-  './js/65-files.js?v=140',
-  './js/70-note.js?v=140',
-  './js/75-daily.js?v=140',
-  './js/80-todo.js?v=140',
-  './js/90-events.js?v=140',
-  './js/99-boot.js?v=140',
+  './css/app.css?v=141',
+  './css/theme-braun.css?v=141',
+  './js/00-api.js?v=141',
+  './js/08-datepicker.js?v=141',
+  './js/10-core.js?v=141',
+  './js/20-cache.js?v=141',
+  './js/30-queue.js?v=141',
+  './js/40-exams.js?v=141',
+  './js/45-common.js?v=141',
+  './js/50-input.js?v=141',
+  './js/55-roster.js?v=141',
+  './js/60-lookup.js?v=141',
+  './js/65-files.js?v=141',
+  './js/70-note.js?v=141',
+  './js/75-daily.js?v=141',
+  './js/78-dtt.js?v=141',
+  './js/80-todo.js?v=141',
+  './js/90-events.js?v=141',
+  './js/99-boot.js?v=141',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

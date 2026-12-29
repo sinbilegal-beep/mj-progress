@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=140">
-<link rel="stylesheet" href="css/theme-braun.css?v=140">
+<link rel="stylesheet" href="css/app.css?v=141">
+<link rel="stylesheet" href="css/theme-braun.css?v=141">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v140</div>
+      <div class="s">v141</div>
     </div>
   </div>
   <div class="tbar">
@@ -100,6 +100,7 @@
   <nav class="tabs">
     <button id="tabInput" class="on" title="오늘의 수업 입력"><span class="tic">📋</span><span class="tfull">오늘의 수업 입력</span><span class="tshort">오늘수업</span></button>
     <button id="tabTT" title="시간표"><span class="tic">🕒</span><span class="tfull">시간표</span><span class="tshort">시간표</span></button>
+    <button id="tabDTT" title="🗓️ 예비시간표 — 현재 시간표를 복사해 미리 짜 보고, 확정하면 실제 시간표에 반영"><span class="tic">🗓️</span><span class="tfull">예비시간표</span><span class="tshort">예비시간표</span></button>
     <button id="tabLookup" title="학생별 진도 조회"><span class="tic">🔍</span><span class="tfull">학생별 진도 조회</span><span class="tshort">진도조회</span></button>
     <button id="tabMsg" title="학부모 문자"><span class="tic">📩</span><span class="tfull">학부모 문자</span><span class="tshort">학부모문자</span></button>
     <button id="tabExam" title="학사일정"><span class="tic">📅</span><span class="tfull">학사일정</span><span class="tshort">학사일정</span></button>
@@ -316,6 +317,46 @@
       <div class="spgrid" id="spGrid"></div>
       <div class="empty hidden" id="spEmpty"></div>
     </div>
+  </section>
+
+  <!-- ───── v141 — 🗓️ 예비시간표 탭 (시뮬레이션용 · 클라이언트 전용 · 서버 무변경) ─────
+       현재 실제 시간표(학생DB 요일·교시·선생님 배정)를 깊은 복사한 독립 초안에서 자유롭게 미리 짜 봅니다.
+       · 초안 = 이 기기 localStorage['mj_draft_tt_v141'] · 자동 저장 시각 표시 · 가져온 시점 origin 스냅샷과 실시간 Diff
+       · 칩 클릭 → 목적지 칸 클릭(모바일·아이패드) · PC 드래그앤드롭 · ✕ 칸에서 빼기(원래 칸 「제외」 고스트 클릭 = 되돌리기)
+       · 칸마다 인원수 + 변동(+1/-1) · 배지 이동(파랑)·추가(초록)·제외(빨강)·예비생(보라)
+       · 상단 요약: 변경 N건 · 변경 내역 보기 · 실제 시간표에 반영 →#dttModal 확인 모달 → apiRosterSet(선생님 변경은 apiMoveStudentTeacher 뒤 저장) 순차 반영
+       · 반영 직전 스냅샷 localStorage['mj_draft_tt_backup_v141'] → ↩️ 직전 반영 되돌리기 · 예비생(가명)은 실제 DB 쓰기에서 제외 -->
+  <section id="view-dtt" class="hidden">
+    <div class="dttbar">
+      <div class="grp mfchips" id="dttF" title="선생님으로 골라 보기 (원장)"></div>
+      <span class="dttwho hidden" id="dttWho"></span>
+      <div class="dttacts">
+        <button type="button" class="btn primary mini" id="btnDttImport" data-dttact="import" title="지금 실제 시간표(학생DB)를 복사해 새 초안을 만듭니다">📋 현재 시간표 가져오기</button>
+        <button type="button" class="btn ghost mini" id="btnDttReset" data-dttact="reset" title="초안의 변경을 모두 버리고 지금 실제 시간표로 되돌립니다">↺ 초안 초기화(현재로 되돌리기)</button>
+        <button type="button" class="btn ghost mini" id="btnDttUndo" data-dttact="undo" title="직전 변경을 되돌립니다 (이 화면을 연 동안 최대 30단계)">↶ 실행 취소</button>
+        <button type="button" class="btn ghost mini" id="btnDttProv" data-dttact="prov" title="학생DB에 없는 예비생(가명)을 칸에 넣어 정원을 미리 짜 봅니다 — 실제 반영 때 자동 제외">＋ 예비생(가명)</button>
+        <button type="button" class="btn ghost mini" id="btnDttRollback" data-dttact="rollback" title="직전에 실제 시간표에 반영한 내용을 반영 직전 상태로 되돌립니다">↩️ 직전 반영 되돌리기</button>
+      </div>
+      <div class="dttstuwrap" id="dttStuWrap">
+        <input id="dttStuQ" type="search" placeholder="학생 검색 — 이름·초성 — 눌러서 칸에 추가" title="실제 명단의 학생을 초안의 다른 칸에 추가하거나 수업 횟수를 늘립니다 (예: ㅇㅁㄱ)" autocomplete="off" maxlength="20">
+        <div class="dttstulist hidden" id="dttStuList"></div>
+      </div>
+      <span class="dttsaved" id="dttSaved"></span>
+    </div>
+    <div class="dttselbar hidden" id="dttSelBar" aria-live="polite"></div>
+    <div class="dttsum hidden" id="dttSum"></div>
+    <div class="dttlegend hidden" id="dttLegend">
+      <span class="lg"><em class="bx cmv">이동</em> 자리·교시·선생님이 바뀐 학생</span>
+      <span class="lg"><em class="bx cadd">추가</em> 수업 횟수를 늘린 학생</span>
+      <span class="lg"><em class="bx crm">제외</em> 뺀 칸 (원래 칸 고스트 — 누르면 되돌리기)</span>
+      <span class="lg"><em class="bx cprov">예비생</em> 가명 — 실제 DB에 쓰지 않음</span>
+      <span class="lghint">칩을 누르고 → 옮길 칸을 누르세요 · PC는 끌어다 놓기 · ✕ 칸에서 빼기 · Esc 선택 취소</span>
+    </div>
+    <div class="dttwrap hidden" id="dttWrap">
+      <div class="ttgrid" id="dttGrid"></div>
+      <div class="ttcards" id="dttCards"></div>
+    </div>
+    <div class="empty hidden" id="dttEmpty"></div>
   </section>
 
   <!-- ───── 📅 학사일정 탭 (v24) ───── -->
@@ -1002,6 +1043,45 @@
   </div>
 </div>
 
+<!-- ───── v141 · 🗓️ 예비시간표 — 변경 내역 보기 / 실제 시간표에 반영 확인 모달 (#dttModal) ─────
+     mode 'diff'  : 가져온 시점 ↔ 초안 차이 목록 (학생별 기존 → 변경)
+     mode 'apply' : 같은 목록 + 경고 + [✅ 실제 시간표에 반영] → 학생별 순차 apiRosterSet
+                    (선생님 변경은 apiMoveStudentTeacher 뒤 저장) + 진행률 · 실패 목록 + 재시도 -->
+<div class="modal hidden" id="dttModal" role="dialog" aria-modal="true" aria-labelledby="dttMTitle">
+  <div class="sheet dttsheet">
+    <div class="mhead dttmhead">
+      <b id="dttMTitle">📋 변경 내역</b>
+      <span class="mhint" id="dttMHint"></span>
+      <button class="mclose" id="dttMClose" type="button" title="닫기" data-dttact="close">✕</button>
+    </div>
+    <div class="dttmbar" id="dttMBar"></div>
+    <div class="mbody dttmbody" id="dttMBody"></div>
+    <div class="dttmfoot" id="dttMFoot"></div>
+  </div>
+</div>
+
+<!-- ───── v141 · 🗓️ 예비시간표 — ＋ 예비생(가명) 추가 모달 (#dttProvModal) ───── -->
+<div class="modal hidden" id="dttProvModal" role="dialog" aria-modal="true" aria-labelledby="dttProvTitle">
+  <div class="sheet dttprovsheet">
+    <div class="mhead">
+      <b id="dttProvTitle">＋ 예비생(가명) 추가</b>
+      <span class="mhint" id="dttProvHint"></span>
+      <button class="mclose" id="dttProvClose" type="button" title="닫기">✕</button>
+    </div>
+    <div class="mbody">
+      <div class="efgrid">
+        <label class="efield"><span>이름 (가명)</span><input id="dttProvName" maxlength="14" placeholder="예비생1" autocomplete="off"></label>
+        <label class="efield"><span>선생님 반</span><select id="dttProvTeacher"></select></label>
+      </div>
+      <div class="erow2">
+        <button class="btn primary" id="dttProvAdd" type="button">추가하고 칸 고르기</button>
+        <button class="btn ghost" id="dttProvCancel" type="button">취소</button>
+        <span class="ehint">추가하면 바로 「옮기는 중」 상태 — 넣고 싶은 요일·교시 칸을 누르세요. Esc 로 취소합니다.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 <div id="dndLine"></div>
 
@@ -1016,21 +1096,22 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=140"></script>
-<script src="js/08-datepicker.js?v=140"></script>
-<script src="js/10-core.js?v=140"></script>
-<script src="js/20-cache.js?v=140"></script>
-<script src="js/30-queue.js?v=140"></script>
-<script src="js/40-exams.js?v=140"></script>
-<script src="js/45-common.js?v=140"></script>
-<script src="js/50-input.js?v=140"></script>
-<script src="js/55-roster.js?v=140"></script>
-<script src="js/60-lookup.js?v=140"></script>
-<script src="js/65-files.js?v=140"></script>
-<script src="js/70-note.js?v=140"></script>
-<script src="js/75-daily.js?v=140"></script>
-<script src="js/80-todo.js?v=140"></script>
-<script src="js/90-events.js?v=140"></script>
-<script src="js/99-boot.js?v=140"></script>
+<script src="js/00-api.js?v=141"></script>
+<script src="js/08-datepicker.js?v=141"></script>
+<script src="js/10-core.js?v=141"></script>
+<script src="js/20-cache.js?v=141"></script>
+<script src="js/30-queue.js?v=141"></script>
+<script src="js/40-exams.js?v=141"></script>
+<script src="js/45-common.js?v=141"></script>
+<script src="js/50-input.js?v=141"></script>
+<script src="js/55-roster.js?v=141"></script>
+<script src="js/60-lookup.js?v=141"></script>
+<script src="js/65-files.js?v=141"></script>
+<script src="js/70-note.js?v=141"></script>
+<script src="js/75-daily.js?v=141"></script>
+<script src="js/78-dtt.js?v=141"></script>
+<script src="js/80-todo.js?v=141"></script>
+<script src="js/90-events.js?v=141"></script>
+<script src="js/99-boot.js?v=141"></script>
 </body>
 </html>
