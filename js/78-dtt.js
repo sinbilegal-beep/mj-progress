@@ -1,4 +1,4 @@
-/* 78-dtt.js — v141 · 🗓️ 예비시간표 탭 (시뮬레이션용 · 클라이언트 전용 · 서버 무변경) · v144 예비생(가명) 최대 10명
+/* 78-dtt.js — v141 · 🗓️ 예비시간표 탭 (시뮬레이션용 · 클라이언트 전용 · 서버 무변경) · v144 예비생(가명) 최대 10명 · v145 옆 메모장
  * ─────────────────────────────────────────────────────────────────────────────
  * 실제 시간표(🕒 시간표 탭 · 학생DB의 요일·시간대·선생님 배정)를 깊은 복사해 온 독립 초안에서
  * 학생 칩을 자유롭게 옮겨 보고(요일 추가·삭제 · 교시 변경 · 선생님 변경 · 예비생 추가),
@@ -20,11 +20,28 @@
  *  · Undo(실행 취소)는 이 화면을 연 동안의 변경을 되돌립니다(최대 30단계 · 기기 저장 안 함).
  *  · v144: ＋ 예비생(가명)은 최대 DTT_MAX_PROV(10)명 — 자동 이름 예비생1~예비생10 · #btnDttProv 카운터(N/10) ·
  *          10명이 차면 버튼 disabled(10/10) · dttProvOpen/dttProvAdd 에서도 차단(안내 토스트) · 초안 모양·저장 키·반영 로직은 v141 그대로.
+ *  · v145: 📝 메모장 — 예비시간표 옆(#tabDTT 안 #dttMemo)에 나란히 붙는 자유 메모장. 이 기기 localStorage['mj_draft_tt_memo_v145'] 에
+ *          입력 즉시 자동 저장(디바운스 250ms + blur 즉시 · { v:145, text, savedAt, collapsed }) · 저장 시각(#dttMemoState) · 글자 수(#dttMemoCount).
+ *          📋 복사(클립보드 · 실패 시 execCommand 폴백) · 비우기(confirm → ↩ 되돌리기) · 접기/펼치기(#btnDttMemoTog · 기본 펼침).
+ *          초안(mj_draft_tt_v141)과 완전히 독립 — 가져오기 · 초안 초기화 · 확정 반영 · 되돌리기 때 메모는 지워지지 않고 그대로 남습니다.
  */
 var DTT_KEY = 'mj_draft_tt_v141';
 var DTT_BACKUP_KEY = 'mj_draft_tt_backup_v141';
 var DTT_MAX_UNDO = 30;
 var DTT_MAX_PROV = 10;   // v144 — ＋ 예비생(가명) 최대 10명 (예비생1 ~ 예비생10)
+var DTT_MEMO_KEY = 'mj_draft_tt_memo_v145';   // v145 — 📝 예비시간표 옆 메모장 (이 기기 localStorage · 초안과 독립)
+var DTT_MEMO_MAX = 3000;                     // v145 — 글자 수 상한 (#dttMemoText maxlength 와 같음)
+var DTT_MEMO_SAVE_MS = 250;                  // v145 — 입력을 멈춘 뒤 자동 저장까지 (ms) · blur·비우기·접기는 즉시 저장
+/* v145 — 📝 메모장 상태 (초안 DTT.draft 와 별개 · 초안 초기화·반영 때 건드리지 않음) */
+var DTT_MEMO = {
+  loaded: false,
+  text: '',
+  savedAt: '',
+  collapsed: false,
+  dirty: false,
+  timer: 0,
+  undoText: null     // 「비우기」 직후 되돌리기용 글 (문자열 | null · 이 화면을 연 동안만)
+};
 var DTT = {
   loaded: false,
   draft: null,
@@ -538,6 +555,167 @@ function dttProvAdd(){
   renderDTT();
   toast('＋ 예비생 「' + name + '」 (' + dttProvCount() + '/' + DTT_MAX_PROV + ') — 넣을 칸을 눌러 주세요. (Esc 로 취소)');
   return it;
+}
+
+/* ───────────────────────── v145 · 📝 메모장 (초안과 독립 · 이 기기 localStorage) ───────────────────────── */
+function dttMemoEl(){ return $('#dttMemoText'); }
+function dttMemoVal(el){ return String((el && el.value != null) ? el.value : ''); }
+/** 저장 시각 표시용 — 오늘이면 '22:45' · 다른 날이면 '12.29 22:45' (savedAt: 'YYYY-MM-DD HH:mm') */
+function dttMemoWhen(s){
+  s = String(s || '');
+  if (s.length < 16) return s;
+  var d = s.slice(0, 10), hm = s.slice(11, 16), today = '';
+  try { today = (typeof todayYmd === 'function') ? todayYmd() : ''; } catch (e){}
+  return (today && d === today) ? hm : (s.slice(5, 7) + '.' + s.slice(8, 10) + ' ' + hm);
+}
+/** 저장본(localStorage['mj_draft_tt_memo_v145'])을 한 번만 읽어 DTT_MEMO 에 담습니다 */
+function dttMemoEnsure(){
+  if (DTT_MEMO.loaded) return;
+  DTT_MEMO.loaded = true;
+  try {
+    var raw = localStorage.getItem(DTT_MEMO_KEY);
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    if (!o || o.v !== 145 || typeof o.text !== 'string') return;
+    DTT_MEMO.text = o.text.slice(0, DTT_MEMO_MAX);
+    DTT_MEMO.savedAt = String(o.savedAt || '');
+    DTT_MEMO.collapsed = !!o.collapsed;
+  } catch (e){}
+}
+/** 지금 바로 저장 (blur · 비우기 · 되돌리기 · 접기/펼치기 · 디바운스 종료) — 초안 키와 무관 */
+function dttMemoSaveNow(){
+  dttMemoEnsure();
+  if (DTT_MEMO.timer){ try { clearTimeout(DTT_MEMO.timer); } catch (e0){} DTT_MEMO.timer = 0; }
+  var el = dttMemoEl();
+  if (el) DTT_MEMO.text = dttMemoVal(el);          // 화면에 적힌 값이 기준
+  if (DTT_MEMO.text.length > DTT_MEMO_MAX) DTT_MEMO.text = DTT_MEMO.text.slice(0, DTT_MEMO_MAX);
+  var at = (typeof dttStamp === 'function') ? dttStamp() : '';
+  var o = { v: 145, text: DTT_MEMO.text, savedAt: at, collapsed: !!DTT_MEMO.collapsed };
+  var ok = true;
+  try { localStorage.setItem(DTT_MEMO_KEY, JSON.stringify(o)); } catch (e){ ok = false; }
+  if (ok) DTT_MEMO.savedAt = at;
+  DTT_MEMO.dirty = false;
+  dttMemoPaint(!ok);
+  return ok;
+}
+/** 입력 중 — DTT_MEMO_SAVE_MS(250ms) 뒤 저장 (디바운스: 이어서 치면 타이머를 다시 겁니다) */
+function dttMemoQueueSave(){
+  dttMemoEnsure();
+  DTT_MEMO.dirty = true;
+  if (DTT_MEMO.timer){ try { clearTimeout(DTT_MEMO.timer); } catch (e0){} }
+  DTT_MEMO.timer = setTimeout(function(){ DTT_MEMO.timer = 0; dttMemoSaveNow(); }, DTT_MEMO_SAVE_MS);
+  dttMemoPaint(false);
+}
+/** #dttMemoText input — 글자 수·저장 상태를 바로 갱신하고 저장 예약 */
+function dttMemoOnInput(){
+  var el = dttMemoEl(); if (!el) return false;
+  var v = dttMemoVal(el);
+  if (v.length > DTT_MEMO_MAX){ v = v.slice(0, DTT_MEMO_MAX); el.value = v; }
+  DTT_MEMO.text = v;
+  DTT_MEMO.undoText = null;   // 새로 적으면 「비우기 되돌리기」는 끝
+  dttMemoQueueSave();
+  return true;
+}
+/** #dttMemoText blur — 미저장 입력이 있으면 바로 저장 */
+function dttMemoOnBlur(){
+  if (!DTT_MEMO.dirty && !DTT_MEMO.timer) return false;
+  return dttMemoSaveNow();
+}
+/** 📋 복사 — navigator.clipboard, 안 되면 임시 textarea + execCommand('copy') 폴백 */
+function dttMemoCopyFallback(t){
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = t;
+    ta.setAttribute('readonly', 'readonly');
+    if (ta.style){ ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0'; }
+    document.body.appendChild(ta);
+    try { ta.focus(); ta.select(); if (ta.setSelectionRange) ta.setSelectionRange(0, t.length); } catch (e1){}
+    var ok = false;
+    try { ok = !!(document.execCommand && document.execCommand('copy')); } catch (e2){ ok = false; }
+    try { document.body.removeChild(ta); } catch (e3){ try { ta.remove(); } catch (e4){} }
+    return ok;
+  } catch (e){ return false; }
+}
+function dttMemoCopy(){
+  dttMemoEnsure();
+  var el = dttMemoEl();
+  var t = el ? dttMemoVal(el) : String(DTT_MEMO.text || '');
+  if (!t.replace(/\s+/g, '')){ toast('복사할 메모가 없습니다.', true); return false; }
+  function ok(){ toast('📋 메모장 내용을 복사했습니다. (' + t.length + '자)'); }
+  function bad(){ toast('복사하지 못했습니다 — 메모를 길게 눌러 직접 복사해 주세요.', true); }
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function'){
+      navigator.clipboard.writeText(t).then(ok, function(){ if (dttMemoCopyFallback(t)) ok(); else bad(); });
+      return true;
+    }
+  } catch (e){}
+  if (dttMemoCopyFallback(t)){ ok(); return true; }
+  bad();
+  return false;
+}
+/** 비우기 — confirm 으로 한 번 막고, 비운 글은 DTT_MEMO.undoText 에 두어 「↩ 되돌리기」로 되살립니다 */
+function dttMemoClear(){
+  dttMemoEnsure();
+  var el = dttMemoEl();
+  var cur = el ? dttMemoVal(el) : String(DTT_MEMO.text || '');
+  if (!cur){ toast('메모장이 이미 비어 있습니다.'); return false; }
+  if (typeof confirm === 'function' && !confirm('메모장 내용 ' + cur.length + '자를 모두 비울까요?\n비운 뒤 「↩ 되돌리기」로 되살릴 수 있습니다.')) return false;
+  DTT_MEMO.undoText = cur;
+  DTT_MEMO.text = '';
+  if (el) el.value = '';
+  dttMemoSaveNow();
+  toast('메모장을 비웠습니다 — 「↩ 되돌리기」로 되살릴 수 있습니다.');
+  return true;
+}
+/** ↩ 되돌리기 — 비우기 직전 글로 되살림 (새로 적으면 사라짐 · 이 화면을 연 동안만) */
+function dttMemoUndo(){
+  dttMemoEnsure();
+  if (DTT_MEMO.undoText == null) return false;
+  var t = DTT_MEMO.undoText;
+  DTT_MEMO.undoText = null;
+  DTT_MEMO.text = t;
+  var el = dttMemoEl(); if (el) el.value = t;
+  dttMemoSaveNow();
+  toast('↩ 메모장 내용을 되돌렸습니다. (' + t.length + '자)');
+  return true;
+}
+/** 접기/펼치기 (기본 펼침) — 접힘 상태도 같은 저장본에 기록 */
+function dttMemoToggle(){
+  dttMemoEnsure();
+  DTT_MEMO.collapsed = !DTT_MEMO.collapsed;
+  dttMemoSaveNow();
+  return DTT_MEMO.collapsed;
+}
+/** 화면 그리기 — 접힘 클래스 · 버튼 글자 · 저장 시각 · 글자 수 · 되돌리기 버튼 · textarea 값 맞춤 */
+function dttMemoPaint(saveFailed){
+  dttMemoEnsure();
+  var el = dttMemoEl();
+  if (el && dttMemoVal(el) !== DTT_MEMO.text) el.value = DTT_MEMO.text;
+  var card = $('#dttMemo'), lay = $('#dttLay');
+  if (card) card.classList.toggle('collapsed', !!DTT_MEMO.collapsed);
+  if (lay) lay.classList.toggle('memo-collapsed', !!DTT_MEMO.collapsed);
+  var tog = $('#btnDttMemoTog');
+  if (tog){
+    tog.textContent = DTT_MEMO.collapsed ? '펼치기' : '접기';
+    tog.setAttribute('aria-expanded', DTT_MEMO.collapsed ? 'false' : 'true');
+    tog.title = DTT_MEMO.collapsed ? '메모장 펼치기' : '메모장 접기 — 시간표가 넓어집니다';
+  }
+  var st = $('#dttMemoState');
+  if (st){
+    var pending = !!(DTT_MEMO.timer || DTT_MEMO.dirty);
+    var txt;
+    if (saveFailed) txt = '저장 실패 — 이 기기 저장 공간을 확인해 주세요';
+    else if (pending) txt = '입력 중…';
+    else if (DTT_MEMO.savedAt) txt = '자동 저장됨 · ' + dttMemoWhen(DTT_MEMO.savedAt);
+    else txt = '자동 저장됨';
+    st.textContent = txt;
+    st.className = 'dtmstate' + (saveFailed ? ' bad' : ((!pending && DTT_MEMO.savedAt) ? ' ok' : ''));
+    st.title = DTT_MEMO.savedAt ? ('마지막 자동 저장 ' + DTT_MEMO.savedAt) : '입력하면 이 기기에 자동 저장됩니다';
+  }
+  var cnt = $('#dttMemoCount');
+  if (cnt) cnt.textContent = String(DTT_MEMO.text || '').length + '자';
+  var ub = $('#btnDttMemoUndo');
+  if (ub) ub.classList.toggle('hidden', DTT_MEMO.undoText == null);
 }
 
 /* ───────────────────────── 확정 반영 (기존 학생 수정 API 재활용) ───────────────────────── */
@@ -1167,6 +1345,7 @@ function renderDTT(){
   var view = $('#view-dtt');
   if (!view) return;
   dttEnsureLoaded();
+  dttMemoEnsure(); dttMemoPaint(false);   // v145 — 📝 메모장 (초안 유무와 무관하게 항상 표시 · 초안 그리기와 독립)
   var d = DTT.draft;
   var has = !!(d && d.items);
   // 도구 막대 — 초안 있을 때만 쓰는 버튼들
@@ -1360,5 +1539,17 @@ function wireDTT(){
       dttPlaceSel(cell.getAttribute('data-dttt'), cell.getAttribute('data-dttd'), Number(cell.getAttribute('data-dttr')));
     });
   });
+  /* v145 — 📝 메모장 이벤트: 입력(디바운스 자동 저장) · blur 즉시 저장 · 접기/펼치기 · 복사 · 비우기 · 되돌리기 */
+  var mta = $('#dttMemoText');
+  if (mta){
+    mta.addEventListener('input', dttMemoOnInput);
+    mta.addEventListener('blur', dttMemoOnBlur);
+  }
+  var mtog = $('#btnDttMemoTog'); if (mtog) mtog.addEventListener('click', dttMemoToggle);
+  var mcp = $('#btnDttMemoCopy'); if (mcp) mcp.addEventListener('click', dttMemoCopy);
+  var mcl = $('#btnDttMemoClear'); if (mcl) mcl.addEventListener('click', dttMemoClear);
+  var mun = $('#btnDttMemoUndo'); if (mun) mun.addEventListener('click', dttMemoUndo);
+  try { window.addEventListener('pagehide', function(){ if (DTT_MEMO.dirty || DTT_MEMO.timer) dttMemoSaveNow(); }); } catch (eMP){}
+  dttMemoEnsure(); dttMemoPaint(false);
   dttEnsureLoaded();
 }

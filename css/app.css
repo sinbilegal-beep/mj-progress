@@ -4321,3 +4321,64 @@ table.mjtt td.dtttd:hover{background:#f5f9ff}
 @media (max-width:768px){
   #btnDttProv .dttprovn{margin-left:3px;padding:0 4px;font-size:10px}
 }
+
+/* ═══════════════ v145 — 📝 예비시간표 옆 메모장 (화면 전용 · 서버 무변경 · 초안과 독립)
+   · #dttLay: PC(≥1100px)는 왼쪽 예비시간표(#dttMain · flex:1 · min-width:0 · 자체 스크롤) + 오른쪽 📝 메모장 카드(.dttmemo · 300px) 나란히.
+     좁은 화면(≤1099px)은 세로 1열 — 시간표 아래에 메모장 카드가 자연스럽게 내려옵니다(overflowX 0).
+   · 헤더: 📝 메모장(.dtmt) · 자동 저장 시각(#dttMemoState · .dtmstate) · 접기/펼치기(#btnDttMemoTog · .dtmtog)
+   · 본문: #dttMemoText(자동 저장) · 아래 줄 글자 수(#dttMemoCount) · ↩ 되돌리기(#btnDttMemoUndo) · 📋 복사 · 비우기
+   · 접힘(#dttMemo.collapsed + #dttLay.memo-collapsed): 본문을 숨기고 헤더만 남김 → 오른쪽 칸이 auto 로 줄어 시간표가 넓어짐 */
+.dttlay{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:auto;padding:0 2px 6px}
+.dttmain{min-width:0}
+.dttmemo{display:flex;flex-direction:column;min-width:0;background:#fff;border:1px solid #d5e2f4;border-radius:12px;
+  box-shadow:0 1px 4px rgba(23,50,77,.06);overflow:hidden}
+.dttmemo .dtmhead{display:flex;align-items:center;gap:6px;min-width:0;padding:8px 11px;background:#f5f9fe;border-bottom:1px solid #e6edf6}
+.dttmemo .dtmt{font-size:13px;font-weight:800;color:#1f2d45;letter-spacing:-.2px;white-space:nowrap}
+.dttmemo .dtmstate{margin-left:auto;min-width:0;font-size:10.5px;font-weight:800;color:#7f90a6;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.dttmemo .dtmstate.ok{color:#0b7a3e}
+.dttmemo .dtmstate.bad{color:#b4302a}
+.dttmemo .dtmtog{flex:0 0 auto;height:26px;padding:0 8px;border:1px solid #c9dcff;border-radius:7px;background:#fff;color:#1d4fd7;
+  font-family:inherit;font-size:11px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;cursor:pointer}
+.dttmemo .dtmtog:hover{background:#eaf2ff}
+.dttmemo .dtmtog:focus-visible{outline:2px solid #9ec3fb;outline-offset:1px}
+.dttmemo .dtmbody{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:6px;padding:9px 10px 9px}
+#dttMemoText{display:block;width:100%;min-height:168px;flex:1 1 auto;box-sizing:border-box;border:1px solid #d9e2ef;border-radius:10px;
+  padding:9px 10px;background:#fbfdff;color:#1e293b;font-family:inherit;font-size:13px;font-weight:500;line-height:1.7;letter-spacing:-.1px;
+  resize:none;overflow:auto;-webkit-overflow-scrolling:touch}
+#dttMemoText::placeholder{color:#9aa8ba;font-weight:500}
+#dttMemoText:focus{outline:none;background:#fff;border-color:#9ec2f0;box-shadow:0 0 0 3px rgba(37,99,235,.08)}
+.dttmemo .dtmfoot{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.dttmemo .dtmcount{font-size:11px;font-weight:800;color:#7f90a6;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dttmemo .dtmfoot .spacer{flex:1 1 auto;min-width:0}
+.dttmemo .dtmfoot .btn{height:28px;font-size:11.5px;padding:0 8px;letter-spacing:-.2px;white-space:nowrap}
+.dttmemo .dtmfoot .btn.dtmundo{border-color:#b9d4ff;color:#17408f;background:#f2f7ff}
+.dttmemo .dtmhint{font-size:10.5px;font-weight:600;color:#93a1b4;line-height:1.45}
+.dttmemo.collapsed .dtmbody{display:none}
+.dttmemo.collapsed .dtmstate{display:none}
+.dttmemo.collapsed .dtmhead{border-bottom:0}
+.dttmemo.collapsed .dtmtog{border-color:#d6e0ee;background:#f7faff;color:#41536b}
+@media (min-width:1100px){
+  .dttlay{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:stretch;overflow:hidden;padding:0}
+  .dttmain{min-width:0;min-height:0;overflow:auto;padding:0 2px 6px 0}
+  .dttmemo{height:100%;max-height:100%;min-height:0}
+  .dttlay.memo-collapsed{grid-template-columns:minmax(0,1fr) auto}
+  .dttlay.memo-collapsed .dttmemo{height:auto;align-self:start}
+  #dttMemoText{min-height:120px}
+}
+@media (min-width:1100px) and (max-width:1279px){
+  .dttlay{grid-template-columns:minmax(0,1fr) 288px;gap:12px}
+  .dttlay.memo-collapsed{grid-template-columns:minmax(0,1fr) auto}
+}
+@media (max-width:768px){
+  .dttlay{flex:0 0 auto;overflow:visible;gap:10px;padding:0 0 6px}
+  .dttmemo{margin-top:2px}
+  .dttmemo .dtmhead{padding:9px 11px}
+  .dttmemo .dtmt{font-size:13.5px}
+  .dttmemo .dtmstate{font-size:11px}
+  .dttmemo .dtmtog{height:32px;padding:0 11px;font-size:12px}
+  #dttMemoText{min-height:150px;font-size:14px}
+  .dttmemo .dtmfoot .btn{height:36px;font-size:12.5px;padding:0 11px}
+  .dttmemo .dtmcount{font-size:12px}
+  .dttmemo .dtmhint{font-size:11px}
+}

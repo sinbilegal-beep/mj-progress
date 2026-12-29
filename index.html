@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=144">
-<link rel="stylesheet" href="css/theme-braun.css?v=144">
+<link rel="stylesheet" href="css/app.css?v=145">
+<link rel="stylesheet" href="css/theme-braun.css?v=145">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v144</div>
+      <div class="s">v145</div>
     </div>
   </div>
   <div class="tbar">
@@ -327,7 +327,11 @@
        · 상단 요약: 변경 N건 · 변경 내역 보기 · 실제 시간표에 반영 →#dttModal 확인 모달 → apiRosterSet(선생님 변경은 apiMoveStudentTeacher 뒤 저장) 순차 반영
        · 반영 직전 스냅샷 localStorage['mj_draft_tt_backup_v141'] → ↩️ 직전 반영 되돌리기 · 예비생(가명)은 실제 DB 쓰기에서 제외
        · v144: ＋ 예비생(가명) 최대 10명(DTT_MAX_PROV) — 자동 이름 예비생1~예비생10 · 버튼 카운터 #dttProvN(N/10) · 10명이 차면 버튼 disabled
-         · dttProvOpen/dttProvAdd 에서도 차단(안내 토스트) · 모달 안내문구·범례 「최대 10명」 · 초안 저장 키·v141 기능 100% 보존 -->
+         · dttProvOpen/dttProvAdd 에서도 차단(안내 토스트) · 모달 안내문구·범례 「최대 10명」 · 초안 저장 키·v141 기능 100% 보존
+       · v145: 📝 메모장 — #dttLay 안 왼쪽 예비시간표(#dttMain · #dttWrap/#dttEmpty) + 오른쪽 메모장 카드(#dttMemo · #dttMemoText)
+         · PC ≥1100px 나란히(오른쪽 300px · 왼쪽은 자체 스크롤) · 좁은 화면은 시간표 아래 세로 1열 · 접기/펼치기(#btnDttMemoTog · 기본 펼침)
+         · 이 기기 localStorage['mj_draft_tt_memo_v145'] 자동 저장(디바운스 250ms + blur 즉시) · 저장 시각 #dttMemoState · 글자 수 #dttMemoCount
+         · 📋 복사(#btnDttMemoCopy) · 비우기(#btnDttMemoClear · confirm → ↩ 되돌리기 #btnDttMemoUndo) · 초안 초기화·반영과 독립(메모 유지) -->
   <section id="view-dtt" class="hidden">
     <div class="dttbar">
       <div class="grp mfchips" id="dttF" title="선생님으로 골라 보기 (원장)"></div>
@@ -354,11 +358,35 @@
       <span class="lg"><em class="bx cprov">예비생</em> 가명 — 실제 DB에 쓰지 않음 (최대 10명)</span>
       <span class="lghint">칩을 누르고 → 옮길 칸을 누르세요 · PC는 끌어다 놓기 · ✕ 칸에서 빼기 · Esc 선택 취소</span>
     </div>
-    <div class="dttwrap hidden" id="dttWrap">
-      <div class="ttgrid" id="dttGrid"></div>
-      <div class="ttcards" id="dttCards"></div>
+    <div class="dttlay" id="dttLay">
+      <div class="dttmain" id="dttMain">
+        <div class="dttwrap hidden" id="dttWrap">
+          <div class="ttgrid" id="dttGrid"></div>
+          <div class="ttcards" id="dttCards"></div>
+        </div>
+        <div class="empty hidden" id="dttEmpty"></div>
+      </div>
+      <!-- v145 — 📝 예비시간표 옆 메모장: 이 기기 localStorage['mj_draft_tt_memo_v145'] 에 자동 저장 · 초안 초기화·반영과 독립(내용 유지)
+           PC ≥1100px 는 오른쪽 카드(300px)로 나란히 · 좁은 화면은 시간표 아래 세로 · 접기/펼치기(#btnDttMemoTog · 기본 펼침) -->
+      <aside class="dttmemo" id="dttMemo" aria-label="예비시간표 메모장">
+        <div class="dtmhead">
+          <b class="dtmt">📝 메모장</b>
+          <span class="dtmstate" id="dttMemoState">자동 저장됨</span>
+          <button type="button" class="dtmtog" id="btnDttMemoTog" aria-expanded="true" aria-controls="dttMemoBody" title="메모장 접기 — 시간표가 넓어집니다">접기</button>
+        </div>
+        <div class="dtmbody" id="dttMemoBody">
+          <textarea id="dttMemoText" maxlength="3000" aria-label="예비시간표 메모장" spellcheck="false" placeholder="시간표 짜면서 자유롭게 적어 두세요&#10;예: 민지 수금 7시 이동 검토 · 예비생1 고1 여학생"></textarea>
+          <div class="dtmfoot">
+            <span class="dtmcount" id="dttMemoCount">0자</span>
+            <span class="spacer"></span>
+            <button type="button" class="btn ghost mini dtmundo hidden" id="btnDttMemoUndo" title="비우기 전에 적어 둔 메모를 되살립니다">↩ 되돌리기</button>
+            <button type="button" class="btn ghost mini" id="btnDttMemoCopy" title="메모장 내용을 클립보드에 복사합니다">📋 복사</button>
+            <button type="button" class="btn ghost mini" id="btnDttMemoClear" title="메모장 내용을 모두 비웁니다 (확인 후 · 되돌리기 가능)">비우기</button>
+          </div>
+          <div class="dtmhint">이 기기에만 자동 저장 · 초안 초기화·반영해도 이 메모는 그대로 남습니다</div>
+        </div>
+      </aside>
     </div>
-    <div class="empty hidden" id="dttEmpty"></div>
   </section>
 
   <!-- ───── 📅 학사일정 탭 (v24) ───── -->
@@ -1143,22 +1171,22 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=144"></script>
-<script src="js/08-datepicker.js?v=144"></script>
-<script src="js/10-core.js?v=144"></script>
-<script src="js/20-cache.js?v=144"></script>
-<script src="js/30-queue.js?v=144"></script>
-<script src="js/40-exams.js?v=144"></script>
-<script src="js/45-common.js?v=144"></script>
-<script src="js/50-input.js?v=144"></script>
-<script src="js/55-roster.js?v=144"></script>
-<script src="js/60-lookup.js?v=144"></script>
-<script src="js/65-files.js?v=144"></script>
-<script src="js/70-note.js?v=144"></script>
-<script src="js/75-daily.js?v=144"></script>
-<script src="js/78-dtt.js?v=144"></script>
-<script src="js/80-todo.js?v=144"></script>
-<script src="js/90-events.js?v=144"></script>
-<script src="js/99-boot.js?v=144"></script>
+<script src="js/00-api.js?v=145"></script>
+<script src="js/08-datepicker.js?v=145"></script>
+<script src="js/10-core.js?v=145"></script>
+<script src="js/20-cache.js?v=145"></script>
+<script src="js/30-queue.js?v=145"></script>
+<script src="js/40-exams.js?v=145"></script>
+<script src="js/45-common.js?v=145"></script>
+<script src="js/50-input.js?v=145"></script>
+<script src="js/55-roster.js?v=145"></script>
+<script src="js/60-lookup.js?v=145"></script>
+<script src="js/65-files.js?v=145"></script>
+<script src="js/70-note.js?v=145"></script>
+<script src="js/75-daily.js?v=145"></script>
+<script src="js/78-dtt.js?v=145"></script>
+<script src="js/80-todo.js?v=145"></script>
+<script src="js/90-events.js?v=145"></script>
+<script src="js/99-boot.js?v=145"></script>
 </body>
 </html>
