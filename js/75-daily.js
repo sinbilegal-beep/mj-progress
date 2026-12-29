@@ -128,6 +128,20 @@
  *   · 맨 위 #dailyPrev — 누적기록(S.idx · S.byT 의 학생별 과거 기록)에서 현재 날짜(S.date)보다 이전에 본
  *       가장 최근 일일테스트(G열 `시험명 | 점수`)를 찾아 `직전 시험지: <날짜> · <시험지명>` (+ 점수) 으로 표시(dailyPrevTest · dailyPrevPaint).
  *       누르면 그 과목·단원의 다음 회차(없으면 그 회차)로 이동(dailyPrevPick · dailyParseTestName). 기록이 없으면 `직전 시험지 기록 없음`.
+ *
+ * v143 — 📝 일일테스트 ① 시험지 선택: 대단원 탭 묶기 · 단원 통합 검색창(초성) · 직전 시험지 ▶ 다음 회차 / ▶ 다음 단원 (화면 전용 · 서버 변경 0 · 시트 변경 0)
+ *   · 대단원 탭(#dailyMajor · 과목 아래 · 단원 목록 위) — 지금 과목의 단원 코드 앞 2자리(01 · 02 · 03 …) 기준 자동 묶기(dailyMajorList).
+ *       탭 글자 `1단원 도형의 방정식` — 교재목차의 대단원 이름(u.major `Ⅰ. 도형의 방정식`)에서 로마숫자·번호 접두어를 떼어 짧게(dailyMajorName). 이름이 없으면 `1단원`.
+ *       누르면 그 대단원(01xx · 02xx …)의 소단원만 보입니다(#dailyUnits 의 나머지 단원은 .off 로 숨김 · 전 단원은 DOM 에 남아 다른 검사·기능 그대로).
+ *       기본은 지금 선택된 단원이 속한 대단원 탭을 자동 활성화(dailyOpen · dailyPick('unit') · dailyPrevPick · dailySearchPick). `전체` 탭도 있습니다.
+ *       대단원이 1개뿐인 과목은 탭 줄을 숨깁니다(#dailyMajor.hidden · 전체 없음).
+ *   · 단원 검색창(#dailySearch · ① 맨 위) — 한 줄 입력 + × 지우기(#dailySearchClear).
+ *       기존 초성 헬퍼 choOf(50-input.js)를 재사용해 키워드(함수) · 초성(ㅎㅅ) · 단원 코드(0301) · 대단원 이름 · 과목 이름을 매칭(dailySearchHit).
+ *       검색어가 있으면 전체 과목에서 일치하는 단원을 결과 목록(#dailySearchRes · 현재 과목 먼저)으로 보여 주고, 누르면 그 과목·대단원 탭·단원 1회차로 즉시 이동(dailySearchPick).
+ *       검색어가 없으면 지금 과목 + 선택된 대단원 탭 기준 그대로입니다.
+ *   · #dailyPrev 직전 시험지 옆/아래 1클릭 버튼 — `▶ 다음 회차`(다음 회차가 있으면 · dailyPrevNextRound) · `▶ 다음 단원`(그 과목의 바로 다음 단원이 있으면 · dailyPrevNextUnit).
+ *       누르면 과목 · 대단원 탭 · 단원 · 회차가 바로 선택되고 모달은 열린 채 유지 → ② 시험명 칸에 넣기 를 이어서 누를 수 있습니다.
+ *       직전 시험지 이름을 해석할 수 없으면(자유 입력) 기존처럼 정적 표시만 합니다.
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -535,8 +549,9 @@ var DAILY_KEY_LAST = 'mj_daily_last_v1';   // 기기에 마지막으로 고른 �
 var DAILY_KEY_SEL = 'mj_daily_sel_v1';     // 선생님|학생 → 최근 선택 · 출력 체크 (이 기기에만)
 
 /* 모달 상태 — open · 이름 · 줄 종류(특강 등) · 과목 · 단원 코드 · 회차(1~) · 오답번호 입력(wrong · wrongTn)
- * v142 — prev(직전 시험지 기록) · prevNav(직전 시험지의 과목·단원·회차 이동 정보) */
-var DAILY = { open: false, name: '', kind: '', subj: '', code: '', round: 1, wrong: '', wrongTn: '', prev: null, prevNav: null };
+ * v142 — prev(직전 시험지 기록) · prevNav(직전 시험지의 과목·단원·회차 이동 정보)
+ * v143 — major(선택된 대단원 탭 키 '01'·'02'… 또는 'all') · query(단원 검색어) */
+var DAILY = { open: false, name: '', kind: '', subj: '', code: '', round: 1, wrong: '', wrongTn: '', prev: null, prevNav: null, major: '', query: '' };
 
 /* ───────────── 시험지 이름 · PDF 맵 도우미 (검사하기 쉬운 순수 함수) ───────────── */
 
@@ -623,6 +638,161 @@ function dailyUnitMid(subj, code){
   var units = dailyUnitList(subj);
   for (var i = 0; i < units.length; i++) if (units[i].code === String(code)) return units[i].mid;
   return '';
+}
+
+/* ───────────── v143 — 대단원 탭 묶기 · 단원 검색(초성) · 직전 시험지 다음 회차/다음 단원 ───────────── */
+
+/** 단원 코드의 대단원 키 — 앞 2자리 ('0301' → '03') · 4자리 숫자가 아니면 '' */
+function dailyMajorKey(code){
+  var c = String(code == null ? '' : code).replace(/\s+/g, '');
+  return /^\d{4}$/.test(c) ? c.slice(0, 2) : '';
+}
+
+/** 대단원 이름 정리 — 'Ⅰ. 도형의 방정식' → '도형의 방정식' (로마숫자·번호 접두어를 뗍니다) */
+function dailyMajorName(raw){
+  var s = String(raw == null ? '' : raw).trim();
+  if (!s) return '';
+  s = s.replace(/^[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫ]+\s*[.．·:]?\s*/, '');
+  s = s.replace(/^(?:[IVXLC]+|\d+)\s*[.．)）:]\s*/i, '');
+  return s.trim();
+}
+
+/** 과목의 대단원 목록 — 단원 코드 앞 2자리 기준 자동 묶기 (교재목차 순서대로)
+ *  [{ key:'01', no:1, name:'도형의 방정식', label:'1단원 도형의 방정식', units:[단원…] }, …] */
+function dailyMajorList(subj){
+  var units = dailyUnitList(subj), out = [], map = {}, i;
+  for (i = 0; i < units.length; i++){
+    var u = units[i], key = dailyMajorKey(u.code) || ('g' + i);
+    var g = map[key];
+    if (!g){
+      var num = parseInt(key, 10);
+      g = map[key] = { key: key, no: (num > 0) ? num : (out.length + 1), name: '', units: [] };
+      out.push(g);
+    }
+    if (!g.name) g.name = dailyMajorName(u.major);
+    g.units.push(u);
+  }
+  for (i = 0; i < out.length; i++) out[i].label = out[i].no + '단원' + (out[i].name ? ' ' + out[i].name : '');
+  return out;
+}
+
+/** 지금 과목에서 켜져 있는 대단원 탭 키 — 'all' · '01' … (대단원이 1개뿐이거나 없으면 'all') */
+function dailyMajorCur(){
+  var list = dailyMajorList(DAILY.subj);
+  if (list.length <= 1) return 'all';
+  var m = String(DAILY.major == null ? '' : DAILY.major);
+  if (m === 'all') return 'all';
+  for (var i = 0; i < list.length; i++) if (list[i].key === m) return m;
+  return 'all';
+}
+
+/** 그 과목·대단원 키에 속한 단원만 — 'all' 이면 전체 */
+function dailyUnitsInMajor(subj, majorKey){
+  var units = dailyUnitList(subj), k = String(majorKey == null ? '' : majorKey);
+  if (!k || k === 'all') return units;
+  var out = [];
+  for (var i = 0; i < units.length; i++) if (dailyMajorKey(units[i].code) === k) out.push(units[i]);
+  return out;
+}
+
+/** 그 과목 단원 목록의 바로 다음 단원 — 없으면 null (▶ 다음 단원) */
+function dailyNextUnit(subj, code){
+  var units = dailyUnitList(subj), c = String(code == null ? '' : code);
+  for (var i = 0; i < units.length; i++){
+    if (units[i].code === c){
+      if (i + 1 >= units.length) return null;
+      var n = units[i + 1];
+      return { code: n.code, mid: n.mid, major: n.major, majorKey: dailyMajorKey(n.code) };
+    }
+  }
+  return null;
+}
+
+/** 검색어 정리 — 모든 공백 제거 · 소문자 */
+function dailySearchNorm(q){ return String(q == null ? '' : q).replace(/\s+/g, '').toLowerCase(); }
+
+/** 한글 → 초성 (기존 choOf 재사용 · 없으면 빈 값) */
+function dailyCho(s){ return (typeof choOf === 'function') ? String(choOf(String(s == null ? '' : s)) || '') : ''; }
+
+/** 단원이 검색어에 맞는가 — 단원 코드(0301) · 키워드(함수) · 초성(ㅎㅅ) · 대단원 이름 · 과목 이름 */
+function dailySearchHit(subj, u, q){
+  var s = dailySearchNorm(q);
+  if (!s) return false;
+  var code = String(u && u.code != null ? u.code : '');
+  if (code.indexOf(s) >= 0) return true;
+  var mid = String(u && u.mid != null ? u.mid : '');
+  var maj = (u && u.majorName != null) ? String(u.majorName) : dailyMajorName(u && u.major);
+  var mn = dailySearchNorm(mid), jn = dailySearchNorm(maj), sn = dailySearchNorm(subj);
+  if (mn && mn.indexOf(s) >= 0) return true;
+  if (jn && jn.indexOf(s) >= 0) return true;
+  if (mid && dailyCho(mid).toLowerCase().indexOf(s) >= 0) return true;
+  if (maj && dailyCho(maj).toLowerCase().indexOf(s) >= 0) return true;
+  if (sn && sn.indexOf(s) >= 0) return true;
+  return false;
+}
+
+/** 전체 과목 단원 검색 — 현재 과목 먼저, 그다음 교재목차 과목 순서
+ *  [{ subj, code, mid, major, majorKey, majorName, majorNo }] */
+function dailySearchUnits(q){
+  var s = dailySearchNorm(q);
+  if (!s) return [];
+  var subs = (typeof noteSubjects === 'function') ? noteSubjects() : [], order = [], i, k;
+  if (DAILY.subj && subs.indexOf(DAILY.subj) >= 0) order.push(DAILY.subj);
+  for (i = 0; i < subs.length; i++) if (subs[i] !== DAILY.subj) order.push(subs[i]);
+  var out = [];
+  for (k = 0; k < order.length; k++){
+    var subj = order[k], units = dailyUnitList(subj);
+    for (i = 0; i < units.length; i++){
+      var u = units[i], majName = dailyMajorName(u.major);
+      if (!dailySearchHit(subj, { code: u.code, mid: u.mid, major: u.major, majorName: majName }, s)) continue;
+      out.push({ subj: subj, code: String(u.code || ''), mid: String(u.mid == null ? '' : u.mid),
+        major: String(u.major == null ? '' : u.major), majorKey: dailyMajorKey(u.code), majorName: majName,
+        majorNo: parseInt(dailyMajorKey(u.code), 10) || 0 });
+    }
+  }
+  return out;
+}
+
+/** 검색어 비우기 — DAILY.query 와 입력칸(#dailySearch) 값 모두 */
+function dailyClearQuery(){
+  DAILY.query = '';
+  var inp = $('#dailySearch'); if (inp) inp.value = '';
+}
+
+/** 검색어 바꾸기 — 입력칸 값과 맞춰 저장하고 다시 그립니다 */
+function dailySearchSet(q){
+  if (!DAILY.open) return;
+  DAILY.query = String(q == null ? '' : q);
+  var inp = $('#dailySearch'); if (inp && inp.value !== DAILY.query) inp.value = DAILY.query;
+  dailyRender();
+}
+
+/** 검색어 지우기 — × 버튼 (입력칸으로 돌아갑니다) */
+function dailySearchClear(){
+  if (!DAILY.open) return;
+  dailyClearQuery();
+  dailyRender();
+  var inp = $('#dailySearch'); try { if (inp && inp.focus) inp.focus(); } catch(e){}
+}
+
+/** 검색 결과 클릭 — 그 과목 · 대단원 탭 · 단원 1회차로 즉시 이동하고 검색어를 비웁니다 */
+function dailySearchPick(subj, code){
+  if (!DAILY.open) return;
+  var s = String(subj == null ? '' : subj), c = String(code == null ? '' : code);
+  var subs = (typeof noteSubjects === 'function') ? noteSubjects() : [];
+  if (subs.indexOf(s) < 0) return;
+  var units = dailyUnitList(s), ok = false;
+  for (var i = 0; i < units.length; i++) if (units[i].code === c){ ok = true; break; }
+  if (!ok) return;
+  DAILY.subj = s;
+  DAILY.code = c;
+  DAILY.round = 1;
+  DAILY.major = dailyMajorKey(c) || 'all';
+  dailyClearQuery();
+  dailyRemember();
+  dailyRender();
+  var ub = $('#dailyUnits'); if (ub) ub.scrollTop = 0;
+  toast('단원 선택 — ' + dailyCurrentName());
 }
 
 /** 그 단원의 회차 수 — 기본 2 · DAILY_TEST_EXTRA_ROUNDS(공통수학2 0203 · 중3-2 0101 → 3 · 중2-1 0101·0105 → 4 등) · PDF 맵에 더 높은 회차가 있으면 그 회차까지
@@ -781,10 +951,16 @@ function dailyPrevPaint(){
   if (nav){
     var hasNext = (nav.round >= 1 && nav.round < nav.rounds);
     var hint = hasNext ? '누르면 다음 회차로 이동' : '누르면 이 단원으로 이동';
+    /* v143 — ▶ 다음 회차(다음 회차가 있으면) · ▶ 다음 단원(그 과목의 바로 다음 단원이 있으면) 1클릭 버튼 */
+    var nxtU = dailyNextUnit(nav.subj, nav.code);
+    var go = '';
+    if (hasNext) go += '<button type="button" class="dprevgo nr" data-dprev-next="round" title="' + esc('▶ 다음 회차 — ' + dailyTestName(nav.subj, nav.code, dailyUnitMid(nav.subj, nav.code), nav.round + 1)) + '">▶ 다음 회차</button>';
+    if (nxtU) go += '<button type="button" class="dprevgo nu" data-dprev-next="unit" title="' + esc('▶ 다음 단원 — ' + nxtU.code + '. ' + nxtU.mid) + '">▶ 다음 단원</button>';
     box.className = 'dprev on nav';
     box.innerHTML = '<span class="dprevl">직전 시험지</span>' +
       '<button type="button" class="dprevb" data-dprev="1" title="' + esc('직전 시험지 — ' + hint) + '">' + inner + '</button>' +
-      '<span class="dprevh">' + esc(hint) + '</span>';
+      '<span class="dprevh">' + esc(hint) + '</span>' +
+      (go ? '<span class="dprevnav">' + go + '</span>' : '');
   } else {
     box.className = 'dprev on';
     box.innerHTML = '<span class="dprevl">직전 시험지</span>' +
@@ -807,10 +983,48 @@ function dailyPrevPick(){
   DAILY.subj = nav.subj;
   DAILY.code = nav.code;
   DAILY.round = Math.min(Math.max(1, r), rn);
+  DAILY.major = dailyMajorKey(nav.code) || 'all';   // v143 — 그 단원이 속한 대단원 탭으로
+  dailyClearQuery();
   dailyRemember();
   dailyRender();
   var ub = $('#dailyUnits'); if (ub) ub.scrollTop = 0;
   toast('직전 시험지 기준 — ' + dailyCurrentName());
+}
+
+/** v143 — 직전 시험지 ▶ 다음 회차 — 그 과목·단원의 다음 회차로 1클릭 이동 */
+function dailyPrevNextRound(){
+  if (!DAILY.open) return;
+  var nav = DAILY.prevNav;
+  if (!nav) return;
+  var rn = dailyRoundsFor(nav.subj, nav.code, dailyUnitMid(nav.subj, nav.code));
+  if (!(nav.round >= 1 && nav.round < rn)) return;
+  DAILY.subj = nav.subj;
+  DAILY.code = nav.code;
+  DAILY.round = Math.min(nav.round + 1, rn);
+  DAILY.major = dailyMajorKey(nav.code) || 'all';
+  dailyClearQuery();
+  dailyRemember();
+  dailyRender();
+  var ub = $('#dailyUnits'); if (ub) ub.scrollTop = 0;
+  toast('▶ 다음 회차 — ' + dailyCurrentName());
+}
+
+/** v143 — 직전 시험지 ▶ 다음 단원 — 그 과목의 바로 다음 단원 1회차로 1클릭 이동 */
+function dailyPrevNextUnit(){
+  if (!DAILY.open) return;
+  var nav = DAILY.prevNav;
+  if (!nav) return;
+  var nu = dailyNextUnit(nav.subj, nav.code);
+  if (!nu) return;
+  DAILY.subj = nav.subj;
+  DAILY.code = nu.code;
+  DAILY.round = 1;
+  DAILY.major = dailyMajorKey(nu.code) || 'all';
+  dailyClearQuery();
+  dailyRemember();
+  dailyRender();
+  var ub = $('#dailyUnits'); if (ub) ub.scrollTop = 0;
+  toast('▶ 다음 단원 — ' + dailyCurrentName());
 }
 
 /** 오늘 줄의 「일일테스트」 시험명 칸(.tp-n) 지금 값 — 줄이나 칸이 없으면 null */
@@ -891,6 +1105,9 @@ function dailyOpen(student, kind){
   DAILY.round = (wr >= 1 && wr <= n) ? Number(wr) : 1;
   DAILY.wrong = '';      // v121 — 열 때마다 그 시험지의 오늘 기록(또는 빈칸)으로 다시 채웁니다
   DAILY.wrongTn = '';
+  DAILY.major = dailyMajorKey(code) || 'all';   // v143 — 지금 단원이 속한 대단원 탭을 기본 활성화
+  DAILY.query = '';                             // v143 — 열 때마다 검색어 초기화
+  var dsrch = $('#dailySearch'); if (dsrch) dsrch.value = '';
 
   dailyRemember();
   var box = $('#dailyModal');
@@ -924,6 +1141,7 @@ function dailyPick(what, val){
     for (i = 0; i < units.length; i++) if (units[i].code === want) code = want;
     if (!code) code = units.length ? units[0].code : '';
     DAILY.code = code;
+    DAILY.major = dailyMajorKey(code) || 'all';   // v143 — 그 단원이 속한 대단원 탭
     var n = dailyRoundsFor(s, code, dailyUnitMid(s, code));
     var wr = (last.units && last.units[s]) ? last.units[s].round : 1;
     DAILY.round = (wr >= 1 && wr <= n) ? Number(wr) : 1;
@@ -939,11 +1157,28 @@ function dailyPick(what, val){
         if (c === DAILY.code) return;
         DAILY.code = c;
         DAILY.round = 1;
+        DAILY.major = dailyMajorKey(c) || 'all';   // v143 — 고른 단원의 대단원 탭으로
         dailyRemember();
         dailyRender();
         return;
       }
     }
+    return;
+  }
+  if (what === 'major'){
+    /* v143 — 대단원 탭 클릭 — 그 대단원(01xx · 02xx …)의 소단원만 보이게 (선택한 시험지는 그대로 · 전체 탭 포함) */
+    var mk = String(val == null ? '' : val), mlist = dailyMajorList(DAILY.subj);
+    if (mlist.length <= 1) return;
+    if (mk !== 'all'){
+      var mok = false;
+      for (var mj = 0; mj < mlist.length; mj++) if (mlist[mj].key === mk){ mok = true; break; }
+      if (!mok) return;
+    }
+    var curM = dailyMajorCur();
+    DAILY.major = mk;
+    if (curM === mk) return;
+    dailyRender();
+    var umb = $('#dailyUnits'); if (umb) umb.scrollTop = 0;
     return;
   }
   if (what === 'round'){
@@ -971,6 +1206,8 @@ function dailyPickLast(){
   DAILY.subj = rec.subj;
   DAILY.code = code;
   DAILY.round = (rec.round >= 1 && rec.round <= n) ? Number(rec.round) : 1;
+  DAILY.major = dailyMajorKey(code) || 'all';   // v143 — 그 단원이 속한 대단원 탭으로
+  dailyClearQuery();
   dailyRemember();
   dailyRender();
   var ub = $('#dailyUnits'); if (ub) ub.scrollTop = 0;
@@ -1535,11 +1772,28 @@ function dailyRender(){
   }
   var sb = $('#dailySubj'); if (sb) sb.innerHTML = sh;
 
-  /* 단원 목록 — 0101 ~ 끝 · 오늘 진도와 무관하게 자유 선택 */
+  /* v143 — 대단원 탭 (단원 코드 앞 2자리 묶음 · 과목 아래 · 단원 목록 위). 대단원이 1개뿐이면 탭 줄을 숨깁니다 */
+  var majors = dailyMajorList(DAILY.subj), mcur = dailyMajorCur(), many = (majors.length > 1), mh = '';
+  for (i = 0; many && i < majors.length; i++){
+    var mj1 = majors[i], mjon = (mj1.key === mcur);
+    mh += '<button type="button" class="dmaj' + (mjon ? ' on' : '') + '" data-dmaj="' + esc(mj1.key) + '" aria-pressed="' + (mjon ? 'true' : 'false') + '" title="' + esc(mj1.label + ' · ' + mj1.units.length + '단원') + '">' +
+      '<span class="dmno">' + esc(mj1.no + '단원') + '</span>' + (mj1.name ? ' <span class="dmnm">' + esc(mj1.name) + '</span>' : '') + '</button>';
+  }
+  var mb = $('#dailyMajor');
+  if (mb){
+    if (!many){ mb.className = 'dmajor hidden'; mb.innerHTML = ''; }
+    else {
+      mb.className = 'dmajor';
+      mb.innerHTML = '<button type="button" class="dmaj' + (mcur === 'all' ? ' on' : '') + '" data-dmaj="all" aria-pressed="' + (mcur === 'all' ? 'true' : 'false') + '" title="이 과목의 모든 단원">전체</button>' + mh;
+    }
+  }
+
+  /* 단원 목록 — 0101 ~ 끝 · 오늘 진도와 무관하게 자유 선택 · v143 대단원 탭에 속하지 않는 단원은 .off 로 숨김(전체 탭이면 모두 보임) */
   var units = dailyUnitList(DAILY.subj), uh = '';
   for (i = 0; i < units.length; i++){
     var u = units[i], uon = (u.code === DAILY.code);
-    uh += '<button type="button" class="dunit' + (uon ? ' on' : '') + '" data-dcode="' + esc(u.code) + '" aria-pressed="' + (uon ? 'true' : 'false') + '" title="' + esc(u.code + '. ' + u.mid) + '">' +
+    var uoff = (many && mcur !== 'all' && dailyMajorKey(u.code) !== mcur);
+    uh += '<button type="button" class="dunit' + (uon ? ' on' : '') + (uoff ? ' off' : '') + '" data-dcode="' + esc(u.code) + '" aria-pressed="' + (uon ? 'true' : 'false') + '" title="' + esc(u.code + '. ' + u.mid) + '">' +
       '<span class="dc">' + esc(u.code) + '</span><span class="dt">' + esc(u.mid) + '</span></button>';
   }
   var ub = $('#dailyUnits');
@@ -1547,6 +1801,41 @@ function dailyRender(){
     var ust = ub.scrollTop;
     ub.innerHTML = uh || '<div class="dphempty">교재목차에 이 과목 단원이 없습니다.</div>';
     ub.scrollTop = ust;
+  }
+
+  /* v143 — 단원 검색창 상태 · 검색 결과 (검색어가 있으면 과목·대단원·단원 대신 전체 과목 결과 목록) */
+  var qtxt = String(DAILY.query == null ? '' : DAILY.query).trim();
+  var step1 = $('#dailyStep1');
+  if (step1){ if (qtxt) step1.classList.add('searching'); else step1.classList.remove('searching'); }
+  var xbtn = $('#dailySearchClear');
+  if (xbtn){ if (qtxt) xbtn.classList.remove('hidden'); else xbtn.classList.add('hidden'); }
+  var sres = $('#dailySearchRes');
+  if (sres){
+    if (qtxt){
+      var hits = dailySearchUnits(qtxt), hh = '';
+      hh += '<div class="dsearchh"><span class="dsecl">검색 결과</span><span class="dsech">' +
+        (hits.length ? esc('\'' + qtxt + '\' · ' + hits.length + '개 — 전체 과목 · 현재 과목 먼저') : esc('\'' + qtxt + '\' · 일치하는 단원이 없습니다')) + '</span></div>';
+      if (hits.length){
+        hh += '<div class="dreslist">';
+        for (i = 0; i < hits.length; i++){
+          var h = hits[i], hcur = (h.subj === DAILY.subj && h.code === DAILY.code);
+          hh += '<button type="button" class="dres' + (hcur ? ' cur' : '') + '" data-dres-subj="' + esc(h.subj) + '" data-dres-code="' + esc(h.code) + '" title="' + esc(h.subj + ' ' + h.code + '. ' + h.mid + (h.majorName ? ' — ' + h.majorNo + '단원 ' + h.majorName : '')) + '">' +
+            '<span class="dressub">' + esc(h.subj) + '</span>' +
+            '<span class="drescode">' + esc(h.code) + '</span>' +
+            '<span class="drest">' + esc(h.mid) + '</span>' +
+            (h.majorName ? '<span class="dresmaj">' + esc(h.majorNo + '단원 ' + h.majorName) + '</span>' : '') +
+            '</button>';
+        }
+        hh += '</div>';
+      } else {
+        hh += '<div class="dsearchnone">단원 이름 · 초성(ㅎㅅ) · 단원 코드(0301)로 다시 찾아보세요</div>';
+      }
+      sres.className = 'dsearchres';
+      sres.innerHTML = hh;
+    } else {
+      sres.className = 'dsearchres hidden';
+      sres.innerHTML = '';
+    }
   }
 
   /* 회차 — (1)(B) · (2)(B) [· (3)(B)] · 1회차가 (B) 인 단원(v132 · v137 공통수학1 0209·0211)은 (B) · (2)(B) */

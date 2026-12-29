@@ -2046,3 +2046,32 @@ html[data-theme="braun"] .dputst{color:#33332F}
 html[data-theme="braun"] .dputst.ok{color:#2F6B3F}
 html[data-theme="braun"] .dputst.other{color:#8A5A14}
 html[data-theme="braun"] .dlast{border-top:1px dashed #CFCEC8}
+
+/* ═══════════════ v143 — 📝 일일테스트 대단원 탭 · 단원 검색창 · 직전 시험지 다음 버튼 (브라운 테마 · html[data-theme="braun"] 스코프만)
+   · 기본 테마 블록(css/app.css 끝)과 같은 구조 — .dsearch · .dmajor · .dsearchres · .dprevnav */
+html[data-theme="braun"] .dsearch{background:#fff;border:1px solid #C8C7C1;border-radius:4px}
+html[data-theme="braun"] .dsearch:focus-within{border-color:#8A8983;box-shadow:none}
+html[data-theme="braun"] .dsearchin{color:#1C1C1E}
+html[data-theme="braun"] .dsearchin::placeholder{color:#6B6A66}
+html[data-theme="braun"] .dsearchx{background:#E3E2DC;color:#33332F;border-radius:4px}
+html[data-theme="braun"] .dsearchx:hover{background:#D8D7D1;color:#1C1C1E}
+html[data-theme="braun"] .dmaj{background:#F7F6F2;border:1px solid #B9B8B2;color:#1C1C1E;border-radius:4px}
+html[data-theme="braun"] .dmaj .dmno{color:#33332F}
+html[data-theme="braun"] .dmaj .dmnm{color:#33332F}
+html[data-theme="braun"] .dmaj:hover{background:#D8D7D1;border-color:#9C9B95}
+html[data-theme="braun"] .dmaj.on{background:#1C1C1E;border-color:#1C1C1E;color:#F2F1EC}
+html[data-theme="braun"] .dmaj.on .dmno,html[data-theme="braun"] .dmaj.on .dmnm{color:#F2F1EC}
+html[data-theme="braun"] .dsearchh .dsecl{color:#1C1C1E}
+html[data-theme="braun"] .dsearchh .dsech{color:#33332F}
+html[data-theme="braun"] .dreslist{background:#F7F6F2;border:1px solid #CFCEC8;border-radius:4px}
+html[data-theme="braun"] .dres{background:#fff;color:#1C1C1E;border-radius:4px}
+html[data-theme="braun"] .dres:hover{background:#E3E2DC;border-color:#B9B8B2}
+html[data-theme="braun"] .dres.cur{background:#E3E2DC;border-color:#9C9B95}
+html[data-theme="braun"] .dres .dressub{background:#1C1C1E;border:1px solid #1C1C1E;color:#F2F1EC;border-radius:4px}
+html[data-theme="braun"] .dres .drescode{color:#33332F}
+html[data-theme="braun"] .dres .dresmaj{color:#33332F}
+html[data-theme="braun"] .dsearchnone{color:#33332F}
+html[data-theme="braun"] .dprev .dprevgo{background:#FF5500;border:1px solid #E04B00;color:#fff;border-radius:4px}
+html[data-theme="braun"] .dprev .dprevgo:hover{background:#E04B00}
+html[data-theme="braun"] .dprev .dprevgo.nu{background:#F7F6F2;border:1px solid #B9B8B2;color:#1C1C1E}
+html[data-theme="braun"] .dprev .dprevgo.nu:hover{background:#D8D7D1;border-color:#9C9B95;color:#1C1C1E}

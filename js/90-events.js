@@ -924,11 +924,30 @@ function wire(){
     if (b.dataset.dact === 'put') dailyPut();
     else if (b.dataset.dact === 'check') dailyCheck();
   });
-  /* v142 — ② 📝 시험명 칸에 넣기 (#dailyPut — 눌러도 모달을 닫지 않고 유지) · 맨 위 직전 시험지(#dailyPrev → 다음 회차 이동) */
+  /* v142 — ② 📝 시험명 칸에 넣기 (#dailyPut — 눌러도 모달을 닫지 않고 유지) · 맨 위 직전 시험지(#dailyPrev → 다음 회차 이동)
+     v143 — 직전 시험지 ▶ 다음 회차 · ▶ 다음 단원 1클릭 버튼도 같은 #dailyPrev 안에서 받습니다 */
   if ($('#dailyPut')) $('#dailyPut').addEventListener('click', dailyPut);
   if ($('#dailyPrev')) $('#dailyPrev').addEventListener('click', function(e){
     var b = e.target && e.target.closest ? e.target.closest('[data-dprev]') : null;
-    if (b) dailyPrevPick();
+    if (b) { dailyPrevPick(); return; }
+    var nr = e.target && e.target.closest ? e.target.closest('[data-dprev-next="round"]') : null;
+    if (nr) { dailyPrevNextRound(); return; }
+    var nu = e.target && e.target.closest ? e.target.closest('[data-dprev-next="unit"]') : null;
+    if (nu) dailyPrevNextUnit();
+  });
+  /* v143 — ① 대단원 탭 묶기(#dailyMajor) · 단원 검색창(#dailySearch · 초성·키워드·코드) · 검색 결과(#dailySearchRes) */
+  if ($('#dailyMajor')) $('#dailyMajor').addEventListener('click', function(e){
+    var b = e.target.closest('[data-dmaj]');
+    if (b) dailyPick('major', b.dataset.dmaj);
+  });
+  if ($('#dailySearch')) $('#dailySearch').addEventListener('input', function(e){ dailySearchSet(e.target.value); });
+  if ($('#dailySearch')) $('#dailySearch').addEventListener('keydown', function(e){
+    if (e && e.key === 'Escape'){ e.stopPropagation(); dailySearchClear(); }
+  });
+  if ($('#dailySearchClear')) $('#dailySearchClear').addEventListener('click', dailySearchClear);
+  if ($('#dailySearchRes')) $('#dailySearchRes').addEventListener('click', function(e){
+    var b = e.target.closest('[data-dres-code]');
+    if (b) dailySearchPick(b.dataset.dresSubj, b.dataset.dresCode);
   });
   /* v140 — 🖨️ 일일테스트 원클릭 인쇄 — 시험지 PDF 를 서버(apiDailyPdf)에서 받아 숨은 iframe 으로 바로 인쇄 */
   if ($('#dailyPdf')) $('#dailyPdf').addEventListener('click', function(e){

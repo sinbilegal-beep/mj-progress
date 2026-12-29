@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v142)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v143)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -248,34 +248,39 @@
  *        · 맨 위 #dailyPrev — 누적기록 G열에서 이 학생이 현재 날짜 이전에 본 가장 최근 시험지를 `직전 시험지: <날짜> · <시험지명> · <점수>` 로 표시
  *          (누르면 그 과목·단원의 다음 회차로 이동 · 기록이 없으면 `직전 시험지 기록 없음` · localStorage 「최근 선택」은 `이 기기 최근 선택` 줄로 구분)
  *        · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v142 · 에셋 ?v=142 · SW 캐시 mj-shell-v78
+ * v143 — 📝 일일테스트 ① 시험지 선택: 대단원 탭 묶기 · 단원 통합 검색창(초성) · 직전 시험지 ▶ 다음 회차 / ▶ 다음 단원 (화면 전용 · 서버 배포 145 그대로 · 시트 변경 0)
+ *        · #dailyMajor 대단원 탭 — 과목 아래 · 단원 코드 앞 2자리(01·02·03…) 자동 묶기 · `1단원 도형의 방정식` · 기본은 지금 단원의 대단원 탭 · 대단원 1개면 숨김 · `전체` 탭
+ *        · #dailySearch 단원 검색창 — 초성(ㅎㅅ) · 키워드(함수) · 단원 코드(0301) · × 지우기 · 전체 과목 결과(#dailySearchRes · 현재 과목 먼저) → 누르면 그 과목·대단원·단원 1회차로 이동
+ *        · #dailyPrev 직전 시험지 옆 `▶ 다음 회차`(다음 회차가 있으면) · `▶ 다음 단원`(바로 다음 단원 1회차) 1클릭 버튼 · 모달 열린 채 유지
+ *        · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v143 · 에셋 ?v=143 · SW 캐시 mj-shell-v79
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v78';
+const CACHE_NAME = 'mj-shell-v79';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=142',
-  './css/theme-braun.css?v=142',
-  './js/00-api.js?v=142',
-  './js/08-datepicker.js?v=142',
-  './js/10-core.js?v=142',
-  './js/20-cache.js?v=142',
-  './js/30-queue.js?v=142',
-  './js/40-exams.js?v=142',
-  './js/45-common.js?v=142',
-  './js/50-input.js?v=142',
-  './js/55-roster.js?v=142',
-  './js/60-lookup.js?v=142',
-  './js/65-files.js?v=142',
-  './js/70-note.js?v=142',
-  './js/75-daily.js?v=142',
-  './js/78-dtt.js?v=142',
-  './js/80-todo.js?v=142',
-  './js/90-events.js?v=142',
-  './js/99-boot.js?v=142',
+  './css/app.css?v=143',
+  './css/theme-braun.css?v=143',
+  './js/00-api.js?v=143',
+  './js/08-datepicker.js?v=143',
+  './js/10-core.js?v=143',
+  './js/20-cache.js?v=143',
+  './js/30-queue.js?v=143',
+  './js/40-exams.js?v=143',
+  './js/45-common.js?v=143',
+  './js/50-input.js?v=143',
+  './js/55-roster.js?v=143',
+  './js/60-lookup.js?v=143',
+  './js/65-files.js?v=143',
+  './js/70-note.js?v=143',
+  './js/75-daily.js?v=143',
+  './js/78-dtt.js?v=143',
+  './js/80-todo.js?v=143',
+  './js/90-events.js?v=143',
+  './js/99-boot.js?v=143',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

@@ -4248,3 +4248,65 @@ table.mjtt td.dtttd:hover{background:#f5f9ff}
   .dstep .dacts{margin-top:7px;padding-top:7px}
   .dunits{max-height:132px}
 }
+
+/* ═══════════════ v143 — 📝 일일테스트 ① 대단원 탭 묶기 · 단원 검색창(초성) · 직전 시험지 ▶ 다음 회차 / ▶ 다음 단원
+   · #dailyStep1 안: #dailySearch(검색창 + ×) → 과목 → #dailyMajor(대단원 탭) → #dailyUnits(.off 숨김) → #dailySearchRes(검색 결과)
+   · #dailyPrev 안: 직전 시험지 옆/아래 ▶ 다음 회차 · ▶ 다음 단원 1클릭 버튼(.dprevnav · .dprevgo)
+   · 기본 테마 공통(PC ≥769px · 모바일 ≤768px). 브라운 테마는 theme-braun.css 끝 v143 블록. */
+.dsearch{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:0 9px;height:34px;
+  border:1px solid #cfdcf0;border-radius:9px;background:#fff}
+.dsearch:focus-within{border-color:#8fb4ee;box-shadow:0 0 0 2px rgba(29,79,215,.10)}
+.dsearchic{flex:0 0 auto;font-size:12.5px;line-height:1;opacity:.75}
+.dsearchin{flex:1 1 auto;min-width:0;height:30px;border:0;outline:0;background:transparent;
+  font-family:inherit;font-size:12.5px;font-weight:700;color:#17324d;letter-spacing:-.2px}
+.dsearchin::placeholder{color:#9aa8ba;font-weight:600}
+.dsearchx{flex:0 0 auto;width:24px;height:24px;border:0;border-radius:50%;background:#eef3fa;color:#41566f;
+  font-family:inherit;font-size:15px;font-weight:900;line-height:1;cursor:pointer;padding:0}
+.dsearchx:hover{background:#dde8f7;color:#1d4fd7}
+
+.dmajor{display:flex;align-items:center;gap:4px 5px;flex-wrap:wrap;margin:8px 0 2px}
+.dmaj{display:inline-flex;align-items:center;gap:4px;height:27px;border:1px solid #dbe3ee;background:#fff;border-radius:999px;
+  padding:0 9px;font-family:inherit;font-size:11px;font-weight:800;color:#41566f;letter-spacing:-.2px;white-space:nowrap;cursor:pointer}
+.dmaj .dmno{flex:0 0 auto;font-weight:900;color:#3f6fb0}
+.dmaj .dmnm{font-weight:700;color:#5d6f88;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.dmaj:hover{background:#f4f8ff;border-color:#bed3f2}
+.dmaj.on{background:#1d4fd7;border-color:#1d4fd7;color:#fff}
+.dmaj.on .dmno,.dmaj.on .dmnm{color:#fff}
+
+.dunit.off{display:none}
+#dailyStep1.searching .dbar,#dailyStep1.searching .dmajor,#dailyStep1.searching #dailyUnitLine,
+#dailyStep1.searching #dailyUnits{display:none}
+.dsearchres{margin:8px 0 2px}
+.dsearchh{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin:0 0 5px}
+.dreslist{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto;padding:2px;
+  border:1px solid #edf1f7;border-radius:10px;background:#fafcff}
+.dres{display:flex;align-items:center;gap:7px;min-width:0;min-height:36px;border:1px solid transparent;background:#fff;border-radius:8px;
+  padding:4px 9px;font-family:inherit;text-align:left;color:#22344f;cursor:pointer}
+.dres:hover{background:#f2f7ff;border-color:#c6d8f0}
+.dres .dressub{flex:0 0 auto;display:inline-flex;align-items:center;height:20px;border-radius:6px;padding:0 6px;
+  background:#eaf2ff;border:1px solid #cfe0f7;color:#1d4fd7;font-size:10.5px;font-weight:800;white-space:nowrap}
+.dres .drescode{flex:0 0 auto;font-size:11px;font-weight:800;color:#7d8ea6;font-variant-numeric:tabular-nums}
+.dres .drest{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dres .dresmaj{flex:0 0 auto;font-size:10.5px;font-weight:700;color:#8a97a8;white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.dres.cur{border-color:#a9c8f5;background:#eaf2ff}
+.dsearchnone{padding:18px 8px;text-align:center;font-size:12px;font-weight:700;color:#8a97a8}
+
+.dprev .dprevnav{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto}
+.dprev .dprevgo{display:inline-flex;align-items:center;justify-content:center;height:28px;border:1px solid #1d4fd7;border-radius:8px;padding:0 10px;
+  background:#1d4fd7;color:#fff;font-family:inherit;font-size:11.5px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;cursor:pointer}
+.dprev .dprevgo:hover{background:#173fb5;border-color:#173fb5}
+.dprev .dprevgo.nu{background:#fff;border-color:#b9d4ff;color:#17408f}
+.dprev .dprevgo.nu:hover{background:#eaf2ff;border-color:#a9c8f5;color:#1d4fd7}
+
+@media (max-width:768px){
+  .dsearch{height:38px;margin-bottom:7px}
+  .dsearchin{font-size:13px;height:34px}
+  .dmajor{gap:4px}
+  .dmaj{height:30px;font-size:11.5px;padding:0 8px}
+  .dmaj .dmnm{max-width:96px}
+  .dres{min-height:40px}
+  .dres .drest{font-size:13px}
+  .dres .dresmaj{display:none}
+  .dprev .dprevgo{height:32px;font-size:12px;padding:0 9px}
+  .dprev .dprevnav{margin-left:0;flex:1 1 100%;justify-content:flex-end}
+}
