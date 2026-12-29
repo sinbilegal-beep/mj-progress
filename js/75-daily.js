@@ -90,10 +90,19 @@
  *     1회차 `(B)` 키·ID 는 v132 그대로 · 맵의 `(2)(B)` PDF 를 dailyRoundsFor 가 보고 회차 2 로 늘립니다.
  *   · 회차 버튼 — dailyRoundBare(값 1 인 단원의 1회차 = `(B)`) · dailyRoundLabel 로 `(B)` 와 `(2)(B)` 두 버튼이 함께 나옵니다(v137).
  *   · 화면 전용(v137) — 서버(gs/) 변경 0 · 시트 변경 0.
+ *
+ * v138 — 📝 일일테스트 PDF 확률과통계 32쌍(64개) 추가 — 9과목 325쌍
+ *   · DAILY_TEST_PDF_MAP 에 확률과통계 16단원 32쌍을 더합니다
+ *     (공통수학2 45 + 대수 34 + 중2-1 43 + 공통수학1 50 + 중2-2 33 + 중3-1 27 + 중3-2 17 + 미적분1 44 + 확률과통계 32 = 325쌍).
+ *   · 회차 — 확률과통계 16단원 모두 2회씩((1)(B) · (2)(B)) — DAILY_TEST_EXTRA_ROUNDS 변경 없음(15줄 그대로).
+ *   · 키 이름(교재목차 중단원 이름)과 드라이브 PDF 파일 이름이 같은 단원은 0101 중복순열 · 0103 중복조합 · 0104 이항정리 · 0203 조건부확률 · 0302 이항분포 5단원,
+ *     나머지 11단원은 공백·가운뎃점 차이(`같은것이있는순열` · `시행과사건·확률의뜻` · `이항분포와정규분포의관계` 등)가 있어
+ *     키는 앱 이름(dailyTestName)으로 두고 실제 PDF 파일 이름은 줄 끝 주석에 적었습니다.
+ *   · 화면 전용(v138) — 서버(gs/) 변경 0 · 시트 변경 0.
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v137)
+ * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v138)
  *   · 키  = 시험지 이름 `과목 코드.단원(회차)(B)` (dailyTestName 이 만드는 이름)
  *   · 값  = { id: 시험지 PDF File ID, sol: _해설지.pdf File ID }
  *           Google Drive 주소 `…/file/d/<ID>/view` 의 그 부분
@@ -108,6 +117,9 @@
  *     5) v137 2026-12-29 08:33 KST `_00.일일테스트/공통수학1 일일테스트 PDF`(폴더 ID 1PzKTOPxURdcbSDari2edEMZJhRuiDpAs) 에 2회차 4 PDF 추가 —
  *        공통수학1 0209.일차부등식(2)(B) · 0211.연립이차부등식(2)(B) 2쌍(0209 2쌍 · 0211 2쌍 · 공통수학1 50쌍). 합계 8과목 293쌍.
  *        · 1회차 키는 회차 번호 없는 `(B)` 그대로(`공통수학1 0209.일차부등식(B)` · `0211.연립이차부등식(B)`) · 2회차는 `(2)(B)`.
+ *     6) v138 2026-12-29 10:44 KST `_00.일일테스트/확률과통계 일일테스트 PDF`(폴더 ID 1RZHdzlo8eVLYoqp9YqCsOYH3OknJRUxg) 전수
+ *        (64 PDF · 32쌍 · 중복 0 · 짝 누락 0 · `레거시` 폴더 1개 제외) — 확률과통계 16단원 32쌍. 합계 9과목 325쌍(시험지 + _해설지 한 쌍씩).
+ *        · 16단원 모두 2회씩((1)(B) · (2)(B)) · 0201 은 교재목차 이름 `시행과 사건 · 확률의 뜻`, 드라이브 파일 이름 `시행과사건·확률의뜻`(키 = 앱 이름).
  *     · 미적분1 — 22단원 모두 2회씩((1)(B) · (2)(B)). PDF 파일 이름은 공백이 없는 곳이 많아(`함수의극한` · `도함수의활용` · `정적분으로정의된함수` …
  *       · 0302.정적분(1)(1)(B) · 0303.정적분(2)(1)(B) 처럼 괄호 중첩 포함) 키는 앱 이름(dailyTestName)으로 두고 줄 끝 주석에 PDF 파일 이름을 적었습니다.
  *       0210 은 교재목차 이름이 `절댓값 그래프와 속도와 가속도`, 드라이브 파일 이름이 `속도와가속도` 로 다릅니다(키 = 앱 이름).
@@ -117,6 +129,9 @@
  *       라 1회차는 `(B)` 키(DAILY_TEST_EXTRA_ROUNDS 값 1) · v137 더한 2회차는 `(2)(B)` 키로 연결합니다.
  *       나머지 단원은 2회씩. 드라이브 파일 이름은 공백이 없는 경우가 많아(`다항식의계산` · `이차방정식의풀이` · `이차함수의최대최소` 등)
  *       키는 앱 이름(dailyTestName)으로 두고, 실제 PDF 파일 이름은 줄 끝 주석에 적었습니다.
+ *     · 확률과통계 — 16단원 모두 2회씩((1)(B) · (2)(B)). 0101 중복순열 · 0103 중복조합 · 0104 이항정리 · 0203 조건부확률 · 0302 이항분포 5단원은
+ *       앱 이름과 드라이브 파일 이름이 같고, 나머지 11단원은 공백·가운뎃점 차이(`같은것이있는순열` · `이항계수의성질` · `시행과사건·확률의뜻` ·
+ *       `이산확률변수의확률분포` · `이항분포와정규분포의관계` · `모평균과모비율의추정` 등)가 있어 줄 끝 주석에 PDF 파일 이름을 적었습니다.
  *     · 대수는 같은 이름 PDF 가 두 번씩 올라와 있습니다 — 문제 1(0304(2)) · 해설지 4(0101(1)·0104(2)·0303(1)·0305(2)).
  *       둘 중 더 늦게 올라온 파일(2026-12-28 12:29 KST)을 씁니다. (페이지 수·내용 거의 같음)
  *     · v130 — 현님이 2026-12-28 15:53~15:56 KST 에 대수 5건을 새 파일로 교체해 그 Drive File ID 로 갱신했습니다
@@ -427,9 +442,41 @@ var DAILY_TEST_PDF_MAP = {
   '미적분1 0306.넓이 공식(2)(B)': { id: '1seNUiBQPp_iQYREOlkv9sso0Q4Ni626s', sol: '1y7QEfMIv_EhTRt3g8m06kzIUVleZvPVc' },   // 드라이브 파일 이름: 미적분1 0306.넓이공식(2)(B)
   '미적분1 0307.속도와 거리(1)(B)': { id: '1K8-KClkhOVZoRsTecYL7vsHLlsTJyXig', sol: '1TWtfEkSXY2dXYXZDqx4Cxal7zT5O30kp' },   // 드라이브 파일 이름: 미적분1 0307.속도와거리(1)(B)
   '미적분1 0307.속도와 거리(2)(B)': { id: '1aIXloKj2_S4MhVU_i7kS0m_gLktpq3J3', sol: '1HFNMOqbAfwZt-wzFU2ZLUUgephjIC7Ih' },   // 드라이브 파일 이름: 미적분1 0307.속도와거리(2)(B)
+  '확률과통계 0101.중복순열(1)(B)': { id: '1yU7ukFUyebrB1Nd2eDktObKExZ0Xre99', sol: '1bqse8G5wahKHvJA9hFXP7-sI4j8jiWRX' },
+  '확률과통계 0101.중복순열(2)(B)': { id: '1LCUgFBkhDSQuA409YfoOdVGtYlXf36sO', sol: '1qf77Ovsk1EcgWyAZQ_G3kvKwyqlIZ8Ds' },
+  '확률과통계 0102.같은 것이 있는 순열(1)(B)': { id: '1pK0yuOxQVIRue1v9jszPyzWC0fusFhOo', sol: '1awei1IEZBslV31khRtUxUhVc7PQErdtd' },   // 드라이브 파일 이름: 확률과통계 0102.같은것이있는순열(1)(B)
+  '확률과통계 0102.같은 것이 있는 순열(2)(B)': { id: '1KFfA9NhgS_fEujJPdq3fWhVWXlBABUU6', sol: '1YvQePbNdeKNjo1Xn-u3Q3K4ws37KdJhG' },   // 드라이브 파일 이름: 확률과통계 0102.같은것이있는순열(2)(B)
+  '확률과통계 0103.중복조합(1)(B)': { id: '1ckD7C9NmA-K-3GzXUsGmEa9M65OgL8iB', sol: '15RIqoOaHTgfvLZ6SEayu_u1AIhTNnPI_' },
+  '확률과통계 0103.중복조합(2)(B)': { id: '1DaVNRmHhtZYyruPH0OGpOC-bbbsIgije', sol: '13DcJH2y7Kkez13AFpFzSVCvea5dOsdDU' },
+  '확률과통계 0104.이항정리(1)(B)': { id: '1A8Nu93IcUts7dq9YDqaTWiZ7K3f-hkuM', sol: '1PaVZeTxCQGEGyrkrAhCzZJ5jKFLcJefC' },
+  '확률과통계 0104.이항정리(2)(B)': { id: '1Ti5ed_poWnDveR1rRiy8Nn34UKwV5c-5', sol: '1fAC5L6D1mFSVWRlX83RdQL7kdO02YO26' },
+  '확률과통계 0105.이항계수의 성질(1)(B)': { id: '1phbFzYv_DhgiUePK9QKcbSbbyrR8DBPZ', sol: '1So8RYOaKgPZXlbcdjC-zX9qUGKxMkdRS' },   // 드라이브 파일 이름: 확률과통계 0105.이항계수의성질(1)(B)
+  '확률과통계 0105.이항계수의 성질(2)(B)': { id: '1Tew9DYhOAxs2yPFeK-sDRy3m-SXImZLd', sol: '1j14EcapmICGRGoxWFTtwge_Y49EkLRlN' },   // 드라이브 파일 이름: 확률과통계 0105.이항계수의성질(2)(B)
+  '확률과통계 0201.시행과 사건 · 확률의 뜻(1)(B)': { id: '1TNlxaQmjD7F6ZAmfIjxlULMNPiGEBEn7', sol: '1be8SExgndv16Tkj6aUdBNDmoCHpXDCEG' },   // 드라이브 파일 이름: 확률과통계 0201.시행과사건·확률의뜻(1)(B)
+  '확률과통계 0201.시행과 사건 · 확률의 뜻(2)(B)': { id: '1SNDgm-Z1B_OBoWUm6NqZBD2l05kDiqhW', sol: '1sEmVt4Ofk6k9ucW1q3g0dumeYE-fGS_K' },   // 드라이브 파일 이름: 확률과통계 0201.시행과사건·확률의뜻(2)(B)
+  '확률과통계 0202.확률의 덧셈정리(1)(B)': { id: '19Mym_nfNJMnMuUMrAm-_N2hUhK_QVf8Q', sol: '1RqRr4OioQgmP8eYTjjqCZyZU8671720D' },   // 드라이브 파일 이름: 확률과통계 0202.확률의덧셈정리(1)(B)
+  '확률과통계 0202.확률의 덧셈정리(2)(B)': { id: '13_rPYyMRKFpMKEamSw2Ir-w-TKEQiEoV', sol: '1B2kiwDL-LQ4pSGRLZ25xEcHNW_0cZxt6' },   // 드라이브 파일 이름: 확률과통계 0202.확률의덧셈정리(2)(B)
+  '확률과통계 0203.조건부확률(1)(B)': { id: '1t4L4Zs0IRRNQSi33zz1PQ-a7U6sDHDOM', sol: '17dDeVfjSEip6G9uic-h1A8_04Y2bpSCM' },
+  '확률과통계 0203.조건부확률(2)(B)': { id: '15ORVWOBwW9T9N4AGhrg6netCJRRvf8f9', sol: '1aWaGvAGLeKCR340cfIBh4xoxbVggoYlw' },
+  '확률과통계 0204.사건의 독립과 종속(1)(B)': { id: '12Z6MaHNFjMHT3ViJFt5-fHzr0Y92sdKu', sol: '1AsTM7_rREbfV08lWu4MfdQCePXF5xf_8' },   // 드라이브 파일 이름: 확률과통계 0204.사건의독립과종속(1)(B)
+  '확률과통계 0204.사건의 독립과 종속(2)(B)': { id: '1V-XithXXfeffqZM_BYZv-u6sou4S0z_9', sol: '1Qz_FKqQb3Zq88nqRspVy_FIcDR6Qjxxi' },   // 드라이브 파일 이름: 확률과통계 0204.사건의독립과종속(2)(B)
+  '확률과통계 0205.독립시행의 확률(1)(B)': { id: '1pjSVkQ4ZtF5-ziHeuA7_mVAcr5-IljyZ', sol: '1GciOMVoJOGejJ-l7-KCxYB3QEaq1rIN5' },   // 드라이브 파일 이름: 확률과통계 0205.독립시행의확률(1)(B)
+  '확률과통계 0205.독립시행의 확률(2)(B)': { id: '11BX8FkyHZoGpGYt0GaVontxi42AKLst6', sol: '1VV8QZr2C0eNpCbExSGxCj9-bhI-RIKBp' },   // 드라이브 파일 이름: 확률과통계 0205.독립시행의확률(2)(B)
+  '확률과통계 0301.이산확률변수의 확률분포(1)(B)': { id: '1KJeWhfOrNNkp2hlaB__aVoFo-FPfPHVX', sol: '10uP4-zFVuTupSb3kOwlCZ1SXR_Euox8r' },   // 드라이브 파일 이름: 확률과통계 0301.이산확률변수의확률분포(1)(B)
+  '확률과통계 0301.이산확률변수의 확률분포(2)(B)': { id: '1I2ruDPYJlaeel1FHV40AewZRXQHuEuD0', sol: '1FQ-K19ljTDpwtNSUeXaC0OaY39QwASVM' },   // 드라이브 파일 이름: 확률과통계 0301.이산확률변수의확률분포(2)(B)
+  '확률과통계 0302.이항분포(1)(B)': { id: '1wb1fyKKiZJnBSpdCmj8Y7_2a9Vp3N7gf', sol: '11_qAXAaMrCzsF4mWCdiGmKXn77h02UJK' },
+  '확률과통계 0302.이항분포(2)(B)': { id: '1Vtwhf4xzVLcLysXWBZiLvynnR40wKfFA', sol: '1vYqyEN2UwznaGFnQeJl7OQ7dLTxDnfmy' },
+  '확률과통계 0303.연속확률변수와 정규분포(1)(B)': { id: '1sucFSBI24BSA1uY-BMigfp8KHiDFKlWO', sol: '1DUWGPJzoMk3DDp5-0crTNlPPWQPjxlre' },   // 드라이브 파일 이름: 확률과통계 0303.연속확률변수와정규분포(1)(B)
+  '확률과통계 0303.연속확률변수와 정규분포(2)(B)': { id: '1KZ1hkvbBF88rh6LNdlvAiDwRW_Oc_59i', sol: '1Es8IAWGCWDUMAgWzMrxxNXMuJih3YohD' },   // 드라이브 파일 이름: 확률과통계 0303.연속확률변수와정규분포(2)(B)
+  '확률과통계 0304.이항분포와 정규분포의 관계(1)(B)': { id: '1FNionzD9YJOjQlE7VtKhvgIypAh9KjgF', sol: '1yhC5WUhJ3GKDAw9SPWfUz_g_nkwaioTJ' },   // 드라이브 파일 이름: 확률과통계 0304.이항분포와정규분포의관계(1)(B)
+  '확률과통계 0304.이항분포와 정규분포의 관계(2)(B)': { id: '1JYoO9Yew5XJ3eY1AGkETvPzG6z_pL4t_', sol: '1xpd8K4V8r0AOncXz6SqhilEwK4vvsb2E' },   // 드라이브 파일 이름: 확률과통계 0304.이항분포와정규분포의관계(2)(B)
+  '확률과통계 0305.모집단과 표본(1)(B)': { id: '1gFcDkySORkko9JaHN9oz3ayHb5xcT88N', sol: '1_SBtY6w-5nFtl5K9GiLOJ0PHfkOUA_cc' },   // 드라이브 파일 이름: 확률과통계 0305.모집단과표본(1)(B)
+  '확률과통계 0305.모집단과 표본(2)(B)': { id: '1uPm-f4MI3983nKvwdi_61T_xH8K3w2sw', sol: '1m-j2a75oUnw6C96czfii9aCm8_tiLzSx' },   // 드라이브 파일 이름: 확률과통계 0305.모집단과표본(2)(B)
+  '확률과통계 0306.모평균과 모비율의 추정(1)(B)': { id: '1oTwBBSGSHIyKcVzAutVjZEWHXFc3L7n8', sol: '1J_xBVme_R8f7990uMryVrvDAhCZJtUzy' },   // 드라이브 파일 이름: 확률과통계 0306.모평균과모비율의추정(1)(B)
+  '확률과통계 0306.모평균과 모비율의 추정(2)(B)': { id: '1nGKqAIWabfvWtXXKHYw1cVFdBd64SS0g', sol: '1_-F-kViTPO5-NN4kE4gCka2tsiQHtNXj' },   // 드라이브 파일 이름: 확률과통계 0306.모평균과모비율의추정(2)(B)
 };
 
-/* 회차 수 — 기본 2회 · 값이 2보다 크면 그만큼, 1이면 1회차가 회차 번호 없는 `(B)`(v132 → v137). 실제 드라이브 PDF 파일 기준(v137):
+/* 회차 수 — 기본 2회 · 값이 2보다 크면 그만큼, 1이면 1회차가 회차 번호 없는 `(B)`(v132 → v137 · v138). 실제 드라이브 PDF 파일 기준(v138):
  *   · 공통수학2 0203 집합의 연산 (3)(B) 3종
  *   · 중3-2 0101 삼각비 (3)(B) 3종
  *   · 중3-1 0201 다항식의 곱셈 (3)(B) 3종  ← v128: (3)(B) PDF 가 올라와 3회차로 복귀
@@ -441,6 +488,7 @@ var DAILY_TEST_PDF_MAP = {
  *       · 회차 수는 맵의 `(2)(B)` PDF 를 dailyRoundsFor 가 보고 2 로 늘립니다(값 1 에서 시작해 높은 회차를 찾음 · 회차 버튼 `(B)` · `(2)(B)` 는 dailyRoundLabel).
  *   · 중2-2 0501 경우의 수 3종  ← v133: (1)(B)~(3)(B) 3쌍 · 나머지 중2-2 15단원은 2회씩
  *   · 미적분1 22단원 모두 2회씩  ← v136: 추가 없음(기본 2회 그대로)
+ *   · 확률과통계 16단원 모두 2회씩  ← v138: 추가 없음(기본 2회 그대로)
  * v126 에서 2회차로 되돌렸던 중3-1 0201 은 v128 에서 (3)(B) PDF 가 드라이브에 올라와(2026-12-28 14:01 KST)
  * 다시 3회차가 되었습니다(ClassIQ 27종 = 27쌍 완주).
  * 나중에 다른 단원도 (3)(B) PDF 가 생기면 DAILY_TEST_PDF_MAP 에 ID 를 넣거나
