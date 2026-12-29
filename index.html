@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=139">
-<link rel="stylesheet" href="css/theme-braun.css?v=139">
+<link rel="stylesheet" href="css/app.css?v=140">
+<link rel="stylesheet" href="css/theme-braun.css?v=140">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v139</div>
+      <div class="s">v140</div>
     </div>
   </div>
   <div class="tbar">
@@ -758,7 +758,7 @@
      · 과목 칩(교재목차 13과목) → 단원 목록(0101~ · 오늘 진도와 무관하게 지난 단원 자유 선택) → 회차 (1)(B)·(2)(B)[·(3)(B)]
      · 고른 시험지 이름(예: 공통수학2 0101.두 점 사이의 거리(1)(B))을 보여 주고,
        Drive PDF File ID 가 아직 없으면 `📄 PDF 대기`(한컴 PDF 업로드 후 연결됩니다),
-       js/75-daily.js 의 DAILY_TEST_PDF_MAP 에 { id: 시험지 PDF, sol: _해설지.pdf } ID 를 채우면(v139 — 9과목 325쌍 연결됨)
+       js/75-daily.js 의 DAILY_TEST_PDF_MAP 에 { id: 시험지 PDF, sol: _해설지.pdf } ID 를 채우면(v140 — 9과목 325쌍 연결됨 · 🖨️ 인쇄는 원클릭 인쇄)
        `📄 시험지 PDF` · `📘 해설지` · `🖨️ 인쇄` 버튼으로 자동 전환됩니다.
      · `📝 시험명 칸에 넣기` → 그 학생 오늘 줄 「일일테스트」 시험명 칸에 1탭으로 넣고(저장은 줄의 저장 버튼) · `🖨️ 출력 체크` → 이 기기에 학생별 체크.
      · v121 `#dailyWrong` — 클큐 오답번호: 선택한 시험지 이름 자동 표시 · 틀린 번호 입력칸(inputmode=text) · 1~12번 미니 칩 토글
@@ -797,7 +797,11 @@
        0209 · 0211 은 1회차가 회차 번호 없는 `(B)`(기존 키·ID 그대로) · 2회차 `(2)(B)` 버튼과 PDF 가 함께 연결됩니다.
      · v138 📝 일일테스트 PDF 확률과통계 32쌍(64개) 연결 — 9과목 325쌍(확률과통계 32쌍).
        확률과통계 16단원 모두 2회씩((1)(B) · (2)(B)) · 0201 은 키 `시행과 사건 · 확률의 뜻`, 드라이브 파일 이름은 `시행과사건·확률의뜻`.
-     · v139 📝 일일테스트 PDF 확률과통계 0305 모집단과 표본 (2)(B) 시험지 PDF 오류 수정본 교체 — 시험지 ID 만 교체(해설지 그대로) · 9과목 325쌍 그대로. -->
+     · v139 📝 일일테스트 PDF 확률과통계 0305 모집단과 표본 (2)(B) 시험지 PDF 오류 수정본 교체 — 시험지 ID 만 교체(해설지 그대로) · 9과목 325쌍 그대로.
+     · v140 🖨️ 일일테스트 원클릭 인쇄 — #dailyModal `🖨️ 인쇄` 를 누르면 서버 apiDailyPdf(fileId) 로 시험지 PDF 를 받아(base64)
+       Blob URL → 숨은 iframe(#dailyPrintFrame)에서 바로 인쇄 창을 엽니다(누르는 동안 `⏳ 불러오는 중…` · 중복 클릭 차단).
+       실패 · 20초 타임아웃 · 아이패드/아이폰 Safari 는 기존 Drive /preview 새 탭 폴백 + 안내 토스트.
+       `📄 시험지 PDF` · `📘 해설지` 버튼은 그대로 Drive 보기 링크 · 서버 apiDailyPdf(v140) 함께 배포. -->
 <div class="modal hidden" id="dailyModal">
   <div class="sheet daily" role="dialog" aria-labelledby="dailyTitle">
     <div class="mhead dailyhead">
@@ -1012,21 +1016,21 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=139"></script>
-<script src="js/08-datepicker.js?v=139"></script>
-<script src="js/10-core.js?v=139"></script>
-<script src="js/20-cache.js?v=139"></script>
-<script src="js/30-queue.js?v=139"></script>
-<script src="js/40-exams.js?v=139"></script>
-<script src="js/45-common.js?v=139"></script>
-<script src="js/50-input.js?v=139"></script>
-<script src="js/55-roster.js?v=139"></script>
-<script src="js/60-lookup.js?v=139"></script>
-<script src="js/65-files.js?v=139"></script>
-<script src="js/70-note.js?v=139"></script>
-<script src="js/75-daily.js?v=139"></script>
-<script src="js/80-todo.js?v=139"></script>
-<script src="js/90-events.js?v=139"></script>
-<script src="js/99-boot.js?v=139"></script>
+<script src="js/00-api.js?v=140"></script>
+<script src="js/08-datepicker.js?v=140"></script>
+<script src="js/10-core.js?v=140"></script>
+<script src="js/20-cache.js?v=140"></script>
+<script src="js/30-queue.js?v=140"></script>
+<script src="js/40-exams.js?v=140"></script>
+<script src="js/45-common.js?v=140"></script>
+<script src="js/50-input.js?v=140"></script>
+<script src="js/55-roster.js?v=140"></script>
+<script src="js/60-lookup.js?v=140"></script>
+<script src="js/65-files.js?v=140"></script>
+<script src="js/70-note.js?v=140"></script>
+<script src="js/75-daily.js?v=140"></script>
+<script src="js/80-todo.js?v=140"></script>
+<script src="js/90-events.js?v=140"></script>
+<script src="js/99-boot.js?v=140"></script>
 </body>
 </html>

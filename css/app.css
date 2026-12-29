@@ -3820,6 +3820,7 @@ td.note .hwc.on[data-hw="미완료"]{background:#fdecec;border-color:#f0b4b4;col
 .dpdf a.btn{white-space:nowrap}
 .dpdf a.dsol{border-color:#c9dcff;background:#f5f9ff;color:#1d4fd7}
 .dpdf a.dsol:hover{background:#eaf2ff;border-color:#a9c8f5;color:#1d4fd7}
+.dpdf a.dprint[aria-disabled="true"]{opacity:.55;cursor:progress}
 
 /* ═══════════════ v129 — 🧹 클큐 오답번호 초기화 버튼 (#dailyWrongReset)
    · `📝 오답번호 기록하기` 바로 옆 — 입력칸·1~12번 칩 선택을 모두 비우고, 오늘 줄 🔒 교사 메모에 저장된

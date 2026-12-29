@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v139)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v140)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -225,33 +225,38 @@
  *        · 기존 1uPm-f4MI3983nKvwdi_61T_xH8K3w2sw(레거시 폴더로 이동) → 새 1q_G9p0kSRb5IeDmsSidXCT9X52CtTzWN(2026-12-29 11:18 KST · 65,466B)
  *        · 해설지 ID 1m-j2a75oUnw6C96czfii9aCm8_tiLzSx 그대로 · 9과목 325쌍 · 회차 그대로 · v138~v134 100% 보존
  *        · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v139 · 에셋 ?v=139 · SW 캐시 mj-shell-v75
+ * v140 — 🖨️ 일일테스트 원클릭 인쇄 (apiDailyPdf → Blob URL → 숨은 iframe print) (화면 전용 + 서버 apiDailyPdf 1개 추가 · 시트 변경 0)
+ *        · #dailyModal `🖨️ 인쇄` → `⏳ 불러오는 중…` 잠금 → apiDailyPdf(id) → Blob URL → 숨은 iframe(#dailyPrintFrame) contentWindow.print()
+ *        · 실패 · 20초 타임아웃 · 아이패드/아이폰 Safari → Drive /preview 새 탭 폴백 + 안내 토스트
+ *        · 📄 시험지 PDF · 📘 해설지 링크 그대로 · 9과목 325쌍 · v139~v134 100% 보존
+ *        · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v140 · 에셋 ?v=140 · SW 캐시 mj-shell-v76
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v75';
+const CACHE_NAME = 'mj-shell-v76';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=139',
-  './css/theme-braun.css?v=139',
-  './js/00-api.js?v=139',
-  './js/08-datepicker.js?v=139',
-  './js/10-core.js?v=139',
-  './js/20-cache.js?v=139',
-  './js/30-queue.js?v=139',
-  './js/40-exams.js?v=139',
-  './js/45-common.js?v=139',
-  './js/50-input.js?v=139',
-  './js/55-roster.js?v=139',
-  './js/60-lookup.js?v=139',
-  './js/65-files.js?v=139',
-  './js/70-note.js?v=139',
-  './js/75-daily.js?v=139',
-  './js/80-todo.js?v=139',
-  './js/90-events.js?v=139',
-  './js/99-boot.js?v=139',
+  './css/app.css?v=140',
+  './css/theme-braun.css?v=140',
+  './js/00-api.js?v=140',
+  './js/08-datepicker.js?v=140',
+  './js/10-core.js?v=140',
+  './js/20-cache.js?v=140',
+  './js/30-queue.js?v=140',
+  './js/40-exams.js?v=140',
+  './js/45-common.js?v=140',
+  './js/50-input.js?v=140',
+  './js/55-roster.js?v=140',
+  './js/60-lookup.js?v=140',
+  './js/65-files.js?v=140',
+  './js/70-note.js?v=140',
+  './js/75-daily.js?v=140',
+  './js/80-todo.js?v=140',
+  './js/90-events.js?v=140',
+  './js/99-boot.js?v=140',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

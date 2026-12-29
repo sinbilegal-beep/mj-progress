@@ -921,6 +921,11 @@ function wire(){
     if (b.dataset.dact === 'put') dailyPut();
     else if (b.dataset.dact === 'check') dailyCheck();
   });
+  /* v140 — 🖨️ 일일테스트 원클릭 인쇄 — 시험지 PDF 를 서버(apiDailyPdf)에서 받아 숨은 iframe 으로 바로 인쇄 */
+  if ($('#dailyPdf')) $('#dailyPdf').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('[data-dprint]') : null;
+    if (b) dailyPrintClick(e, b);
+  });
   if ($('#dailyLast')) $('#dailyLast').addEventListener('click', function(e){
     var b = e.target.closest('[data-dlast]');
     if (b) dailyPickLast();

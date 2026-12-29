@@ -106,6 +106,15 @@
  *     새 1q_G9p0kSRb5IeDmsSidXCT9X52CtTzWN (2026-12-29 11:18 KST · 65,466B · `확률과통계 일일테스트 PDF` 폴더).
  *   · 회차·키·회차 수·다른 324쌍은 v138 그대로.
  *   · 화면 전용(v139) — 서버(gs/) 변경 0 · 시트 변경 0.
+ *
+ * v140 — 🖨️ 일일테스트 원클릭 인쇄 (#dailyModal `🖨️ 인쇄` → apiDailyPdf → Blob URL → 숨은 iframe print)
+ *   · `🖨️ 인쇄` 버튼(anchor.dprint · data-dprint="1")을 누르면 서버 apiDailyPdf(fileId) 로 시험지 PDF 를 받아
+ *     (base64) Blob URL 로 만들고 숨은 iframe(#dailyPrintFrame)에서 바로 인쇄 창을 엽니다 —
+ *     「수업준비 3종 세트」(notePrepPrint)와 같은 방식입니다. (Drive 직접 fetch 는 CORS 로 막힘 · 서버가 대신 읽음)
+ *   · 누르는 동안 버튼은 `⏳ 불러오는 중…` 으로 잠기고 중복 클릭을 막습니다(dailyPrintPaint).
+ *   · 실패 · 20초 타임아웃 · 아이패드/아이폰 Safari 는 기존 Drive /preview 새 탭 폴백 + 안내 토스트(dailyPrintFallback).
+ *   · `📄 시험지 PDF` · `📘 해설지` 버튼은 그대로 Drive 보기 링크입니다.
+ *   · 화면 전용(v140) — 서버 apiDailyPdf(v140) 배포가 함께 필요합니다. 9과목 325쌍 그대로.
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -731,6 +740,8 @@ function dailyOpen(student, kind){
 /** 모달 닫기 (✕ · 바깥 클릭 · Esc) */
 function dailyClose(){
   if (!DAILY.open) return;
+  dailyPrintStop();          // v140 — 진행 중이던 원클릭 인쇄 요청·타이머 취소
+  dailyPrintPaint();
   DAILY.open = false;
   var box = $('#dailyModal');
   if (box) box.classList.add('hidden');
@@ -1385,7 +1396,9 @@ function dailyRender(){
     ? '<span class="dnl">선택한 시험지</span><b class="dnt">' + esc(tn) + '</b>'
     : '<span class="dnl">선택한 시험지</span><b class="dnt">단원을 골라 주세요</b>';
 
-  /* PDF 상태 — 시험지·해설지 ID 가 있으면 바로 열기(📄 시험지 PDF · 📘 해설지 · 🖨️ 인쇄), 없으면 PDF 대기 */
+  /* PDF 상태 — 시험지·해설지 ID 가 있으면 바로 열기(📄 시험지 PDF · 📘 해설지 · 🖨️ 인쇄), 없으면 PDF 대기
+     v140 — 🖨️ 인쇄 는 서버 apiDailyPdf 로 PDF 를 받아 숨은 iframe 으로 바로 인쇄(원클릭) · 불러오지 못하면 Drive 미리보기 새 탭 폴백 */
+  if (DAILY_PRINT.busy && DAILY_PRINT.test !== tn){ dailyPrintStop(); dailyPrintRevoke(); }
   var pid = dailyPdfId(tn);
   var sid = dailySolId(tn);
   var pb = $('#dailyPdf');
@@ -1400,10 +1413,11 @@ function dailyRender(){
         ph += '<a class="btn ghost mini dsol" target="_blank" rel="noopener" href="' + esc(dailySolUrl(tn, 'view')) + '" title="해설지 _해설지.pdf — Google Drive 새 탭에서 엽니다">📘 해설지</a>';
       }
       if (pid){
-        ph += '<a class="btn ghost mini dprint" target="_blank" rel="noopener" href="' + esc(dailyPdfUrl(tn, 'preview')) + '" title="시험지 Drive 미리보기를 새 탭으로 엽니다 — 미리보기 도구 모음의 🖨️ 인쇄를 누르세요">🖨️ 인쇄</a>';
+        ph += '<a class="btn ghost mini dprint" target="_blank" rel="noopener" data-dprint="1" href="' + esc(dailyPdfUrl(tn, 'preview')) + '" title="시험지를 바로 인쇄합니다 — 불러오지 못하면 Drive 미리보기를 새 탭으로 엽니다">🖨️ 인쇄</a>';
       }
       if (pid && !sid) ph += '<span class="dpdfn">해설지 대기</span>';
       pb.innerHTML = ph;
+      dailyPrintPaint();
     } else {
       pb.className = 'dpdf wait';
       pb.innerHTML = '<span class="dpdfb wait">📄 PDF 대기</span><span class="dpdfn">한컴 PDF 업로드 후 연결됩니다</span>';
@@ -1445,6 +1459,179 @@ function dailyRender(){
       lb.innerHTML = '<span class="dlastnone">이 학생의 최근 선택 기록이 없습니다.</span>';
     }
   }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * v140 — 🖨️ 일일테스트 원클릭 인쇄 (apiDailyPdf → Blob URL → 숨은 iframe print)
+ *   · #dailyModal `🖨️ 인쇄` 버튼(anchor.dprint · data-dprint)을 누르면 시험지 PDF File ID 를
+ *     서버 apiDailyPdf(fileId) 로 받아(base64) Blob URL 로 만들고 숨은 iframe(#dailyPrintFrame)에서
+ *     바로 인쇄 창을 엽니다 — 「수업준비 3종 세트」(notePrepPrint)와 같은 방식입니다.
+ *     (Drive 직접 fetch 는 CORS 로 막혀 브라우저에서 PDF 바이트를 받을 수 없습니다 — 서버가 대신 읽습니다.)
+ *   · 누르는 동안 버튼은 `⏳ 불러오는 중…` 으로 잠기고 중복 클릭을 막습니다(dailyPrintPaint).
+ *   · 실패 · 20초 타임아웃 · 아이패드/아이폰 Safari 는 기존 Drive /preview 새 탭 폴백 + 안내 토스트(dailyPrintFallback).
+ *   · `📄 시험지 PDF` · `📘 해설지` 버튼은 그대로 Drive 보기 링크입니다.
+ *   · 화면 전용(v140) — 서버 apiDailyPdf(v140) 배포가 함께 필요합니다.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+var DAILY_PRINT = { seq: 0, busy: false, test: '', id: '', timer: 0, blobUrl: '', loader: null, printed: 0 };
+var DAILY_PRINT_TIMEOUT = 20000;
+var DAILY_PRINT_MSG_FAIL = '시험지를 바로 불러오지 못해 Drive 미리보기로 엽니다. 도구 모음의 🖨️ 인쇄를 눌러 주세요.';
+var DAILY_PRINT_MSG_IOS = '아이패드·아이폰은 Drive 미리보기로 엽니다. 도구 모음의 🖨️ 인쇄를 눌러 주세요.';
+var DAILY_PRINT_MSG_TIME = '시험지를 불러오는 시간이 길어 Drive 미리보기로 엽니다. 도구 모음의 🖨️ 인쇄를 눌러 주세요.';
+
+/** 아이패드·아이폰 Safari 인지 — 이 기기는 숨은 iframe 인쇄 대신 Drive 미리보기로 엽니다 */
+function dailyPrintIsIOS(){
+  try {
+    var ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+    var pf = String((typeof navigator !== 'undefined' && navigator.platform) || '');
+    var mt = (typeof navigator !== 'undefined') ? (Number(navigator.maxTouchPoints) || 0) : 0;
+    return /iPad|iPhone|iPod/.test(ua) || (pf === 'MacIntel' && mt > 1);
+  } catch(e){ return false; }
+}
+function dailyPrintClearTimer(){
+  if (DAILY_PRINT.timer){ try { clearTimeout(DAILY_PRINT.timer); } catch(e){} DAILY_PRINT.timer = 0; }
+}
+/** 진행 중이던 인쇄 요청·타이머를 취소합니다(모달 닫힘 · 시험지 변경 · 새 인쇄) */
+function dailyPrintStop(){
+  dailyPrintClearTimer();
+  DAILY_PRINT.seq = (DAILY_PRINT.seq || 0) + 1;
+  DAILY_PRINT.busy = false;
+  DAILY_PRINT.test = '';
+  DAILY_PRINT.id = '';
+  DAILY_PRINT.loader = null;
+}
+function dailyPrintRevoke(){
+  if (DAILY_PRINT.blobUrl){
+    try { if (typeof URL !== 'undefined' && URL.revokeObjectURL) URL.revokeObjectURL(DAILY_PRINT.blobUrl); } catch(e){}
+    DAILY_PRINT.blobUrl = '';
+  }
+}
+/** #dailyPdf 안 `🖨️ 인쇄` 버튼 — 없으면 null */
+function dailyPrintBtn(){
+  var pb = $('#dailyPdf');
+  return pb ? pb.querySelector('[data-dprint]') : null;
+}
+/** 버튼 상태 — 불러오는 동안 `⏳ 불러오는 중…` · aria-disabled */
+function dailyPrintPaint(){
+  var b = dailyPrintBtn();
+  if (!b) return;
+  if (DAILY_PRINT.busy){
+    b.className = 'btn ghost mini dprint busy';
+    b.setAttribute('aria-disabled', 'true');
+    b.setAttribute('aria-busy', 'true');
+    b.textContent = '⏳ 불러오는 중…';
+  } else {
+    b.className = 'btn ghost mini dprint';
+    b.removeAttribute('aria-disabled');
+    b.removeAttribute('aria-busy');
+    b.textContent = '🖨️ 인쇄';
+  }
+}
+/** base64 → Uint8Array (PDF 바이트) */
+function dailyPrintBytes(b64){
+  var bin = atob(String(b64 || ''));
+  var n = bin.length, out = new Uint8Array(n), i;
+  for (i = 0; i < n; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+/** 폴백 — 기존 Drive /preview 를 새 탭으로 엽니다(팝업이 막히면 같은 탭). 안내 토스트를 남깁니다 */
+function dailyPrintFallback(url, msg){
+  if (msg) toast(msg, true);
+  if (!url) return;
+  var w = null;
+  try { w = window.open(url, '_blank'); } catch(e){ w = null; }
+  if (w){
+    try { w.opener = null; } catch(e1){}
+  } else if (typeof window !== 'undefined' && window.location){
+    try { window.location.href = url; } catch(e2){}
+  }
+}
+/** 숨은 iframe 으로 PDF 인쇄 창을 엽니다(수업준비 3종 세트 notePrepPrint 와 같은 방식 · 한 번만) */
+function dailyPrintFrame(blobUrl){
+  try {
+    var fr = (document.getElementById ? document.getElementById('dailyPrintFrame') : null);
+    if (!fr){
+      fr = document.createElement('iframe');
+      fr.id = 'dailyPrintFrame';
+      fr.setAttribute('aria-hidden', 'true');
+      fr.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;border:0;';
+      document.body.appendChild(fr);
+    }
+    if (DAILY_PRINT.loader && fr.removeEventListener){ try { fr.removeEventListener('load', DAILY_PRINT.loader); } catch(e0){} }
+    var fired = false;
+    var go = function(){
+      if (fired) return; fired = true;
+      if (fr.removeEventListener){ try { fr.removeEventListener('load', go); } catch(e1){} }
+      dailyPrintClearTimer();
+      try { if (fr.contentWindow){ fr.contentWindow.focus(); fr.contentWindow.print(); DAILY_PRINT.printed = 1; } } catch(e2){}
+    };
+    DAILY_PRINT.loader = go;
+    fr.src = blobUrl;
+    if (fr.addEventListener) fr.addEventListener('load', go);
+    if (typeof setTimeout === 'function'){ DAILY_PRINT.timer = setTimeout(go, 900); }
+  } catch(e){ toast('인쇄 창을 열지 못했습니다. Drive 미리보기로 열어 주세요.', true); }
+}
+/** `🖨️ 인쇄` 클릭 — 서버에서 시험지 PDF 를 받아 바로 인쇄 창을 엽니다. 실패하면 Drive /preview 폴백 */
+function dailyPrintClick(e, el){
+  if (e && e.preventDefault) e.preventDefault();      // anchor 기본(새 탭) 대신 원클릭 인쇄
+  if (DAILY_PRINT.busy) return;                        // 중복 클릭 막기
+  if (!DAILY.open) return;
+  var b = el || dailyPrintBtn();
+  var tn = dailyCurrentName(), id = dailyPdfId(tn);
+  if (!tn || !id) return;
+  var url = dailyPdfUrl(tn, 'preview') || (b ? (b.getAttribute('href') || '') : '');
+  if (dailyPrintIsIOS()){                              // 아이패드·아이폰 Safari — Drive 미리보기 폴백
+    dailyPrintFallback(url, DAILY_PRINT_MSG_IOS);
+    return;
+  }
+  dailyPrintClearTimer();
+  dailyPrintRevoke();
+  var seq = (DAILY_PRINT.seq || 0) + 1;
+  DAILY_PRINT.seq = seq;
+  DAILY_PRINT.busy = true;
+  DAILY_PRINT.test = tn;
+  DAILY_PRINT.id = id;
+  DAILY_PRINT.printed = 0;
+  DAILY_PRINT.loader = null;
+  DAILY_PRINT.timer = setTimeout(function(){
+    if (DAILY_PRINT.seq !== seq) return;
+    DAILY_PRINT.timer = 0;
+    DAILY_PRINT.seq = seq + 1;                         // 이 뒤에 늦게 오는 응답은 무시
+    DAILY_PRINT.busy = false;
+    dailyPrintPaint();
+    dailyPrintFallback(url, DAILY_PRINT_MSG_TIME);
+  }, DAILY_PRINT_TIMEOUT);
+  dailyPrintPaint();
+  call('apiDailyPdf', [id], function(res){
+    if (DAILY_PRINT.seq !== seq) return;               // 그동안 닫거나 시험지를 바꿨으면 무시
+    dailyPrintClearTimer();
+    var blobUrl = '';
+    if (res && res.ok && res.b64){
+      try {
+        var bytes = dailyPrintBytes(res.b64);
+        var blob = new Blob([bytes], { type: 'application/pdf' });
+        blobUrl = URL.createObjectURL(blob);
+      } catch(e1){ blobUrl = ''; }
+    }
+    if (!blobUrl){
+      DAILY_PRINT.busy = false;
+      dailyPrintPaint();
+      dailyPrintFallback(url, DAILY_PRINT_MSG_FAIL);
+      return;
+    }
+    DAILY_PRINT.blobUrl = blobUrl;
+    DAILY_PRINT.busy = false;
+    dailyPrintPaint();
+    dailyPrintFrame(blobUrl);
+    toast('🖨️ 인쇄 창을 열었습니다.');
+  }, function(err){
+    if (DAILY_PRINT.seq !== seq) return;
+    dailyPrintClearTimer();
+    DAILY_PRINT.busy = false;
+    dailyPrintPaint();
+    dailyPrintFallback(url, DAILY_PRINT_MSG_FAIL);
+  });
 }
 
 
