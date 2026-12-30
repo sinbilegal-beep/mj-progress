@@ -142,10 +142,19 @@
  *   · #dailyPrev 직전 시험지 옆/아래 1클릭 버튼 — `▶ 다음 회차`(다음 회차가 있으면 · dailyPrevNextRound) · `▶ 다음 단원`(그 과목의 바로 다음 단원이 있으면 · dailyPrevNextUnit).
  *       누르면 과목 · 대단원 탭 · 단원 · 회차가 바로 선택되고 모달은 열린 채 유지 → ② 시험명 칸에 넣기 를 이어서 누를 수 있습니다.
  *       직전 시험지 이름을 해석할 수 없으면(자유 입력) 기존처럼 정적 표시만 합니다.
+ *
+ * v146 — 📝 일일테스트 PDF 기하 36쌍(72개) 추가 — 10과목 361쌍
+ *   · DAILY_TEST_PDF_MAP 에 기하 18단원 36쌍을 더합니다
+ *     (공통수학2 45 + 대수 34 + 중2-1 43 + 공통수학1 50 + 중2-2 33 + 중3-1 27 + 중3-2 17 + 미적분1 44 + 확률과통계 32 + 기하 36 = 361쌍).
+ *   · 회차 — 기하 18단원 모두 2회씩((1)(B) · (2)(B)) — DAILY_TEST_EXTRA_ROUNDS 변경 없음(15줄 그대로).
+ *   · 키 이름(교재목차 중단원 이름)과 드라이브 PDF 파일 이름이 같은 단원은 0101 포물선 · 0102 타원 · 0103 쌍곡선 · 0203 삼수선정리 · 0204 정사영 · 0205 공간좌표 · 0303 위치벡터 7단원,
+ *     나머지 11단원은 공백 차이(`이차곡선의접선의방정식` · `직선과평면의위치관계` · `직선과평면이이루는각` · `구의방정식` · `벡터의뜻` · `벡터의실수배` · `벡터의성분` · `벡터의내적` 등)가 있어
+ *     키는 앱 이름(dailyTestName)으로 두고 실제 PDF 파일 이름은 줄 끝 주석에 적었습니다.
+ *   · 화면 전용(v146) — 서버(gs/) 변경 0 · 시트 변경 0.
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v139)
+ * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v146)
  *   · 키  = 시험지 이름 `과목 코드.단원(회차)(B)` (dailyTestName 이 만드는 이름)
  *   · 값  = { id: 시험지 PDF File ID, sol: _해설지.pdf File ID }
  *           Google Drive 주소 `…/file/d/<ID>/view` 의 그 부분
@@ -165,6 +174,9 @@
  *        · 16단원 모두 2회씩((1)(B) · (2)(B)) · 0201 은 교재목차 이름 `시행과 사건 · 확률의 뜻`, 드라이브 파일 이름 `시행과사건·확률의뜻`(키 = 앱 이름).
  *     7) v139 2026-12-29 11:18 KST `_00.일일테스트/확률과통계 일일테스트 PDF` — `확률과통계 0305.모집단과표본(2)(B).pdf` 오류 수정 후 재업로드본으로 시험지 PDF ID 1건 교체.
  *        기존 1uPm-f4MI3983nKvwdi_61T_xH8K3w2sw 는 `레거시` 폴더로 이동 · 새 ID 1q_G9p0kSRb5IeDmsSidXCT9X52CtTzWN(65,466B) · 해설지 1m-j2a75oUnw6C96czfii9aCm8_tiLzSx 그대로 · 325쌍 그대로.
+ *     8) v146 2026-12-30 08:56 KST `_00.일일테스트/기하 일일테스트 PDF`(폴더 ID 12XnlQEWmj6gEDDKppJcIe0OLIvx3UIzy) 전수
+ *        (72 PDF · 36쌍 · 중복 0 · 짝 누락 0 · `레거시` 폴더 1개 제외) — 기하 18단원 36쌍. 합계 10과목 361쌍(시험지 + _해설지 한 쌍씩).
+ *        · 18단원 모두 2회씩((1)(B) · (2)(B)) · 0101 포물선 · 0102 타원 · 0103 쌍곡선 · 0203 삼수선정리 · 0204 정사영 · 0205 공간좌표 · 0303 위치벡터 7단원은 교재목차 이름과 드라이브 파일 이름이 같고, 나머지 11단원은 공백 차이(키 = 앱 이름).
  *     · 미적분1 — 22단원 모두 2회씩((1)(B) · (2)(B)). PDF 파일 이름은 공백이 없는 곳이 많아(`함수의극한` · `도함수의활용` · `정적분으로정의된함수` …
  *       · 0302.정적분(1)(1)(B) · 0303.정적분(2)(1)(B) 처럼 괄호 중첩 포함) 키는 앱 이름(dailyTestName)으로 두고 줄 끝 주석에 PDF 파일 이름을 적었습니다.
  *       0210 은 교재목차 이름이 `절댓값 그래프와 속도와 가속도`, 드라이브 파일 이름이 `속도와가속도` 로 다릅니다(키 = 앱 이름).
@@ -177,6 +189,8 @@
  *     · 확률과통계 — 16단원 모두 2회씩((1)(B) · (2)(B)). 0101 중복순열 · 0103 중복조합 · 0104 이항정리 · 0203 조건부확률 · 0302 이항분포 5단원은
  *       앱 이름과 드라이브 파일 이름이 같고, 나머지 11단원은 공백·가운뎃점 차이(`같은것이있는순열` · `이항계수의성질` · `시행과사건·확률의뜻` ·
  *       `이산확률변수의확률분포` · `이항분포와정규분포의관계` · `모평균과모비율의추정` 등)가 있어 줄 끝 주석에 PDF 파일 이름을 적었습니다.
+ *     · 기하 — 18단원 모두 2회씩((1)(B) · (2)(B)). 0101 포물선 · 0102 타원 · 0103 쌍곡선 · 0203 삼수선정리 · 0204 정사영 · 0205 공간좌표 · 0303 위치벡터 7단원은
+ *       앱 이름과 드라이브 파일 이름이 같고, 나머지 11단원은 공백 차이(`이차곡선의접선의방정식` · `직선과평면의위치관계` · `직선과평면이이루는각` · `구의방정식` · `벡터의뜻` · `벡터의실수배` · `벡터의성분` · `벡터의내적` 등)가 있어 줄 끝 주석에 PDF 파일 이름을 적었습니다.
  *     · 대수는 같은 이름 PDF 가 두 번씩 올라와 있습니다 — 문제 1(0304(2)) · 해설지 4(0101(1)·0104(2)·0303(1)·0305(2)).
  *       둘 중 더 늦게 올라온 파일(2026-12-28 12:29 KST)을 씁니다. (페이지 수·내용 거의 같음)
  *     · v130 — 현님이 2026-12-28 15:53~15:56 KST 에 대수 5건을 새 파일로 교체해 그 Drive File ID 로 갱신했습니다
@@ -519,9 +533,45 @@ var DAILY_TEST_PDF_MAP = {
   '확률과통계 0305.모집단과 표본(2)(B)': { id: '1q_G9p0kSRb5IeDmsSidXCT9X52CtTzWN', sol: '1m-j2a75oUnw6C96czfii9aCm8_tiLzSx' },   // 드라이브 파일 이름: 확률과통계 0305.모집단과표본(2)(B)  (v139 시험지 ID 교체)
   '확률과통계 0306.모평균과 모비율의 추정(1)(B)': { id: '1oTwBBSGSHIyKcVzAutVjZEWHXFc3L7n8', sol: '1J_xBVme_R8f7990uMryVrvDAhCZJtUzy' },   // 드라이브 파일 이름: 확률과통계 0306.모평균과모비율의추정(1)(B)
   '확률과통계 0306.모평균과 모비율의 추정(2)(B)': { id: '1nGKqAIWabfvWtXXKHYw1cVFdBd64SS0g', sol: '1_-F-kViTPO5-NN4kE4gCka2tsiQHtNXj' },   // 드라이브 파일 이름: 확률과통계 0306.모평균과모비율의추정(2)(B)
+  '기하 0101.포물선(1)(B)': { id: '16hYtBqsRavv_5tl8TrIiOATblGVKrlHb', sol: '1uJI7IJ9LLUD-qsRLkhaB1pL6Z0BYsbPk' },
+  '기하 0101.포물선(2)(B)': { id: '18PzKhVRaFDcgMvXpaecTVlxU5QUvabQt', sol: '1z1Z4YOhw52cYVj-hl2FAV_KB1tN6gXOQ' },
+  '기하 0102.타원(1)(B)': { id: '1CW9e-1D6bwuQmzdFP7QJalR2oBeAl8pR', sol: '1dO_fnQUWmAazqNeLCvqX2bLa3-hu2vpJ' },
+  '기하 0102.타원(2)(B)': { id: '13gbM4eNi3WHhopxv-I9ayt8Q4bDJiRDt', sol: '1cNyecRIkkvbH6ysmRPpwdO-EslhrjFok' },
+  '기하 0103.쌍곡선(1)(B)': { id: '1s3oHsBx7ZRUFR4wY932M3nA_xOqs_ord', sol: '1lunoOtri1QjhA2DIYHfjWkoad0hqy9zU' },
+  '기하 0103.쌍곡선(2)(B)': { id: '1MUxOp-J0rJ-sRvKldBQjzLLrs24nkcEJ', sol: '1eAA4k73roS-3BxVfPnXDKoStYaFcJEbj' },
+  '기하 0104.이차곡선의 접선의 방정식(1)(B)': { id: '16io3Cw2BQHULh3568Hpsqxryj9INhZt6', sol: '1Vjju6DAR0v8pt6Vb-5X_6kU2iXvHr4D6' },   // 드라이브 파일 이름: 기하 0104.이차곡선의접선의방정식(1)(B)
+  '기하 0104.이차곡선의 접선의 방정식(2)(B)': { id: '1Hp-wSFs9iEdQ1ofWlXf_AlCX2JgtuX_M', sol: '1eKUTbWPd-JDNY6eqC5MRGo4uOZwSkbSF' },   // 드라이브 파일 이름: 기하 0104.이차곡선의접선의방정식(2)(B)
+  '기하 0201.직선과 평면의 위치관계(1)(B)': { id: '1b8z1dNRI7q97vnPuGPgDHVOergulhFSO', sol: '11q9NGl-ZLv1juOGEdz1Io6IA820QmaqS' },   // 드라이브 파일 이름: 기하 0201.직선과평면의위치관계(1)(B)
+  '기하 0201.직선과 평면의 위치관계(2)(B)': { id: '1FwKuQAKaczJCmTOfFAWK_6B9XnX2X8HE', sol: '176-TqowFKDLW4ZwNk5mhrqWPx0bRzTQL' },   // 드라이브 파일 이름: 기하 0201.직선과평면의위치관계(2)(B)
+  '기하 0202.직선과 평면이 이루는 각(1)(B)': { id: '1MzsB5dsrhuu08AdFBMLTaClxQMbP2wn7', sol: '13WtjwYe_wFlMJigZH1x48BY2P8rU_eKm' },   // 드라이브 파일 이름: 기하 0202.직선과평면이이루는각(1)(B)
+  '기하 0202.직선과 평면이 이루는 각(2)(B)': { id: '1oodsDjjPESFmHsqpoadYqjtcuYLw0MA3', sol: '1Cls95m85LL_TkbjEocO6h9x344YnTlq5' },   // 드라이브 파일 이름: 기하 0202.직선과평면이이루는각(2)(B)
+  '기하 0203.삼수선정리(1)(B)': { id: '1VWN3dK5rOEYQnW1fIRlU_xztvWWm3AY-', sol: '14wCAr-6JA4aLlXGxpCNM7KhyzF8YTtri' },
+  '기하 0203.삼수선정리(2)(B)': { id: '1bO22DYFDCLOUoaNG6xnnRACDax26skRT', sol: '1dvwp8Vtmh9JGyKJ-SKh1Hb9CrH9AnKJp' },
+  '기하 0204.정사영(1)(B)': { id: '1yYrKoVN_CNJm0WFhFRRYEy0rSXYvuXbY', sol: '1m128n3HooSE0R5nQABxdVXz0Hm2-EhdJ' },
+  '기하 0204.정사영(2)(B)': { id: '1tvQ90QGpP4c9iFZyA4Jo66ciswUVG4Xb', sol: '1p5tRgewsI3SKXdSNkGRnYBAegy1FGWAF' },
+  '기하 0205.공간좌표(1)(B)': { id: '16hggKyNHbqbVgU2e2Bhc-wDUbwWbLfsS', sol: '105GzjRcQSMcw6Tr8QoDrDDx9kKoalOrU' },
+  '기하 0205.공간좌표(2)(B)': { id: '1UC3fdAdrYMwImcv-QMXPNUT8--a3effw', sol: '1lSIsnPl7N0xIBdSO_oKwNNl2NHCm_Irt' },
+  '기하 0206.구의 방정식(1)(B)': { id: '1sCyiMy0_L_t6fZ8YIuCJ_bNy1vHjFhPY', sol: '1w2gSX6pWQlVOkNvwZjDw0xcNwuApB-M_' },   // 드라이브 파일 이름: 기하 0206.구의방정식(1)(B)
+  '기하 0206.구의 방정식(2)(B)': { id: '1nGr_Ocw5AfW2WE25VOy93DyvlTIsMuTY', sol: '1FAF-oMJUSBsqE06xp2BXBPDR1OL8dL9l' },   // 드라이브 파일 이름: 기하 0206.구의방정식(2)(B)
+  '기하 0301.벡터의 뜻(1)(B)': { id: '1CLM9eXmgzKR9Jn9nDV-23XqxEabVJkn4', sol: '14hwCE2YAF0Yiqj4asqStebEv7cQhEqOW' },   // 드라이브 파일 이름: 기하 0301.벡터의뜻(1)(B)
+  '기하 0301.벡터의 뜻(2)(B)': { id: '1lELsEzxpay9xzPN0juMUb16wMLpbd3w9', sol: '1CqbAI9jm9339cDlY1IbM2U7eYosshUYn' },   // 드라이브 파일 이름: 기하 0301.벡터의뜻(2)(B)
+  '기하 0302.벡터의 실수배(1)(B)': { id: '1xuE6R1v9_iCYgCqtkkRqqCcEJZvrEcQx', sol: '1tHf72TFCC3NZGJyoX9oJDvSUqdx5buZ7' },   // 드라이브 파일 이름: 기하 0302.벡터의실수배(1)(B)
+  '기하 0302.벡터의 실수배(2)(B)': { id: '1XULmfaEfMn611pNtkXbQkyayJgIqE89N', sol: '1jXxieFx7P75hJgQC1qLdqiBM0Tk4tX2Y' },   // 드라이브 파일 이름: 기하 0302.벡터의실수배(2)(B)
+  '기하 0303.위치벡터(1)(B)': { id: '1NlJakqkKvgXZM93iQG7LMmkGgvuOjhDZ', sol: '15mAAWn1lJgkRGU8-A8oSYwiWIa_uVavA' },
+  '기하 0303.위치벡터(2)(B)': { id: '1Gy9M-FkbKzNK7eynLUbEA-h6XGHYxcDR', sol: '1Tyh7yfVlrv89qOA7y0oAmc5NuEiGITsN' },
+  '기하 0304.벡터의 성분(1)(B)': { id: '1j9aQ3a6JoqMMukEV0qxp8hW3mcoiuML3', sol: '1WX-80G28mdY-MkG3PE0ytmlr6CXVgs4V' },   // 드라이브 파일 이름: 기하 0304.벡터의성분(1)(B)
+  '기하 0304.벡터의 성분(2)(B)': { id: '1BDiAGmTKFig4qOZoSXccJuLMkMKn9MvV', sol: '1Lhzj0uGeOkzHjg5CHyZBuYV47JIHJ1gd' },   // 드라이브 파일 이름: 기하 0304.벡터의성분(2)(B)
+  '기하 0305.벡터의 내적(1)(B)': { id: '1d6u9fUREZP5EKKzFIfLAEThs1BLQAeDh', sol: '1Zph_dwGVssg5jfwCVzg7uOu3NgABj8Is' },   // 드라이브 파일 이름: 기하 0305.벡터의내적(1)(B)
+  '기하 0305.벡터의 내적(2)(B)': { id: '1j1Svh4x4TZaISayIHSSvu_4hKcEYrB5Z', sol: '1LZVOp2M0DCUEaYroDqV1I4RN4tHOO-0S' },   // 드라이브 파일 이름: 기하 0305.벡터의내적(2)(B)
+  '기하 0306.공간벡터의 내적(1)(B)': { id: '1eLIphQ-RyvaI3a8oGBu045ct5jd-12PW', sol: '1uUHay3fSyFIKD-gIsq8-LAux7FaNVZPf' },   // 드라이브 파일 이름: 기하 0306.공간벡터의내적(1)(B)
+  '기하 0306.공간벡터의 내적(2)(B)': { id: '1HAgXUu9lGYYd3R23FoLNLXjV0gzdADKP', sol: '1HjlaDPwoD8qsBP8fCyOvItU399qQFrEV' },   // 드라이브 파일 이름: 기하 0306.공간벡터의내적(2)(B)
+  '기하 0307.직선의 방정식(1)(B)': { id: '1o6y7P_7hcUJjwJXD3O-mT__Z97h0SfTZ', sol: '1dLz62I9MTCfD_tAJyXDchggK3PfbDOhF' },   // 드라이브 파일 이름: 기하 0307.직선의방정식(1)(B)
+  '기하 0307.직선의 방정식(2)(B)': { id: '1fMf_U7iJIirBxKlBPHTq0LrB_NiimKjc', sol: '1E-czt_TBRjl07HFhPuvCsCtJmGIaZjif' },   // 드라이브 파일 이름: 기하 0307.직선의방정식(2)(B)
+  '기하 0308.평면과 구의 방정식(1)(B)': { id: '1jnHatyu6tNpnKnL5lOCkX6POgWfNO-LW', sol: '1DEqyErjyJnklXoM-jT-BRt4OplB8UGkY' },   // 드라이브 파일 이름: 기하 0308.평면과구의방정식(1)(B)
+  '기하 0308.평면과 구의 방정식(2)(B)': { id: '1G51icplIrt7dHf2L-pljUGodBwDnOsUq', sol: '1nvW8zgB_NnGRJBW6dCD7eiZFOXcD_o1p' },   // 드라이브 파일 이름: 기하 0308.평면과구의방정식(2)(B)
 };
 
-/* 회차 수 — 기본 2회 · 값이 2보다 크면 그만큼, 1이면 1회차가 회차 번호 없는 `(B)`(v132 → v137 · v138 · v139). 실제 드라이브 PDF 파일 기준(v139):
+/* 회차 수 — 기본 2회 · 값이 2보다 크면 그만큼, 1이면 1회차가 회차 번호 없는 `(B)`(v132 → v137 · v138 · v139 · v146). 실제 드라이브 PDF 파일 기준(v146):
  *   · 공통수학2 0203 집합의 연산 (3)(B) 3종
  *   · 중3-2 0101 삼각비 (3)(B) 3종
  *   · 중3-1 0201 다항식의 곱셈 (3)(B) 3종  ← v128: (3)(B) PDF 가 올라와 3회차로 복귀
@@ -534,6 +584,7 @@ var DAILY_TEST_PDF_MAP = {
  *   · 중2-2 0501 경우의 수 3종  ← v133: (1)(B)~(3)(B) 3쌍 · 나머지 중2-2 15단원은 2회씩
  *   · 미적분1 22단원 모두 2회씩  ← v136: 추가 없음(기본 2회 그대로)
  *   · 확률과통계 16단원 모두 2회씩  ← v138: 추가 없음(기본 2회 그대로)
+ *   · 기하 18단원 모두 2회씩  ← v146: 추가 없음(기본 2회 그대로)
  * v126 에서 2회차로 되돌렸던 중3-1 0201 은 v128 에서 (3)(B) PDF 가 드라이브에 올라와(2026-12-28 14:01 KST)
  * 다시 3회차가 되었습니다(ClassIQ 27종 = 27쌍 완주).
  * 나중에 다른 단원도 (3)(B) PDF 가 생기면 DAILY_TEST_PDF_MAP 에 ID 를 넣거나
