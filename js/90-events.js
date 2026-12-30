@@ -151,7 +151,7 @@ function wire(){
   });
   $('#spNav').addEventListener('click', function(e){
     if (e.target.closest && e.target.closest('#btnSpStu')){ spStuOpen(); return; }   // v112 — 🗓️ 학생별 날짜 찍기
-    if (e.target.closest && e.target.closest('#btnSpOne')){ openMmOne(); return; }   // v149 — 🌅 1·2월 한눈에 (미라클+특강 2줄)
+    if (e.target.closest && e.target.closest('#btnSpOne')){ spOneToggle(); return; } // v151 — ❄️ 1·2월 한눈에 (특강만 · 정현+민지애 통합)
     var b = e.target.closest('[data-spnav]');
     if (!b) return;
     spNavGo(b.dataset.spnav);
@@ -170,6 +170,7 @@ function wire(){
   /* v149 — 🌅 미라클모닝 통합 일정표 · 1·2월 한눈에 */
   $('#mmNav').addEventListener('click', function(e){
     if (e.target.closest && e.target.closest('#btnMmOne')){ mmToggleOne(); return; }
+    if (e.target.closest && e.target.closest('#btnMmStu')){ mmStuOpen(); return; }   // v151 — 📅 학생별 날짜 찍기 (미라클모닝)
     var b = e.target.closest('[data-mmnav]');
     if (!b) return;
     mmNavGo(b.dataset.mmnav);
@@ -248,6 +249,29 @@ function wire(){
     if (jp){ spStuJump(jp.dataset.spstujump); return; }
   });
   $('#spStuMemo').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); spStuSave(); } });
+  /* v151 — 📅 미라클모닝 학생별 날짜 찍기 모달 (#mmStuModal) */
+  $('#mmStuClose').addEventListener('click', mmStuClose);
+  $('#mmStuCancel').addEventListener('click', mmStuClose);
+  $('#mmStuModal').addEventListener('click', function(e){ if (e.target === this) mmStuClose(); });
+  $('#mmStuSave').addEventListener('click', mmStuSave);
+  $('#mmStuQ').addEventListener('input', function(){ paintMmStuChips(); });
+  $('#mmStuQ').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); mmStuEnter(); } });
+  $('#mmStuChips').addEventListener('click', function(e){
+    var b = e.target.closest('[data-mmcand]');
+    if (b) mmStuPick(b.dataset.mmcand);
+  });
+  $('#mmStuAdd').addEventListener('click', function(){
+    var q = $('#mmStuQ'); var v = String((q && q.value) || '').trim();
+    if (v) mmStuPick(v);
+  });
+  $('#mmStuCal').addEventListener('click', function(e){
+    var d = e.target.closest('[data-mmstud]');
+    if (d){ mmStuToggle(d.dataset.mmstud); return; }
+    var nv = e.target.closest('[data-mmstunav]');
+    if (nv){ mmStuNav(nv.dataset.mmstunav); return; }
+    var jp = e.target.closest('[data-mmstujump]');
+    if (jp){ mmStuJump(jp.dataset.mmstujump); return; }
+  });
   // 특강일정 학생 칩 1탭 팝오버
   $('#spPopClose').addEventListener('click', spPopClose);
   $('#spPopStat').addEventListener('click', spPopToggleStat);
@@ -1190,6 +1214,8 @@ function wire(){
     if (e.key === 'Escape' && typeof DTT !== 'undefined' && DTT.modal){ e.preventDefault(); dttCloseModal(); return; }
     if (e.key === 'Escape' && typeof DTT !== 'undefined' && DTT.provOpen){ e.preventDefault(); dttProvClose(); return; }
     if (e.key === 'Escape' && typeof DTT !== 'undefined' && DTT.sel){ e.preventDefault(); dttCancelSel(); return; }
+    // v151 — 📅 미라클모닝 학생별 날짜 찍기 모달도 Esc 로 닫힙니다
+    if (e.key === 'Escape' && typeof MMSTU !== 'undefined' && MMSTU.open){ e.preventDefault(); mmStuClose(); return; }
     // v112 — 🗓️ 학생별 날짜 찍기 모달도 Esc 로 닫힙니다
     if (e.key === 'Escape' && typeof SPSTU !== 'undefined' && SPSTU.open){ e.preventDefault(); spStuClose(); return; }
     // v110 — ❄️ 특강 일정표 팝오버 · ＋ 추가 모달도 Esc 로 닫힙니다

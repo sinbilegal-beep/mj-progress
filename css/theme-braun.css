@@ -2146,3 +2146,20 @@ html[data-theme="braun"] .dnpchk:hover{background:#E3E2DC;border-color:#B9B8B2}
 html[data-theme="braun"] .dnpchk input{accent-color:#FF5500}
 html[data-theme="braun"] .dnp.off .dnpchk{background:#E3E2DC;border-color:#CFCEC8;color:#5B5B57}
 html[data-theme="braun"] .dnph{color:#5B5B57}
+
+/* ═══════════════ v151 — 🌅 미라클모닝 단독 한눈에 · 📅 학생별 날짜 찍기 · 정규 시간표 🌅 미라클 줄 (브라운 테마 · html[data-theme="braun"] 스코프만) */
+html[data-theme="braun"] .mmonetog.on,html[data-theme="braun"] .sponetog.on{background:#1C1C1E;border-color:#1C1C1E;color:#F2F1EC}
+html[data-theme="braun"] .mmone .mmtc{background:#F7F6F2;border-color:#D8CBAE;color:#6B5220}
+html[data-theme="braun"] .mmone .spn .mmtc{background:#E3E7EE;border-color:#BFD0E0;color:#234D7A}
+html[data-theme="braun"] table.mjtt tr.rmira th.ttc0{box-shadow:inset 3px 0 0 #C98A2E;background:#F3EEE2}
+html[data-theme="braun"] table.mjtt tr.rmira th.ttc0 b{color:#6B5220}
+html[data-theme="braun"] table.mjtt td.ttcell.mira{background:#FBF8F0}
+html[data-theme="braun"] table.mjtt td.ttcell.mira.today{background:#F3EEE2}
+html[data-theme="braun"] .ttdr.mira{background:#F3EEE2}
+html[data-theme="braun"] .ttdr.mira .pl{color:#6B5220}
+html[data-theme="braun"] .ttstu.mirastu .mmtc{background:#F7F6F2;border-color:#D8CBAE;color:#6B5220}
+html[data-theme="braun"] .ttmmnote{background:#F3EEE2;border-bottom-color:#CFCEC8;color:#6B5220}
+html[data-theme="braun"] .spnav .mmstubtn{background:#FF5500;border-color:#FF5500;color:#fff}
+html[data-theme="braun"] .spnav .mmstubtn:hover{background:#E04B00;border-color:#E04B00}
+html[data-theme="braun"] .spcand i{background:#E3E2DC;color:#33332F}
+html[data-theme="braun"] .spcand.on i{background:#F2F1EC;color:#1C1C1E}

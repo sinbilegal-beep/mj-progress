@@ -4489,3 +4489,57 @@ table.mjtt td.dtttd:hover{background:#f5f9ff}
   .dnpchk{font-size:12.5px;padding:6px 11px 6px 9px;min-height:36px}
   .dnpchk input{width:16px;height:16px}
 }
+
+/* ═══════════════ v151 — 🌅 미라클모닝 단독 1·2월 한눈에 · 📅 학생별 날짜 찍기 · 🕒 정규 시간표 시간 순서 (🌅 미라클 → ❄️ 특강 → 📅 정규)
+   · 기본 테마(네이비/화이트) 스타일. 브라운 색은 css/theme-braun.css 끝의 v151 블록에 있습니다.
+   · .mmone 은 이제 한 줄(🌅 미라클모닝 단독 · 특강 쪽은 spOne 이 특강만) — 넓고 시원하게 · 이름 옆 정/민 작은 배지(.mmtc) */
+.mmone .mmtc{display:inline-block;margin-left:2px;padding:0 2px;font-style:normal;font-size:8.5px;font-weight:800;line-height:1.25;vertical-align:.1em;
+  border-radius:3px;background:#fff;border:1px solid #ecd7a6;color:#8a5a0a;opacity:.85}
+.mmone .spn .mmtc{border-color:#bfd4f0;color:#1f4c8a}
+.mmonly .mmrow.mmam{padding:4px 5px}
+.mmonly .mmnames{gap:2px 6px}
+.mmonly .mmn{font-size:11.5px}
+.sponeblock .spbh{flex-wrap:wrap;row-gap:2px}
+.sponeblock .spbh .role{white-space:nowrap}
+.sponetog.on{background:#17324d;border-color:#17324d;color:#fff}
+.sponetog.on:hover{background:#1d4fd7;border-color:#1d4fd7}
+@media (max-width:768px){
+  /* 한 줄(미라클 단독 · 특강 단독) — 모바일 주별 카드: [날짜] [넓은 칸] */
+  .spwrow.spweek .mmday.mmone{display:grid;grid-template-columns:52px minmax(0,1fr);grid-template-areas:"h am";row-gap:4px;column-gap:6px;align-items:start}
+  .spwrow.spweek .mmday.mmone .spdh{grid-area:h}
+  .spwrow.spweek .mmday.mmone .mmrow.mmam,.spwrow.spweek .mmday.mmone .mmrow.mmpm{grid-area:am}
+  .mmone.mmonly.spday{min-height:60px}
+  .mmonly .mmn{font-size:12px}
+  #mmStuModal .mbody.spstubody{padding:4px 10px 4px}
+}
+@media (min-width:769px){
+  .mmone.spday{min-height:102px;padding:4px 5px 6px}
+  .mmone .mmrow{padding:3px 5px;gap:2px}
+  .mmone .mmlab{flex-wrap:wrap;white-space:normal;column-gap:4px;row-gap:0;font-size:9.5px;line-height:1.3;letter-spacing:-.2px}
+  .mmone .mmlab b{margin-left:0;padding-left:2px}
+  .mmone .mmnames{gap:2px 5px}
+  .mmone .mmn{font-size:11px}
+  .mmonly .mmn{font-size:11.5px}
+}
+/* 📅 정규 시간표 — 맨 위 🌅 미라클 줄 · ❄️ 특강 줄(13:00~16:00) · 📅 정규 줄(17:00~22:00) */
+table.mjtt tr.rmira th.ttc0{box-shadow:inset 3px 0 0 #e0a32e;background:#fffaf0}
+table.mjtt tr.rmira th.ttc0 b{color:#8a5a0a}
+table.mjtt td.ttcell.mira{background:#fffdf7}
+table.mjtt td.ttcell.mira.today{background:#fff7e6}
+.ttdr.mira{background:#fffaf0;border-radius:7px}
+.ttdr.mira .pl{color:#8a5a0a}
+.ttstu.mirastu .mmtc{display:inline-block;margin-left:3px;padding:0 3px;font-style:normal;font-size:9px;font-weight:800;line-height:1.3;border-radius:4px;
+  background:#fff;border:1px solid #ecd7a6;color:#8a5a0a;vertical-align:.1em}
+.ttstu.mirastu .mmstt{margin-left:3px;font-size:9.5px;font-weight:800;color:#1d6a35}
+.ttstu.mirastu.att b{color:#124a12}
+.ttstu.mirastu.abs b{color:#8794a6;text-decoration:line-through}
+.ttstu.mirastu.abs .mmstt{color:#8794a6}
+.ttstu.mirastu.late b{color:#7a4f05}
+.ttstu.mirastu.late .mmstt{color:#7a4f05}
+.ttmmnote{margin:0;padding:5px 12px;border-bottom:1px solid #eef2f7;background:#fffbf2;font-size:11px;font-weight:700;color:#8a6a2a;line-height:1.5}
+/* 📅 미라클모닝 학생별 날짜 찍기 모달 (#mmStuModal) — #spStuModal 의 달력·요약·고정바 스타일을 그대로 쓰고 버튼·칩만 보탬 */
+#mmStuModal .mbody.spstubody{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.spcand i{font-style:normal;font-size:9.5px;font-weight:800;color:#5d6f88;background:#e8eef7;border-radius:4px;padding:0 3px;margin-left:3px}
+.spcand.on i{background:#fff;color:#17324d}
+.spnav .mmstubtn{background:#b7791f;border-color:#b7791f}
+.spnav .mmstubtn:hover{background:#8a5a0a;border-color:#8a5a0a}

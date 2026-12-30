@@ -760,9 +760,36 @@ function ttCell(teacher, day, rank){
   return { reg: reg, ex: ex, exIn: exIn };
 }
 function ttRowLabel(rank){
-  if (rank === 0) return { t: '1부', a: '5시 · 17:00~20:00', b: '토 10시 · 10:00~13:00' };
-  if (rank === 1) return { t: '2부', a: '7시 · 19:00~22:00', b: '토 12시 · 12:00~15:00' };
-  return { t: '시간 미지정', a: '요일만 정해진 학생', b: '' };
+  // v151 — 하루 시간 순서(🌅 미라클 → ❄️ 특강 → 📅 정규)에 맞춰 정규 줄 이름표 앞에 📅 정규 를 붙입니다
+  if (rank === 0) return { t: '📅 정규 1부', a: '5시 · 17:00~20:00', b: '토 10시 · 10:00~13:00' };
+  if (rank === 1) return { t: '📅 정규 2부', a: '7시 · 19:00~22:00', b: '토 12시 · 12:00~15:00' };
+  return { t: '📅 정규 미지정', a: '요일만 정해진 학생', b: '' };
+}
+/* ───── v151 — 📅 정규 시간표 안의 🌅 미라클모닝 줄 (정현+민지애 통합 · 어느 선생님 반을 보든 같은 전체 명단) ─────
+ *  · 주간 기준: 이번 주(월~토)에 미라클모닝 기록이 있으면 이번 주, 없으면 1월 4일 개강주(MM_OPEN_MON) 의 같은 요일 날짜로 매칭.
+ *  · 기록이 한 주에도 없으면 각 선생님 표/카드 위에 `🌅 미라클모닝 — … 주 등록된 학생이 없습니다 · 🌅 미라클모닝 탭에서 등록하세요` 안내 한 줄.
+ */
+function ttMiracleBaseMon(){
+  var mon = spMonOf(todayYmd()), list = mmList();
+  for (var i = 0; i < list.length; i++) if (list[i] && list[i].date >= mon && list[i].date <= spAddDays(mon, 5)) return mon;
+  return MM_OPEN_MON;
+}
+function ttMiracleDateOf(day){ return spAddDays(ttMiracleBaseMon(), Math.max(0, DAYS.indexOf(day))); }
+function ttMiracleOf(day){ return mmOn(ttMiracleDateOf(day)); }
+function ttMiracleWeekLabel(){ var m = ttMiracleBaseMon(); return spFmtMD(m) + '~' + spFmtMD(spAddDays(m, 5)); }
+/** 🌅 미라클모닝 학생 한 명 — 이름 옆 정/민 작게 · 상태는 비예정만 작게 · 누르면 진도 조회 (data-name/data-teacher) */
+function ttMiraHtml(it){
+  var nm = String((it && it.name) || '');
+  var tchr = String((it && it.teacher) || '') || mmTeacherOf(nm);
+  var pre = tchr ? ttPrefixOf(tchr, nm) : '';
+  var st = mmNormStat(it && it.status);
+  var scls = (st === '출석') ? ' att' : (st === '결석' ? ' abs' : (st === '지각' ? ' late' : ''));
+  var tip = nm + ' · 🌅 미라클모닝' + (tchr ? ' (' + tchr + ')' : '') + ' · ' + st + (it && it.memo ? ' · ' + it.memo : '') + ' — 누르면 진도 조회로 이동';
+  return '<div class="ttstu mirastu' + scls + '" data-name="' + esc(nm) + '" data-teacher="' + esc(tchr) + '" role="button" tabindex="0" title="' + esc(tip) + '">' +
+    (pre ? '<i class="sc">' + esc(pre) + '</i> ' : '') + '<b>' + esc(nm) + '</b>' +
+    (tchr ? '<em class="mmtc" title="' + esc(tchr + ' 선생님 반') + '">' + esc(mmTchrChar(tchr)) + '</em>' : '') +
+    (st === '출석' ? '<span class="mmstt">✓</span>' : (st === '지각' ? '<span class="mmstt">지각</span>' : (st === '결석' ? '<span class="mmstt">결석</span>' : ''))) +
+  '</div>';
 }
 /** 학생 한 명 — 학교학년 이름 (누르면 진도 조회) · v116 mk: 같은 날 정규 수업 + 보강이면 이름 옆에 작은 +보강 배지 */
 function ttStuHtml(teacher, name, mk){
@@ -825,7 +852,7 @@ function ttBlockHtml(teacher){
       (L.b ? '<span>' + L.b + '</span>' : '') + '</th>' + cells + '</tr>';
   }
   var anyUn = DAYS.some(function(d){ var c = ttCell(teacher, d, 2); return c.reg.length || c.ex.length; });
-  // ❄️ 특강 줄 (v55) — 그 요일 특강 수강생이 한 명이라도 있으면 추가
+  // ❄️ 특강 줄 (v55) — 그 요일 특강 수강생이 한 명이라도 있으면 추가 (v151 — 🌅 미라클 줄 다음 · 📅 정규 줄 앞)
   var anySp = spMode() && DAYS.some(function(d){ return ttSpecialOf(teacher, d).length; });
   function rowSp(){
     var cells = DAYS.map(function(d){
@@ -835,6 +862,16 @@ function ttBlockHtml(teacher){
     }).join('');
     return '<tr class="rsp"><th class="ttc0"><b>❄️ 특강</b><span>13:00~16:00</span></th>' + cells + '</tr>';
   }
+  // v151 — 🌅 미라클 줄 (맨 위 · 하루 시간 순서 09:00~12:00) — 정현+민지애 통합 전체 명단 · 어느 선생님 반을 보든 같습니다
+  var anyMira = DAYS.some(function(d){ return ttMiracleOf(d).length; });
+  function rowMira(){
+    var cells = DAYS.map(function(d){
+      var list = ttMiracleOf(d);
+      var inner = list.map(ttMiraHtml).join('');
+      return '<td class="ttcell mira' + (d === td ? ' today' : '') + (inner ? '' : ' empty') + '">' + inner + '</td>';
+    }).join('');
+    return '<tr class="rmira"><th class="ttc0"><b>🌅 미라클</b><span>09:00~12:00</span><span>' + ttMiracleWeekLabel() + ' 주 · 통합</span></th>' + cells + '</tr>';
+  }
   var spN = 0;
   DAYS.forEach(function(d){ spN += ttSpecialOf(teacher, d).length; });
   return '<div class="ttblock" data-teacher="' + esc(teacher) + '">' +
@@ -843,30 +880,38 @@ function ttBlockHtml(teacher){
       (exN ? '<span class="st ex">보강 <b>' + exN + '</b>명</span>' : '') +
       (spN ? '<span class="st sp">특강 <b>' + spN + '</b>명</span>' : '') +
     '</div>' +
+    (!anyMira ? '<div class="ttmmnote">🌅 미라클모닝 — ' + ttMiracleWeekLabel() + ' 주 등록된 학생이 없습니다 · 🌅 미라클모닝 탭에서 등록하세요</div>' : '') +
     '<table class="mjtt"><colgroup><col class="c0">' + DAYS.map(function(){ return '<col>'; }).join('') + '</colgroup>' +
-    '<thead>' + head + '</thead><tbody>' + row(0) + row(1) + (anyUn ? row(2) : '') + (anySp ? rowSp() : '') + '</tbody></table>' +
+    '<thead>' + head + '</thead><tbody>' + rowMira() + (anySp ? rowSp() : '') + row(0) + row(1) + (anyUn ? row(2) : '') + '</tbody></table>' +
   '</div>';
 }
 /** 선생님 한 분 시간표 — 모바일: 요일별 세로 카드 */
 function ttCardsBlockHtml(teacher){
   var today = todayYmd(), td = dayOfDate(today);
   var cnt = ttBlockCounts(teacher), regN = cnt.reg, exN = cnt.ex;
+  var anyMira = DAYS.some(function(d){ return ttMiracleOf(d).length; });
   var cards = DAYS.map(function(d){
     var spList = spMode() ? ttSpecialOf(teacher, d) : [];
+    var miraList = ttMiracleOf(d);   // v151 — 🌅 미라클모닝 (정현+민지애 통합 · 어느 선생님 카드든 같은 명단)
     var n = rosterOfDay(teacher, d).length + ttExtrasOf(teacher, d).filter(function(e){ return !e.inReg; }).length + spList.length;   // v116 — 같은 날 정규 수업일 보강은 두 번 세지 않음
-    var parts = '';
+    var regParts = '';
     [0, 1, 2].forEach(function(rank){
       var c = ttCell(teacher, d, rank);
       if (!c.reg.length && !c.ex.length) return;
       var L = ttRowLabel(rank);
       var sub = (rank === 2) ? '요일만' : partLabel(d, rank + 1);
-      parts += '<div class="ttdr"><span class="pl">' + L.t + '<i>' + esc(sub) + '</i></span>' +
+      regParts += '<div class="ttdr"><span class="pl">' + L.t + '<i>' + esc(sub) + '</i></span>' +
         '<div class="ttdv">' + ttCellHtml(teacher, d, rank) + '</div></div>';
     });
-    if (spList.length){
-      parts += '<div class="ttdr sp"><span class="pl">❄️ 특강<i>13:00~16:00</i></span>' +
-        '<div class="ttdv">' + spList.map(function(nm){ return ttStuHtml(teacher, nm); }).join('') + '</div></div>';
-    }
+    var miraPart = miraList.length
+      ? '<div class="ttdr mira"><span class="pl">🌅 미라클<i>09:00~12:00</i></span>' +
+        '<div class="ttdv">' + miraList.map(ttMiraHtml).join('') + '</div></div>'
+      : '';
+    var spPart = spList.length
+      ? '<div class="ttdr sp"><span class="pl">❄️ 특강<i>13:00~16:00</i></span>' +
+        '<div class="ttdv">' + spList.map(function(nm){ return ttStuHtml(teacher, nm); }).join('') + '</div></div>'
+      : '';
+    var parts = miraPart + spPart + regParts;   // v151 — 하루 시간 순서: 🌅 미라클 → ❄️ 특강 → 📅 정규
     return '<div class="ttdc' + (d === td ? ' today' : '') + '">' +
       '<div class="ttdh"><b>' + d + '</b><span class="d">' + esc(mdDot(ttWeekDate(d))) + '</span>' +
         (d === td ? '<span class="tdy">오늘</span>' : '') +
@@ -878,7 +923,9 @@ function ttCardsBlockHtml(teacher){
     '<div class="ttbh"><b>' + esc(teacher) + '</b><span class="role">선생님</span>' +
       '<span class="st">재원생 <b>' + regN + '</b>명</span>' +
       (exN ? '<span class="st ex">보강 <b>' + exN + '</b>명</span>' : '') +
-    '</div>' + cards + '</div>';
+    '</div>' +
+    (!anyMira ? '<div class="ttmmnote">🌅 미라클모닝 — ' + ttMiracleWeekLabel() + ' 주 등록된 학생이 없습니다 · 🌅 미라클모닝 탭에서 등록하세요</div>' : '') +
+    cards + '</div>';
 }
 function paintTTF(){
   var wrap = $('#ttF');
@@ -1444,6 +1491,7 @@ function spOffToggle(date){
   try { paintSpSched(); } catch (e) {}
   try { if (typeof paintMmSched === 'function') paintMmSched(); } catch (eMM) {}   // v149 — 🌅 미라클모닝 칸에도 쉬는 날 바로 반영
   try { if (typeof SPSTU !== 'undefined' && SPSTU && SPSTU.open){ paintSpStuCal(); paintSpStuSum(); } } catch (e2) {}
+  try { if (typeof MMSTU !== 'undefined' && MMSTU && MMSTU.open){ paintMmStuCal(); paintMmStuSum(); } } catch (e3) {}   // v151 — 미라클모닝 달력에도 쉬는 날 바로 반영
   return spOffLabelOf(st, ds);
 }
 /** 이 계절(2026-12 ~ 2027-02)에 지금 켜져 있는 쉬는 날 목록 [{date, label}] — 날짜 오름차순 */
@@ -1526,12 +1574,14 @@ function ttSubSet(sub){
 /** 오늘의 수업 입력 `❄️ 특강` 필터의 「특강 일정표 열기 →」 — 지금 보는 날짜가 있는 주로 이동 */
 function openSpSchedFromInput(){
   S.ttSub = 'sp';
+  S.spOne = false;   // v151 — 특강 1·2월 한눈에를 보던 중이어도 그 날짜가 있는 주의 일정표(주별)로 이동
   if (S.date) S.spSchedMon = spMonOf(S.date);
   showTab('tt');
   renderTT();
 }
 /** 특강 일정표 4주 이동 — dir: '1' | '-1' | 'open'(1월 4일 개강주) | 'today'(이번 주) */
 function spNavGo(dir){
+  S.spOne = false;   // v151 — 주 이동·1·2월 전체·이번 주로 는 특강 주별/블록 일정표로 (한눈에에서 빠져나옴)
   var start = spRangeStart();
   if (dir === '1') S.spSchedMon = spAddDays(start, SP_WEEKS * 7);
   else if (dir === '-1') S.spSchedMon = spAddDays(start, -SP_WEEKS * 7);
@@ -1643,12 +1693,72 @@ function spSchedRefocus(act){
     });
   } catch (e) {}
 }
+/* ───── v151 — ❄️ 특강 1·2월 한눈에 (특강만 · 8주 두 블록 · 정현+민지애 통합 · S.ttF 필터) ─────
+ *  · 특강 일정표 nav `❄️ 1·2월 한눈에`(#btnSpOne · S.spOne) — 1월 4일 개강주부터 8주를 1월·2월 두 블록으로.
+ *  · 날짜 칸에는 특강 학생만(정현+민지애 통합 · 이름 옆 정/민 작게 · 결석 취소선 · 보강 점선 밑줄 · N명) — 🌅 미라클모닝 줄 없음.
+ *  · 날짜 칸을 누르는 기능은 없음(보기 전용) — 넣고 고치려면 주별 특강 일정표(1·2월 전체 · 이전/다음) 로. 쉬는 날 빗금 그대로.
+ */
+function spOneDayHtml(date, ts){
+  var wd = dayOfDate(date) || '', offLbl = spOffLabel(date), today = todayYmd();
+  var items = [];
+  (ts || []).forEach(function(t){
+    spSchedOn(date, t).forEach(function(x){
+      if (x && x.student) items.push({ teacher: t, student: x.student, kind: x.kind, status: x.status, memo: x.memo || '' });
+    });
+  });
+  items.sort(function(a, b){ return a.student < b.student ? -1 : (a.student > b.student ? 1 : 0); });
+  var names = items.map(function(x){
+    var cls = (x.status === '결석' ? ' abs' : '') + (x.kind === '보강' ? ' ex' : '');
+    var tc = mmTchrChar(x.teacher);
+    return '<i class="mmn spn' + cls + '" title="' + esc(x.student + ' (' + x.teacher + ') · ' + (x.kind === '보강' ? '보강' : '정규') + ' · ' + (x.status === '결석' ? '결석' : '예정') + (x.memo ? ' · ' + x.memo : '')) + '">' +
+      esc(x.student) + (tc ? '<b class="mmtc">' + esc(tc) + '</b>' : '') + '</i>';
+  }).join('');
+  return '<div class="spday mmday mmone spone' + (date === today ? ' today' : '') + (offLbl ? ' off' : '') + '" data-spone="' + esc(date) + '">' +
+    '<div class="spdh"><span class="d">' + spFmtMD(date) + '</span><span class="w">' + wd + '</span>' +
+      (date === today ? '<span class="tdy">오늘</span>' : '') +
+      (offLbl ? '<span class="mmofflbl">' + esc(offLbl) + '</span>' : '') + '</div>' +
+    '<div class="mmrow mmpm"><div class="mmlab"><span class="ml">❄️ 오후 특강</span><b>' + items.length + '명</b></div>' +
+      '<div class="mmnames">' + (names || '<span class="mmnone">—</span>') + '</div></div>' +
+  '</div>';
+}
+function spOneBlockHtml(bStart, today, ts){
+  var headCells = '<div class="spwc0">주</div>' + DAYS.map(function(d){ return '<div class="spwd">' + d + '</div>'; }).join('');
+  var weeks = '';
+  for (var w = 0; w < SP_BLOCK_WEEKS; w++){
+    var wMon = spAddDays(bStart, w * 7), wSat = spAddDays(wMon, 5), cells = '';
+    for (var i = 0; i < 6; i++) cells += spOneDayHtml(spAddDays(wMon, i), ts);
+    weeks += '<div class="spwrow mmwrow spweek" data-week="' + w + '">' +
+      '<div class="spwc0"><b>' + (w === 0 ? '1주' : (w + 1) + '주') + '</b><span class="r">' + spFmtMD(wMon) + '~' + spFmtMD(wSat) + '</span></div>' +
+      cells + '</div>';
+  }
+  return '<div class="spmonth mmmonth" data-mstart="' + esc(bStart) + '">' +
+    '<div class="spmh"><b>' + spMonthName(bStart) + '</b><span class="r">' + spFmtMD(bStart) + '~' + spFmtMD(spAddDays(bStart, SP_BLOCK_WEEKS * 7 - 2)) + '</span></div>' +
+    '<div class="spweeks"><div class="spwrow spwhead">' + headCells + '</div>' + weeks + '</div></div>';
+}
+function spOneCountInRange(ts){
+  var from = SP_OPEN_MON, to = spAddDays(SP_OPEN_MON, SP_WEEKS * 7 - 1), n = 0;
+  (ts || []).forEach(function(t){ spSchedOf(t).forEach(function(x){ if (x && x.date >= from && x.date <= to) n++; }); });
+  return n;
+}
+function spOneToggle(on){
+  var want = (on === undefined) ? !S.spOne : !!on;
+  S.spOne = want;
+  if (want) S.spSchedMon = SP_OPEN_MON;
+  paintSpSched();
+  return S.spOne;
+}
 function paintSpSched(){
   var box = $('#spGrid');
   if (!box) return;
-  var start = spRangeStart();
+  var one = !!S.spOne;   // v151 — ❄️ 특강 1·2월 한눈에 (특강만)
+  var start = one ? SP_OPEN_MON : spRangeStart();
   var rangeEl = $('#spRange');
   if (rangeEl) rangeEl.textContent = spFmtMD(start) + ' ~ ' + spFmtMD(spAddDays(start, SP_WEEKS * 7 - 2));
+  var oneBtn = $('#btnSpOne');
+  if (oneBtn){
+    oneBtn.classList.toggle('on', one);
+    if (oneBtn.setAttribute) oneBtn.setAttribute('aria-pressed', one ? 'true' : 'false');
+  }
   var offBar = $('#spOffBar');
   if (offBar) offBar.innerHTML = spOffBarHtml();
   var ts = ttTeacherList();
@@ -1666,6 +1776,17 @@ function paintSpSched(){
     return;
   }
   if (emp) emp.classList.add('hidden');
+  if (one){
+    var today = todayYmd(), blocks = '';
+    for (var b = 0; b < Math.ceil(SP_WEEKS / SP_BLOCK_WEEKS); b++){
+      blocks += spOneBlockHtml(spAddDays(SP_OPEN_MON, b * SP_BLOCK_WEEKS * 7), today, list);
+    }
+    box.innerHTML = '<div class="spblock sponeblock">' +
+      '<div class="spbh"><b>❄️ 특강 1·2월 한눈에</b><span class="role">' + (f === '전체' ? '정현 + 민지애 통합' : esc(f) + ' 선생님') + '</span>' +
+        '<span class="st">1·2월 특강 <b>' + spOneCountInRange(list) + '</b>건</span></div>' +
+      '<div class="spmonths">' + blocks + '</div></div>';
+    return;
+  }
   var act = spActiveQuick();
   box.innerHTML = list.map(function(t){ return spSchedBlockHtml(t, start); }).join('');
   spSchedRefocus(act);
@@ -2421,8 +2542,8 @@ function spStuSave(){
 }
 
 
-/* ═════════════════ v149 — 🌅 미라클모닝 통합 일정표 + 1·2월 한눈에 (오전 미라클 / 오후 특강 2줄)
- * 🕒 시간표 탭 세 번째 서브탭 `🌅 미라클모닝` — 정현 + 민지애 두 반이 한 달력(통합).
+/* ═════════════════ v149 — 🌅 미라클모닝 통합 일정표 + v151 — 미라클모닝 단독 1·2월 한눈에 · 📅 학생별 날짜 찍기
+ * 🕒 시간표 탭 서브탭 `🌅 미라클모닝` (v151 서브탭 순서: 🌅 미라클모닝 | ❄️ 특강 일정표 | 📅 정규 시간표) — 정현 + 민지애 두 반이 한 달력(통합).
  *  · 데이터: S.miracleSched = [{date, name, teacher, status, memo}] — 부팅 응답(res.miracleSched · 통합 · 역할 무관)
  *  · 저장: apiMiracleSave({ op:'add'|'update'|'delete'|'copyWeek', ... }) → 응답 items 로 S.miracleSched 교체.
  *    화면 먼저(낙관적) → 실패 때만 되돌림 + 안내.
@@ -2431,8 +2552,10 @@ function spStuSave(){
  *  · 주 행 `↺ 지난주 복사`: 직전 주(월~토) 명단을 이 주로(이미 있으면 건너뜀 · 상태 예정 초기화).
  *  · 쉬는 날: 특강 일정표와 같은 spOffLabel/spOffToggle(localStorage mj_sp_off_v1) · 칸 전체에 옅게 표시.
  *  · 상단 요약(#mmSum): 학생별 누적 등원 횟수(결석 제외).
- *  · 1·2월 한눈에(#btnMmOne · 특강 일정표 nav 의 #btnSpOne): 1월 4일 개강주부터 8주를 1월·2월 두 블록으로 —
- *    날짜 칸마다 윗줄 `🌅 오전 미라클`(N명 · 정현+민지애 통합) / 아랫줄 `❄️ 오후 특강`(N명 · 정현+민지애 통합) 두 줄.
+ *  · v151 1·2월 한눈에(#btnMmOne): 1월 4일 개강주부터 8주를 1월·2월 두 블록으로 — 날짜 칸마다 `🌅 미라클모닝`만 넓게 단독
+ *    (정현+민지애 통합 · 이름 옆 정/민 작게 · N명 · 쉬는 날 음영 그대로 · ❄️ 오후 특강 줄 제거).
+ *  · v151 📅 학생별 날짜 찍기(#btnMmStu → #mmStuModal · MMSTU): 재원생 전체(통합) 고르고 1·2월 달력(월~토 · 2027-01-04~02.27)에서
+ *    날짜만 톡톡 → 바뀐 날짜만 apiMiracleSave(op add dates[] · op delete)로 순차 저장. 주간 빠른 입력 · 상태 순환 · × 삭제 그대로.
  */
 var MM_OPEN_MON = '2027-01-04';   // 1월 4일 개강주 (월요일)
 var MM_WEEKS = 8;                 // 1·2월 한눈에 = 8주 (월~토)
@@ -2604,39 +2727,25 @@ function mmSumHtml(){
       (t ? '<i>' + esc(mmTchrChar(t)) + '</i>' : '') + ' <b>' + cmap[n].total + '회</b></span>';
   }).join('');
 }
-/** 통합 2줄 칸 — 윗줄 🌅 오전 미라클(정현+민지애) / 아랫줄 ❄️ 오후 특강(정현+민지애) */
+/** v151 — 🌅 미라클모닝 단독 칸 (정현+민지애 통합 · 이름 옆 정/민 작게 · 넓고 시원하게 · ❄️ 오후 특강 줄 없음) */
 function mmOneDayHtml(date){
   var wd = dayOfDate(date) || '';
   var offLbl = spOffLabel(date);
   var today = todayYmd();
   var mm = mmOn(date);
-  var sp = [], seen = {};
-  ttTeacherList().forEach(function(t){
-    spSchedOn(date, t).forEach(function(x){
-      if (!x || !x.student || seen[x.student]) return;
-      seen[x.student] = 1;
-      sp.push({ teacher: t, student: x.student, kind: x.kind, status: x.status, memo: x.memo || '' });
-    });
-  });
-  sp.sort(function(a, b){ return a.student < b.student ? -1 : (a.student > b.student ? 1 : 0); });
   var mmNames = mm.map(function(it){
     var st = mmNormStat(it.status);
+    var tc = mmTchrChar(it.teacher || mmTeacherOf(it.name));
     return '<i class="mmn mmn-' + mmStatCls(st) + '" title="' + esc(it.name + (it.teacher ? ' (' + it.teacher + ')' : '') + ' · ' + st + (it.memo ? ' · ' + it.memo : '')) + '">' +
-      esc(it.name) + (st === '출석' ? '✓' : (st === '지각' ? '·지' : (st === '결석' ? '·결' : ''))) + '</i>';
+      esc(it.name) + (tc ? '<b class="mmtc" title="' + esc((it.teacher || mmTeacherOf(it.name)) + ' 선생님 반') + '">' + esc(tc) + '</b>' : '') +
+      (st === '출석' ? '✓' : (st === '지각' ? '·지' : (st === '결석' ? '·결' : ''))) + '</i>';
   }).join('');
-  var spNames = sp.map(function(x){
-    var cls = (x.status === '결석' ? ' abs' : '') + (x.kind === '보강' ? ' ex' : '');
-    return '<i class="mmn spn' + cls + '" title="' + esc(x.student + ' (' + x.teacher + ') · ' + (x.kind === '보강' ? '보강' : '정규') + ' · ' + (x.status === '결석' ? '결석' : '예정') + (x.memo ? ' · ' + x.memo : '')) + '">' +
-      esc(x.student) + '</i>';
-  }).join('');
-  return '<div class="spday mmday mmone' + (date === today ? ' today' : '') + (offLbl ? ' off' : '') + '" data-mmone="' + esc(date) + '">' +
+  return '<div class="spday mmday mmone mmonly' + (date === today ? ' today' : '') + (offLbl ? ' off' : '') + '" data-mmone="' + esc(date) + '">' +
     '<div class="spdh"><span class="d">' + spFmtMD(date) + '</span><span class="w">' + wd + '</span>' +
       (date === today ? '<span class="tdy">오늘</span>' : '') +
       (offLbl ? '<span class="mmofflbl">' + esc(offLbl) + '</span>' : '') + '</div>' +
-    '<div class="mmrow mmam"><div class="mmlab"><span class="ml">🌅 오전 미라클</span><b>' + mm.length + '명</b></div>' +
+    '<div class="mmrow mmam"><div class="mmlab"><span class="ml">🌅 미라클모닝</span><b>' + mm.length + '명</b></div>' +
       '<div class="mmnames">' + (mmNames || '<span class="mmnone">—</span>') + '</div></div>' +
-    '<div class="mmrow mmpm"><div class="mmlab"><span class="ml">❄️ 오후 특강</span><b>' + sp.length + '명</b></div>' +
-      '<div class="mmnames">' + (spNames || '<span class="mmnone">—</span>') + '</div></div>' +
   '</div>';
 }
 function mmOneBlockHtml(bStart, today){
@@ -2703,8 +2812,8 @@ function paintMmSched(){
       blocks += mmOneBlockHtml(spAddDays(MM_OPEN_MON, b * MM_BLOCK_WEEKS * 7), today);
     }
     box.innerHTML = '<div class="spblock mmoneblock">' +
-      '<div class="spbh"><b>🌅 미라클모닝 · ❄️ 특강 1·2월 한눈에</b><span class="role">정현 + 민지애 통합</span>' +
-        '<span class="st">오전 미라클 <b>' + mmTotalInRange() + '</b>건 · 오후 특강 <b>' + spTotalInRange() + '</b>건</span></div>' +
+      '<div class="spbh"><b>🌅 미라클모닝 1·2월 한눈에</b><span class="role">정현 + 민지애 통합</span>' +
+        '<span class="st">1·2월 미라클모닝 <b>' + mmTotalInRange() + '</b>건</span></div>' +
       '<div class="spmonths">' + blocks + '</div></div>';
   } else {
     var act = mmActiveQuick();
@@ -2818,6 +2927,386 @@ function openMmOne(){
   showTab('tt');
   renderTT();
 }
+/* ═════════════════ v151 — 📅 미라클모닝 학생별 날짜 찍기 모달 (#mmStuModal)
+ *  · 진입: 🌅 미라클모닝 상단 툴바 `📅 학생별 날짜 찍기` (#btnMmStu) → #mmStuModal
+ *  · ① 학생 1명(재원생 전체 · 정현+민지애 통합 · 이름·초성 칩 · 명단에 없는 이름 직접 입력 + Enter)
+ *    → 고르면 그 학생의 기존 미라클모닝 날짜가 1·2월 달력에 미리 켜집니다(상태·메모 표시 · 결석 점)
+ *  · ② 1·2월 달력(월~토 · 2027-01-04~02-27) 클릭 = 0ms 즉시 토글 — 기존 등록 해제 = 삭제 예정(−) · 새 날짜 = 추가 예정(＋)
+ *    · 쉬는 날 빈칸은 추가 안 됨(안내 토스트) · 이미 등록된 날짜는 해제/재체크 가능 · 일요일 칸 없음 · 범위 밖 날짜는 빈칸
+ *  · ③ 저장: 화면에 0ms 낙관적 반영 → 바뀐 날짜(diff)만 기존 apiMiracleSave 로 순차 저장
+ *    — 추가 N일은 op:'add'(dates:[…] · names:[학생]) 1회 · 삭제 M일은 날짜마다 op:'delete'({date, name}) · 실패하면 스냅샷 복구 + 안내 토스트
+ *  · 기존 주간 빠른 입력(.mmqin) · 상태 순환 · × 삭제 · ↺ 지난주 복사 는 그대로. 서버(gs/) 변경 0 · 시트 변경 0.
+ */
+var MMSTU = { open: false, name: '', sel: {}, months: [] };
+var MM_TERM_START = '2027-01-04', MM_TERM_END = '2027-02-27';
+
+/** 재원생 전체 (정현+민지애 통합 · 휴원생 제외 · 이름 순서는 선생님DB·반 순서) */
+function mmStuCandidates(){
+  var out = [], seen = {};
+  ttAllData().forEach(function(stu){
+    if (!stu || !stu.name || stu.status === 'won') return;
+    if (seen[stu.name]) return;
+    seen[stu.name] = 1; out.push(stu.name);
+  });
+  return out;
+}
+/** 그 학생의 기존 미라클모닝 날짜 지도 {date: item} — v151: 1·2월 달력 범위(2027-01-04~02-27) 안의 날짜만 (범위 밖 기록은 보이지도 지워지지도 않음) */
+function mmStuOrigMap(name){
+  var out = {}, list = mmList();
+  var nm = String(name || MMSTU.name || '');
+  if (!nm) return out;
+  for (var i = 0; i < list.length; i++){
+    var it = list[i];
+    if (!it || it.name !== nm || !it.date) continue;
+    if (it.date < MM_TERM_START || it.date > MM_TERM_END) continue;
+    out[it.date] = it;
+  }
+  return out;
+}
+function mmStuDefaultMonth(){
+  if (S.mmMon && /^\d{4}-\d{2}-\d{2}$/.test(S.mmMon)) return spStuMonthOf(mmRangeStart());
+  return spStuMonthOf(MM_OPEN_MON);
+}
+/** 지금 달력에 보여 줄 달들 — PC·모바일 모두 연속 2개월 [기준달, 다음달] (PC 가로 2열 · 모바일 위아래) */
+function mmStuMonths(){
+  var base = (MMSTU.months && MMSTU.months[0]) || spStuMonthOf(MM_OPEN_MON);
+  return [base, spStuMonthAdd(base, 1)];
+}
+/** 그 학생의 누적 등원 횟수(결석 제외) */
+function mmStuTotalOf(name){ var cm = mmCountMap(); var o = cm[String(name || MMSTU.name || '')]; return (o && o.total) || 0; }
+/** 선택(sel)과 기존 등록(orig)의 차이 — adds: 새로 추가할 날짜 · dels: 삭제할 날짜 · n: 최종 선택 일수 */
+function mmStuDiff(){
+  if (!MMSTU.name) return { adds: [], dels: [], n: 0 };
+  var orig = mmStuOrigMap(MMSTU.name), sel = MMSTU.sel || {}, adds = [], dels = [], n = 0;
+  Object.keys(sel).sort().forEach(function(d){ n++; if (!orig[d]) adds.push(d); });
+  Object.keys(orig).sort().forEach(function(d){ if (!sel[d]) dels.push(d); });
+  return { adds: adds, dels: dels, n: n };
+}
+
+/* ───── 그리기 ───── */
+function paintMmStuChips(){
+  var box = $('#mmStuChips'); if (!box) return;
+  var qEl = $('#mmStuQ'); var q = (qEl && qEl.value) || '';
+  var cand = mmStuCandidates();
+  var list = cand.filter(function(n){ return mpMatch(n, q); });
+  var html = list.map(function(n){
+    var on = (MMSTU.name === n);
+    var t = mmTeacherOf(n);
+    return '<button type="button" class="spcand mmcand' + (on ? ' on' : '') + '" data-mmcand="' + esc(n) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      esc(n) + (t ? '<i>' + esc(mmTchrChar(t)) + '</i>' : '') + '</button>';
+  }).join('');
+  if (!list.length) html = '<div class="spnone">' + (String(q).trim()
+    ? '명단에 없습니다 — 아래 <b>‘' + esc(String(q).trim()) + '’ 이름으로 선택</b> 또는 Enter 로 그대로 고를 수 있습니다.'
+    : '재원생이 없습니다. 이름을 직접 적어 주세요.') + '</div>';
+  box.innerHTML = html;
+  var addBtn = $('#mmStuAdd');
+  if (addBtn){
+    var qq = String(q || '').trim();
+    var exact = cand.indexOf(qq) >= 0;
+    if (qq && !exact){
+      addBtn.innerHTML = '＋ ‘' + esc(qq) + '’ 이름으로 선택';
+      addBtn.classList.remove('hidden');
+    } else {
+      addBtn.innerHTML = '＋ 이름으로 선택';
+      addBtn.classList.add('hidden');
+    }
+  }
+}
+function paintMmStuSum(){
+  var el = $('#mmStuSum');
+  var diff = mmStuDiff();
+  var totHtml = MMSTU.name ? ' <span class="tot">누적 등원 ' + mmStuTotalOf(MMSTU.name) + '회</span>' : '';
+  if (el){
+    if (!MMSTU.name){
+      el.innerHTML = '학생을 먼저 골라 주세요';
+      el.classList.add('none');
+    } else if (diff.adds.length || diff.dels.length){
+      var ps = [];
+      if (diff.adds.length) ps.push('<span class="plus">+' + diff.adds.length + ' 추가</span>');
+      if (diff.dels.length) ps.push('<span class="minus">-' + diff.dels.length + ' 삭제</span>');
+      el.innerHTML = '<b>' + esc(MMSTU.name) + '</b> · 선택 ' + diff.n + '일 <span class="chg">(' + ps.join(' · ') + ')</span>' + totHtml;
+      el.classList.remove('none');
+    } else {
+      el.innerHTML = '<b>' + esc(MMSTU.name) + '</b> · 선택 ' + diff.n + '일 <span class="chg">(변경 없음)</span>' + totHtml;
+      el.classList.add('none');
+    }
+  }
+  var btn = $('#mmStuSave');
+  if (btn) btn.disabled = (!MMSTU.name || (!diff.adds.length && !diff.dels.length));
+  var one = $('#mmStuOne');
+  if (one){
+    if (MMSTU.name){
+      var t = mmTeacherOf(MMSTU.name);
+      one.innerHTML = '✓ ' + esc(MMSTU.name) + (t ? ' <i>' + esc(t) + ' 선생님</i>' : ' <i>통합 선택</i>');
+      one.classList.add('on');
+    } else {
+      one.innerHTML = '아직 선택 안 함';
+      one.classList.remove('on');
+    }
+  }
+}
+function mmStuCellHtml(ds, d, origIt, today){
+  var inSel = !!MMSTU.sel[ds];
+  var offLbl = spOffLabel(ds);
+  var cls = 'spstuc';
+  if (origIt) cls += ' orig';
+  if (!origIt && inSel) cls += ' add';
+  if (origIt && !inSel) cls += ' del';
+  if (inSel) cls += ' on';
+  if (origIt && origIt.status === '결석') cls += ' abs';
+  if (offLbl) cls += ' off';
+  if (ds === today) cls += ' today';
+  var sm = '';
+  if (origIt){
+    if (origIt.status && origIt.status !== '예정') sm = origIt.status;
+    else if (origIt.memo) sm = String(origIt.memo).substring(0, 4);
+  }
+  var tg = '';
+  if (!origIt && inSel) tg = '＋';
+  else if (origIt && !inSel) tg = '−';
+  var tip = spDateTitle(ds);
+  if (offLbl) tip += ' · 쉬는 날(' + offLbl + ')';
+  if (origIt) tip += ' · 기존 등록(' + (origIt.status || '예정') + (origIt.memo ? ' · ' + origIt.memo : '') + ') — 누르면 ' + (inSel ? '해제(삭제 예정)' : '다시 체크');
+  else tip += ' — 누르면 ' + (inSel ? '추가 예정 해제' : '추가 예정');
+  return '<button type="button" class="' + cls + '" data-mmstud="' + esc(ds) + '" aria-pressed="' + (inSel ? 'true' : 'false') +
+    '" aria-label="' + esc(tip) + '" title="' + esc(tip) + '">' +
+    (origIt && inSel ? '<span class="ck">✓</span>' : '') +
+    '<span class="dn">' + d + '</span>' +
+    (origIt && origIt.status === '결석' ? '<span class="abdot"></span>' : '') +
+    (offLbl && !sm ? '<span class="offlbl">' + esc(offLbl) + '</span>' : '') +
+    (sm ? '<span class="sm">' + esc(sm) + '</span>' : '') +
+    (tg ? '<span class="tg">' + tg + '</span>' : '') +
+  '</button>';
+}
+/** 한 달 — 월~토 6열 · 일요일 없음 · 2027-01-04~02-27 밖 날짜는 빈칸(누를 수 없음) */
+function mmStuMonthHtml(ym){
+  var y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
+  var days = new Date(y, m, 0).getDate();
+  var orig = mmStuOrigMap(MMSTU.name);
+  var today = todayYmd();
+  var cells = [], pad = 0;
+  for (var d = 1; d <= days; d++){
+    var wd = new Date(y, m - 1, d).getDay();
+    if (wd === 0) continue;                       // 일요일 휴무 — 칸 자체를 만들지 않습니다
+    var col = (wd + 6) % 7;                        // 월=0 … 토=5
+    while (pad < col){ cells.push('<span class="spstuc blank"></span>'); pad++; }
+    var ds = ym + '-' + spStuPad2(d);
+    if (ds < MM_TERM_START || ds > MM_TERM_END) cells.push('<span class="spstuc blank"></span>');   // 1·2월 수업 기간 밖 (01.01~01.03 · 02.28~)
+    else cells.push(mmStuCellHtml(ds, d, orig[ds] || null, today));
+    pad = (col + 1) % 6;
+  }
+  while (pad !== 0){ cells.push('<span class="spstuc blank"></span>'); pad = (pad + 1) % 6; }
+  var head = DAYS.map(function(x){ return '<span class="spstuwd">' + x + '</span>'; }).join('');
+  return '<div class="spstumonth" data-month="' + esc(ym) + '">' +
+    '<div class="spstuw">' + head + '</div>' +
+    '<div class="spstugrid">' + cells.join('') + '</div>' +
+  '</div>';
+}
+function paintMmStuCal(){
+  var box = $('#mmStuMonths'); if (!box) return;
+  var mons = mmStuMonths();
+  var base = mons[0];
+  var lbl = $('#mmStuBase');
+  if (lbl) lbl.innerHTML = spStuMonthLabel(base) + (mons.length > 1 ? ' – ' + spStuMonthLabel(mons[1]) : '');
+  $$('#mmStuJump [data-mmstujump]').forEach(function(b){
+    b.classList.toggle('on', b.dataset.mmstujump === base);
+  });
+  if (box.classList) box.classList.toggle('two', spStuTwo());
+  if (!MMSTU.name){
+    box.innerHTML = '<div class="spstuempty">① 학생을 먼저 골라 주세요 —<br>학생을 고르면 그 학생의 기존 미라클모닝 날짜가 달력에 미리 켜집니다.</div>';
+    return;
+  }
+  box.innerHTML = mons.map(mmStuMonthHtml).join('');
+}
+function paintMmStuAll(){
+  paintMmStuChips(); paintMmStuCal(); paintMmStuSum();
+}
+
+/* ───── 열기 · 고르기 · 토글 ───── */
+function mmStuOpen(){
+  MMSTU.open = true;
+  MMSTU.name = ''; MMSTU.sel = {};
+  MMSTU.months = [mmStuDefaultMonth()];
+  var m = $('#mmStuModal'); if (m) m.classList.remove('hidden');
+  var qEl = $('#mmStuQ'); if (qEl) qEl.value = '';
+  try { var bd = document.querySelector('#mmStuModal .spstubody'); if (bd) bd.scrollTop = 0; } catch (eB) {}
+  paintMmStuAll();
+}
+function mmStuClose(){
+  MMSTU.open = false;
+  var m = $('#mmStuModal'); if (m) m.classList.add('hidden');
+}
+/** 학생 1명 선택 — 기존 등록 날짜를 즉시 sel 에 채워 달력에 미리 켜 둠 (있으면 그 첫 달로 이동) */
+function mmStuPick(name){
+  name = String(name == null ? '' : name).replace(/\s+/g, ' ').trim().substring(0, 20);
+  if (!name) return false;
+  MMSTU.name = name;
+  var orig = mmStuOrigMap(name), sel = {};
+  Object.keys(orig).sort().forEach(function(d){ sel[d] = 1; });
+  MMSTU.sel = sel;
+  if (Object.keys(orig).length) MMSTU.months = [spStuMonthOf(Object.keys(orig).sort()[0])];
+  else if (!MMSTU.months || !MMSTU.months[0]) MMSTU.months = [spStuMonthOf(MM_OPEN_MON)];
+  var qEl = $('#mmStuQ'); if (qEl) qEl.value = '';
+  paintMmStuChips(); paintMmStuCal(); paintMmStuSum();
+  return true;
+}
+/** 검색칸 Enter — 정확히 같은 이름 → 1명만 남으면 그 학생 → 아니면 적은 이름 그대로(명단에 없는 이름도 OK) */
+function mmStuEnter(){
+  var qEl = $('#mmStuQ'); var q = String((qEl && qEl.value) || '').trim();
+  if (!q) return false;
+  var cand = mmStuCandidates();
+  if (cand.indexOf(q) >= 0) return mmStuPick(q);
+  var list = cand.filter(function(n){ return mpMatch(n, q); });
+  if (list.length === 1) return mmStuPick(list[0]);
+  return mmStuPick(q);
+}
+function mmStuNav(dir){
+  var base = (MMSTU.months && MMSTU.months[0]) || spStuMonthOf(MM_OPEN_MON);
+  MMSTU.months = [spStuMonthAdd(base, Number(dir || 0))];
+  paintMmStuCal();
+}
+function mmStuJump(ym){
+  ym = String(ym == null ? '' : ym);
+  if (!/^\d{4}-\d{2}$/.test(ym)) return false;
+  var mons = mmStuMonths();
+  if (mons.indexOf(ym) < 0){
+    MMSTU.months = [ym];
+    paintMmStuCal();
+  } else {
+    try {
+      var el = document.querySelector('#mmStuMonths .spstumonth[data-month="' + ym + '"]');
+      var body = document.querySelector('#mmStuModal .spstubody');
+      if (el && body && el.getBoundingClientRect && body.getBoundingClientRect){
+        var top = body.scrollTop + (el.getBoundingClientRect().top - body.getBoundingClientRect().top) - 4;
+        if (body.scrollTo) body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); else body.scrollTop = Math.max(0, top);
+      }
+    } catch (e) {}
+    $$('#mmStuJump [data-mmstujump]').forEach(function(b){ b.classList.toggle('on', b.dataset.mmstujump === MMSTU.months[0]); });
+  }
+  return true;
+}
+function mmStuToggle(date){
+  if (!MMSTU.name) return false;
+  date = String(date == null ? '' : date);
+  if (!spStuValidDate(date) || date < MM_TERM_START || date > MM_TERM_END) return false;
+  var origIt = mmStuOrigMap(MMSTU.name)[date] || null;
+  var offLbl = spOffLabel(date);
+  /* 쉬는 날 보호 — 이미 등록된 날짜는 해제/재체크 가능 · 빈 휴강일은 실수로 추가되지 않게 안내만 */
+  if (offLbl && !origIt && !MMSTU.sel[date]){
+    toast('쉬는 날입니다 — 일정표에서 휴강 해제 후 추가할 수 있어요');
+    return false;
+  }
+  if (MMSTU.sel[date]) delete MMSTU.sel[date]; else MMSTU.sel[date] = 1;
+  paintMmStuCal(); paintMmStuSum();
+  return true;
+}
+
+/* ───── 저장 — diff만 순차 저장 (op:'add' dates[] 1회 → op:'delete' 날짜마다 · 실패 시 스냅샷 복구) ───── */
+function mmStuDoneMsg(name, diff){
+  var ps = [];
+  if (diff.adds.length) ps.push('+' + diff.adds.length + '일');
+  if (diff.dels.length) ps.push('-' + diff.dels.length + '일');
+  return name + ' 미라클모닝 저장: ' + ps.join(' · ');
+}
+function mmStuSnapFind(snap, date, name){
+  for (var i = 0; i < (snap || []).length; i++) if (snap[i].date === date && snap[i].name === name) return snap[i];
+  return null;
+}
+function mmStuCloneItems(items){
+  return (items || []).map(function(x){ return { date: x.date, name: x.name, teacher: x.teacher || '', status: x.status || '예정', memo: x.memo || '' }; });
+}
+function mmStuApplyTask(list, task, name){
+  if (!task) return list;
+  if (task.op === 'add'){
+    task.dates.forEach(function(dt){
+      var hit = false;
+      for (var i = 0; i < list.length; i++) if (list[i].date === dt && list[i].name === name){ hit = true; break; }
+      if (!hit) list.push({ date: dt, name: name, teacher: mmTeacherOf(name), status: '예정', memo: '' });
+    });
+  } else if (task.op === 'delete'){
+    var keep = list.filter(function(x){ return !(x.date === task.date && x.name === name); });
+    list.length = 0; keep.forEach(function(x){ list.push(x); });
+  }
+  mmSortList(list);
+  return list;
+}
+/** 서버가 돌려준 items 위에 아직 안 보낸 작업을 다시 얹어 화면을 맞춥니다 */
+function mmStuShowBasePlus(base, tasks, name){
+  var list = mmStuCloneItems(base);
+  (tasks || []).forEach(function(t){ mmStuApplyTask(list, t, name); });
+  mmSetItems(list);
+  mmRepaint();
+}
+/** 실패 — 실패한 항목과 아직 안 보낸 항목을 보내기 전 스냅샷으로 되돌립니다(앞서 성공한 항목은 confirmed 그대로) */
+function mmStuQueueFail(snap, confirmed, tasks, idx, name, err, res){
+  var base = (idx > 0 && confirmed) ? confirmed : snap;
+  var list = mmStuCloneItems(base);
+  for (var i = idx; i < tasks.length; i++){
+    var t = tasks[i];
+    if (!t) continue;
+    if (t.op === 'add'){
+      var ds = {}; t.dates.forEach(function(dt){ ds[dt] = 1; });
+      var kept = list.filter(function(x){ return !(x.name === name && ds[x.date] && !mmStuSnapFind(snap, x.date, name)); });
+      list.length = 0; kept.forEach(function(x){ list.push(x); });
+    } else if (t.op === 'delete'){
+      var orig = mmStuSnapFind(snap, t.date, name);
+      if (orig && !list.some(function(x){ return x.date === t.date && x.name === name; })){
+        list.push({ date: orig.date, name: orig.name, teacher: orig.teacher || '', status: orig.status || '예정', memo: orig.memo || '' });
+      }
+    }
+  }
+  mmSortList(list);
+  mmSetItems(list); mmRepaint();
+  toast('미라클모닝 저장 실패: ' + ((res && res.message) || (err && err.message) || '알 수 없는 오류') +
+    (idx > 0 ? ' (앞의 ' + idx + '건은 저장됨)' : ''), true);
+}
+function mmStuRunQueue(name, tasks, snap, diff, idx, confirmed){
+  idx = idx || 0;
+  if (idx >= tasks.length){
+    mmSetItems(confirmed || []);
+    mmRepaint();
+    toast(mmStuDoneMsg(name, diff));
+    return;
+  }
+  var task = tasks[idx];
+  var payload = (task.op === 'add')
+    ? { op: 'add', dates: task.dates.slice(), names: [name], author: S.t || '' }
+    : { op: 'delete', date: task.date, name: name, author: S.t || '' };
+  call('apiMiracleSave', [payload], function(res){
+    if (res && res.ok && res.items && res.items.length !== undefined){
+      var items = res.items.slice();
+      mmStuShowBasePlus(items, tasks.slice(idx + 1), name);
+      mmStuRunQueue(name, tasks, snap, diff, idx + 1, items);
+    } else {
+      mmStuQueueFail(snap, confirmed, tasks, idx, name, null, res);
+    }
+  }, function(err){
+    mmStuQueueFail(snap, confirmed, tasks, idx, name, err, null);
+  });
+}
+function mmStuSave(){
+  if (!MMSTU.name){ toast('학생을 먼저 골라 주세요.'); return 0; }
+  var name = MMSTU.name;
+  var diff = mmStuDiff();
+  if (!diff.adds.length && !diff.dels.length){ toast('바꾼 날짜가 없습니다 — 달력에서 날짜를 눌러 주세요.'); return 0; }
+  var snap = mmSnap();
+  var teacher = mmTeacherOf(name);
+  mmStuClose();
+  /* ① 화면에 0ms 낙관적 반영 */
+  var list = mmList().slice();
+  var delSet = {}; diff.dels.forEach(function(dt){ delSet[dt] = 1; });
+  list = list.filter(function(x){ return !(x.name === name && delSet[x.date]); });
+  diff.adds.forEach(function(dt){ list.push({ date: dt, name: name, teacher: teacher, status: '예정', memo: '' }); });
+  mmSetItems(list);
+  mmRepaint();
+  /* ② 바뀐 날짜(diff)만 순차 저장 — 추가 N일은 op:'add'(dates 배열) 1회 · 삭제 M일은 날짜마다 op:'delete' */
+  var tasks = [];
+  if (diff.adds.length) tasks.push({ op: 'add', dates: diff.adds.slice() });
+  diff.dels.forEach(function(dt){ tasks.push({ op: 'delete', date: dt }); });
+  mmStuRunQueue(name, tasks, snap, diff, 0, null);
+  return diff.adds.length + diff.dels.length;
+}
+
 /** 빠른 입력칸에 치는 글 → 그 칸 아래 제안 (재원생 초성/이름) */
 function paintMmSug(inp){
   if (!inp) return;

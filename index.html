@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=150">
-<link rel="stylesheet" href="css/theme-braun.css?v=150">
+<link rel="stylesheet" href="css/app.css?v=151">
+<link rel="stylesheet" href="css/theme-braun.css?v=151">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v150</div>
+      <div class="s">v151</div>
     </div>
   </div>
   <div class="tbar">
@@ -257,12 +257,15 @@
       <div class="empty hidden" id="msgEmpty"></div>
     </div>
   </section>
-  <!-- ───── 🕒 시간표 탭 (v26 · v110 ❄️ 특강 일정표 서브탭 · v149 🌅 미라클모닝 서브탭 + 1·2월 한눈에) ───── -->
+  <!-- ───── 🕒 시간표 탭 (v26 · v110 ❄️ 특강 일정표 서브탭 · v149 🌅 미라클모닝 서브탭 · v151 서브탭 순서 🌅 미라클모닝 | ❄️ 특강 일정표 | 📅 정규 시간표)
+       · v151 — 하루 시간 순서: 🌅 미라클모닝(09:00~12:00) → ❄️ 특강(13:00~16:00) → 📅 정규(17:00~22:00)
+       · v151 — 🌅 1·2월 한눈에 는 미라클모닝만 · ❄️ 1·2월 한눈에(#btnSpOne) 는 특강만 · 📅 학생별 날짜 찍기(#btnMmStu · #mmStuModal) 추가
+       · v151 — 📅 정규 시간표 각 선생님 표/카드 맨 위에 🌅 미라클(정현+민지애 통합) 줄 → ❄️ 특강(선생님별) → 📅 정규(선생님별) ───── -->
   <section id="view-tt" class="hidden">
     <div class="ttsub" id="ttSub" role="tablist" aria-label="시간표 보기 전환">
-      <button type="button" id="ttSubReg" class="on" data-ttsub="reg" role="tab" aria-selected="true" title="요일·시간대별 정규 시간표 + 보강">📅 정규 시간표</button>
-      <button type="button" id="ttSubSp" data-ttsub="sp" role="tab" aria-selected="false" title="날짜별 방학특강 일정표 — 날짜마다 명단·보강·결석·메모">❄️ 특강 일정표</button>
       <button type="button" id="ttSubMm" data-ttsub="mm" role="tab" aria-selected="false" title="🌅 미라클모닝 통합 일정표 — 정현+민지애 한 달력 · 날짜마다 등원 체크(예정·출석·결석·지각) · 오전 09:00~12:00">🌅 미라클모닝</button>
+      <button type="button" id="ttSubSp" data-ttsub="sp" role="tab" aria-selected="false" title="날짜별 방학특강 일정표 — 날짜마다 명단·보강·결석·메모">❄️ 특강 일정표</button>
+      <button type="button" id="ttSubReg" class="on" data-ttsub="reg" role="tab" aria-selected="true" title="요일·시간대별 정규 시간표 — 🌅 미라클 → ❄️ 특강 → 📅 정규 시간 순서">📅 정규 시간표</button>
     </div>
     <div class="bar">
       <div class="grp mfchips" id="ttF" title="선생님으로 골라 보기"></div>
@@ -308,8 +311,8 @@
         <button type="button" class="tbtn" data-spnav="1" title="8주 후로">다음 8주 ›</button>
         <button type="button" class="tbtn" data-spnav="open" title="2027년 1·2월 전체로 이동 (01.04~02.27)">1·2월 전체</button>
         <button type="button" class="tbtn" data-spnav="today" title="이번 주가 들어 있는 8주로 이동">이번 주로</button>
-        <!-- v149 — 🌅 1·2월 한눈에: 오전 미라클 / 오후 특강 두 줄 통합 보기 (정현+민지애) -->
-        <button type="button" class="tbtn" id="btnSpOne" title="1·2월 전체를 날짜 칸마다 「🌅 오전 미라클 / ❄️ 오후 특강」 두 줄로 한눈에 보기 (정현+민지애 통합)">🌅 1·2월 한눈에</button>
+        <!-- v151 — ❄️ 1·2월 한눈에: 특강만 8주(1·2월) 한눈에 보기 (정현+민지애 통합 · 선생님 필터 반영) -->
+        <button type="button" class="tbtn sponetog" id="btnSpOne" aria-pressed="false" title="2027년 1·2월 전체 특강 일정을 날짜 칸마다 한눈에 보기 — 특강만 (정현+민지애 통합)">❄️ 1·2월 한눈에</button>
         <!-- v112 — 🗓️ 학생별 날짜 찍기: 학생 먼저 고르고 달력에서 날짜만 톡톡 (1안) -->
         <button type="button" class="spstubtn" id="btnSpStu" title="학생을 먼저 고르고 월~토 달력에서 날짜만 톡톡 — 여러 날짜를 한 번에 추가·삭제">🗓️ 학생별 날짜 찍기</button>
         <span class="spacer"></span>
@@ -320,18 +323,21 @@
       <div class="spgrid" id="spGrid"></div>
       <div class="empty hidden" id="spEmpty"></div>
     </div>
-    <!-- ───── v149 — 🌅 미라클모닝 통합 일정표 (정현+민지애 한 달력 · 09:00~12:00 · 상태 순환 · 빠른 입력) + 1·2월 한눈에 (오전 미라클 / 오후 특강 2줄) ─────
+    <!-- ───── v149 — 🌅 미라클모닝 통합 일정표 (정현+민지애 한 달력 · 09:00~12:00 · 상태 순환 · 빠른 입력) + v151 — 미라클모닝 단독 1·2월 한눈에 · 📅 학생별 날짜 찍기 ─────
          · 주간 보기(#mmGrid): 월~토 6칸 · 칸 아래 빠른 입력(.mmqin) 이름 + Enter · 이름 누르면 예정→출석→결석→지각→예정 · × 삭제 · 머리 「휴」 쉬는 날
-         · 1·2월 한눈에(#btnMmOne · 특강 nav #btnSpOne): 1월·2월 두 블록 8주 · 날짜 칸마다 윗줄 🌅 오전 미라클 / 아랫줄 ❄️ 오후 특강 (정현+민지애 통합 · N명)
-         · 서버: 시트 `미라클모닝` 7열(날짜|이름|선생님|상태|메모|수정시각|작성자) · apiMiracleGet · apiMiracleSave · 부팅 응답 res.miracleSched -->
+         · v151 1·2월 한눈에(#btnMmOne): 1월·2월 두 블록 8주 · 날짜 칸마다 🌅 미라클모닝만 넓게 (정현+민지애 통합 · 이름 옆 정/민 작게 · N명) — ❄️ 오후 특강 줄 제거
+         · v151 📅 학생별 날짜 찍기(#btnMmStu → #mmStuModal): 재원생 전체(통합 · 이름·초성 검색 · 직접 이름) → 1·2월 달력(월~토 · 2027-01-04~02.27) 날짜 톡톡 → 바뀐 날짜만 apiMiracleSave(add dates[] · delete)
+         · 서버: 시트 `미라클모닝` 7열(날짜|이름|선생님|상태|메모|수정시각|작성자) · apiMiracleGet · apiMiracleSave · 부팅 응답 res.miracleSched (v151 서버 변경 0) -->
     <div class="spwrap hidden" id="mmWrap">
       <div class="spnav mmnav" id="mmNav">
         <button type="button" class="tbtn" data-mmnav="-1" title="이전 주(월~토)로">‹ 이전 주</button>
         <b class="spRange" id="mmRange"></b>
         <button type="button" class="tbtn" data-mmnav="1" title="다음 주(월~토)로">다음 주 ›</button>
-        <button type="button" class="tbtn mmonetog" id="btnMmOne" data-mmone="1" aria-pressed="false" title="1·2월 전체를 날짜 칸마다 「🌅 오전 미라클 / ❄️ 오후 특강」 두 줄로 한눈에 보기 (정현+민지애 통합)">1·2월 한눈에</button>
+        <button type="button" class="tbtn mmonetog" id="btnMmOne" data-mmone="1" aria-pressed="false" title="1·2월 전체를 날짜 칸마다 🌅 미라클모닝만 한눈에 보기 (정현+민지애 통합)">1·2월 한눈에</button>
         <button type="button" class="tbtn" data-mmnav="open" title="2027년 1월 4일 개강주(월)로 이동">1월 4일 개강주</button>
         <button type="button" class="tbtn" data-mmnav="today" title="이번 주로 이동">이번 주로</button>
+        <!-- v151 — 📅 학생별 날짜 찍기: 학생을 먼저 고르고 1·2월 달력에서 날짜만 톡톡 (apiMiracleSave add/delete · 서버 변경 0) -->
+        <button type="button" class="spstubtn mmstubtn" id="btnMmStu" title="학생을 먼저 고르고 1·2월 달력에서 날짜만 톡톡 — 미라클모닝 여러 날짜를 한 번에 추가·삭제">📅 학생별 날짜 찍기</button>
         <span class="mmhours">🌅 오전 미라클모닝 · <b>09:00~12:00</b> (09:00 등원 체크 → 09:10 플래너 → 09:30 자율학습)</span>
         <span class="spacer"></span>
         <span class="spHint">정현 + 민지애 <b>통합</b> 달력 · 칸 아래 <b>이름 + Enter</b> 추가 · 이름을 누르면 <b>예정 → 출석 → 결석 → 지각</b> · <b>×</b> 삭제 · 머리 <b>휴</b> 로 쉬는 날</span>
@@ -1138,6 +1144,60 @@
   </div>
 </div>
 
+<!-- ───── v151 · 📅 미라클모닝 학생별 날짜 찍기 모달 — ① 학생(정현+민지애 통합) 먼저 고르고 ② 1·2월 달력(월~토 · 2027-01-04~02-27)에서 날짜만 톡톡 ─────
+     학생을 고르면 기존 등록 날짜가 달력에 미리 켜지고, 날짜를 누르면 추가 예정(＋)/삭제 예정(−)으로 즉시 표시됩니다.
+     저장하면 바뀐 날짜(diff)만 기존 apiMiracleSave(op add dates[] · op delete)로 순차 저장합니다. 서버(gs/) 변경 0 · 시트 변경 0. -->
+<div class="modal hidden" id="mmStuModal" role="dialog" aria-modal="true" aria-labelledby="mmStuTitle">
+  <div class="sheet spstusheet">
+    <div class="mhead">
+      <b id="mmStuTitle">📅 미라클모닝 날짜 찍기</b>
+      <span class="mhint" id="mmStuSub">학생을 먼저 고르고, 1·2월 달력에서 날짜만 톡톡</span>
+      <button class="mclose" id="mmStuClose" type="button" title="닫기">✕</button>
+    </div>
+    <div class="mbody spstubody">
+      <div class="spstusec">
+        <div class="spsturow">
+          <label class="spstutlab" for="mmStuQ">① 학생</label>
+          <span class="spstuone" id="mmStuOne">아직 선택 안 함</span>
+        </div>
+        <div class="spsearch">
+          <input id="mmStuQ" placeholder="학생 고르기 — 이름 · 초성 검색 (예: 박지민 · ㅂㅈㅁ)" autocomplete="off" maxlength="20" aria-label="미라클모닝 학생 이름 검색">
+        </div>
+        <div class="spstuaddrow"><button type="button" class="spstuadd hidden" id="mmStuAdd">＋ 이름으로 선택</button></div>
+        <div class="spchips-sel spstuchips" id="mmStuChips"></div>
+      </div>
+      <div class="spstucal" id="mmStuCal">
+        <div class="spstucalbar">
+          <button type="button" class="tbtn spstunav" data-mmstunav="-1" title="한 달 전으로">‹ 이전</button>
+          <b class="spstumon" id="mmStuBase"></b>
+          <button type="button" class="tbtn spstunav" data-mmstunav="1" title="한 달 후로">다음 ›</button>
+          <span class="spstujump" id="mmStuJump">
+            <button type="button" class="tbtn spstujmp" data-mmstujump="2027-01" title="2027년 1월로">1월</button>
+            <button type="button" class="tbtn spstujmp" data-mmstujump="2027-02" title="2027년 2월로">2월</button>
+          </span>
+        </div>
+        <div class="spstumonths" id="mmStuMonths"></div>
+        <div class="spstuleg" id="mmStuLegend">
+          <span class="lg"><i class="sw orig"></i>기존 등록</span>
+          <span class="lg"><i class="sw add"></i>＋ 추가 예정</span>
+          <span class="lg"><i class="sw del"></i>− 삭제 예정</span>
+          <span class="lg"><i class="sw off"></i>쉬는 날</span>
+          <span class="lg sun">일요일 휴무 · 01.04~02.27</span>
+        </div>
+      </div>
+    </div>
+    <!-- 요약 바 · 저장 버튼은 모달 아래 고정(본문만 스크롤) -->
+    <div class="spstufix" id="mmStuFix">
+      <div class="spstusum" id="mmStuSum">학생을 먼저 골라 주세요</div>
+      <div class="erow2 spstufoot">
+        <button class="btn primary" id="mmStuSave" type="button" disabled>일정 저장</button>
+        <button class="btn ghost" id="mmStuCancel" type="button">취소</button>
+        <span class="ehint" id="mmStuHint">날짜를 누르면 즉시 선택·해제 · Esc 로 닫기</span>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ───── v110 · 특강일정 학생 칩 1탭 팝오버 — 출석↔결석 · 정규↔보강 · 메모 · 삭제 ───── -->
 <div class="sppop hidden" id="spPop" role="dialog" aria-label="특강 일정 학생 관리">
   <div class="spph">
@@ -1210,22 +1270,22 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=150"></script>
-<script src="js/08-datepicker.js?v=150"></script>
-<script src="js/10-core.js?v=150"></script>
-<script src="js/20-cache.js?v=150"></script>
-<script src="js/30-queue.js?v=150"></script>
-<script src="js/40-exams.js?v=150"></script>
-<script src="js/45-common.js?v=150"></script>
-<script src="js/50-input.js?v=150"></script>
-<script src="js/55-roster.js?v=150"></script>
-<script src="js/60-lookup.js?v=150"></script>
-<script src="js/65-files.js?v=150"></script>
-<script src="js/70-note.js?v=150"></script>
-<script src="js/75-daily.js?v=150"></script>
-<script src="js/78-dtt.js?v=150"></script>
-<script src="js/80-todo.js?v=150"></script>
-<script src="js/90-events.js?v=150"></script>
-<script src="js/99-boot.js?v=150"></script>
+<script src="js/00-api.js?v=151"></script>
+<script src="js/08-datepicker.js?v=151"></script>
+<script src="js/10-core.js?v=151"></script>
+<script src="js/20-cache.js?v=151"></script>
+<script src="js/30-queue.js?v=151"></script>
+<script src="js/40-exams.js?v=151"></script>
+<script src="js/45-common.js?v=151"></script>
+<script src="js/50-input.js?v=151"></script>
+<script src="js/55-roster.js?v=151"></script>
+<script src="js/60-lookup.js?v=151"></script>
+<script src="js/65-files.js?v=151"></script>
+<script src="js/70-note.js?v=151"></script>
+<script src="js/75-daily.js?v=151"></script>
+<script src="js/78-dtt.js?v=151"></script>
+<script src="js/80-todo.js?v=151"></script>
+<script src="js/90-events.js?v=151"></script>
+<script src="js/99-boot.js?v=151"></script>
 </body>
 </html>
