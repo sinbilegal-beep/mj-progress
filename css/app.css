@@ -4473,3 +4473,19 @@ table.mjtt td.dtttd:hover{background:#f5f9ff}
   .mmone .mmnames{gap:1px 3px}
   .mmone .mmn{font-size:9.5px}
 }
+
+/* ═══════════════ v150 — 🖨️ 일일테스트 「이름」 칸 이름 자동 인쇄 (#dailyNameRow)
+   · 모달 ③ 시험지 열기·인쇄 아래 작은 체크박스 `☑ {학생} 이름 찍어 인쇄`(기본 ON) + 안내 한 줄
+   · 기본 테마 공통(PC ≥769px · 모바일 ≤768px). 브라운 테마는 theme-braun.css 끝 v150 블록. */
+.dnp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0;min-height:26px}
+.dnpchk{display:inline-flex;align-items:center;gap:6px;border:1px solid #dbe6f5;background:#f7faff;border-radius:8px;
+  padding:4px 10px 4px 8px;font-size:11.5px;font-weight:800;color:#17324d;letter-spacing:-.2px;cursor:pointer;line-height:1.4;font-family:inherit}
+.dnpchk:hover{background:#eef5ff;border-color:#bfd4f5}
+.dnpchk input{width:14px;height:14px;margin:0;accent-color:#1d4fd7;cursor:pointer}
+.dnp.off .dnpchk{background:#f4f6f9;border-color:#e1e7ef;color:#7a8798}
+.dnph{font-size:10.5px;font-weight:700;color:#8a97a8;letter-spacing:-.1px}
+@media (max-width:768px){
+  .dnp{gap:5px;margin-top:7px}
+  .dnpchk{font-size:12.5px;padding:6px 11px 6px 9px;min-height:36px}
+  .dnpchk input{width:16px;height:16px}
+}

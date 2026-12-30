@@ -990,6 +990,11 @@ function wire(){
     var b = e.target.closest('[data-dlast]');
     if (b) dailyPickLast();
   });
+  /* v150 — ☑ {학생} 이름 찍어 인쇄 체크박스 (기본 ON · 이 기기에 기억) */
+  if ($('#dailyNamePrint')) $('#dailyNamePrint').addEventListener('change', function(){
+    dailyNamePrefSet(!!this.checked);
+    dailyNamePrintPaint();
+  });
   /* v121 — 🧾 클큐 오답번호 — 1~12번 칩 토글 · 입력칸 직접 입력 · 📝 오답번호 기록하기(Enter) */
   if ($('#dailyWrongChips')) $('#dailyWrongChips').addEventListener('click', function(e){
     var b = e.target.closest('[data-dwq]');

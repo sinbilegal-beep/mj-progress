@@ -108,6 +108,7 @@
  *   · 화면 전용(v139) — 서버(gs/) 변경 0 · 시트 변경 0.
  *
  * v140 — 🖨️ 일일테스트 원클릭 인쇄 (#dailyModal `🖨️ 인쇄` → apiDailyPdf → Blob URL → 숨은 iframe print)
+ *   · v150 — 🖨️ 인쇄 1페이지 「이름」 칸에 학생 이름 자동으로 찍어 인쇄 (브라우저 메모리 안에서만 · 원본 PDF 무변경 · PDF 벡터 선으로 칸 실측(dailyNameBox) + canvas PNG → pdf-lib drawImage · 모달 ③ 아래 `☑ {학생} 이름 찍어 인쇄` 체크박스 기본 ON · 못 찾거나 실패하면 원본 그대로 · 서버 0 · 아래 v150 블록 참고)
  *   · `🖨️ 인쇄` 버튼(anchor.dprint · data-dprint="1")을 누르면 서버 apiDailyPdf(fileId) 로 시험지 PDF 를 받아
  *     (base64) Blob URL 로 만들고 숨은 iframe(#dailyPrintFrame)에서 바로 인쇄 창을 엽니다 —
  *     「수업준비 3종 세트」(notePrepPrint)와 같은 방식입니다. (Drive 직접 fetch 는 CORS 로 막힘 · 서버가 대신 읽음)
@@ -1935,6 +1936,7 @@ function dailyRender(){
       pb.innerHTML = '<span class="dpdfb wait">📄 PDF 대기</span><span class="dpdfn">한컴 PDF 업로드 후 연결됩니다</span>';
     }
   }
+  dailyNamePrintPaint(!!pid);   // v150 — ☑ {학생} 이름 찍어 인쇄 (PDF 가 있는 시험지만 표시 · 기본 ON)
 
   /* v142 — ② 시험명 칸에 넣기 상태 배지 · 버튼(.done) — 지금 오늘 줄 시험명 칸 값과 비교해 즉시 반영 */
   dailyPutPaint(tn);
@@ -1988,7 +1990,8 @@ function dailyRender(){
  *   · 화면 전용(v140) — 서버 apiDailyPdf(v140) 배포가 함께 필요합니다.
  * ═══════════════════════════════════════════════════════════════════════════ */
 
-var DAILY_PRINT = { seq: 0, busy: false, test: '', id: '', timer: 0, blobUrl: '', loader: null, printed: 0 };
+var DAILY_PRINT = { seq: 0, busy: false, test: '', id: '', timer: 0, blobUrl: '', loader: null, printed: 0,
+  name: '', stamped: 0, stampErr: '', stampInfo: null };   // v150 — 이번 인쇄에 찍은 이름·성공 여부·실측 상자
 var DAILY_PRINT_TIMEOUT = 20000;
 var DAILY_PRINT_MSG_FAIL = '시험지를 바로 불러오지 못해 Drive 미리보기로 엽니다. 도구 모음의 🖨️ 인쇄를 눌러 주세요.';
 var DAILY_PRINT_MSG_IOS = '아이패드·아이폰은 Drive 미리보기로 엽니다. 도구 모음의 🖨️ 인쇄를 눌러 주세요.';
@@ -2119,26 +2122,36 @@ function dailyPrintClick(e, el){
   dailyPrintPaint();
   call('apiDailyPdf', [id], function(res){
     if (DAILY_PRINT.seq !== seq) return;               // 그동안 닫거나 시험지를 바꿨으면 무시
-    dailyPrintClearTimer();
-    var blobUrl = '';
+    var bytes0 = null;
     if (res && res.ok && res.b64){
-      try {
-        var bytes = dailyPrintBytes(res.b64);
-        var blob = new Blob([bytes], { type: 'application/pdf' });
-        blobUrl = URL.createObjectURL(blob);
-      } catch(e1){ blobUrl = ''; }
+      try { bytes0 = dailyPrintBytes(res.b64); } catch(e1){ bytes0 = null; }
     }
-    if (!blobUrl){
+    if (!bytes0){
+      dailyPrintClearTimer();
       DAILY_PRINT.busy = false;
       dailyPrintPaint();
       dailyPrintFallback(url, DAILY_PRINT_MSG_FAIL);
       return;
     }
-    DAILY_PRINT.blobUrl = blobUrl;
-    DAILY_PRINT.busy = false;
-    dailyPrintPaint();
-    dailyPrintFrame(blobUrl);
-    toast('🖨️ 인쇄 창을 열었습니다.');
+    /* v150 — 1페이지 「이름」 칸에 이 학생 이름을 찍어 인쇄(메모리 안에서만). 끄면·실패하면 받은 PDF 그대로 */
+    var nm = dailyNamePrintOn() ? String(DAILY.name == null ? '' : DAILY.name).replace(/^\s+|\s+$/g, '') : '';
+    DAILY_PRINT.name = nm;
+    DAILY_PRINT.stamped = 0;
+    DAILY_PRINT.stampErr = '';
+    DAILY_PRINT.stampInfo = null;
+    if (!nm){ dailyPrintGo(bytes0, seq, url, ''); return; }
+    dailyNameStamp(bytes0, nm, function(sr){
+      if (DAILY_PRINT.seq !== seq) return;             // 그동안 닫거나 시험지를 바꿨으면 무시
+      if (sr && sr.ok && sr.bytes){
+        DAILY_PRINT.stamped = 1;
+        DAILY_PRINT.stampInfo = { fontPt: sr.fontPt, wPt: sr.wPt, hPt: sr.hPt, glyphW: sr.glyphW, glyphH: sr.glyphH,
+          box: { xL: sr.box.xL, divX: sr.box.divX, yTop: sr.box.yTop, yMid: sr.box.yMid, centerX: sr.box.centerX, centerY: sr.box.centerY } };
+        dailyPrintGo(sr.bytes, seq, url, nm);
+      } else {
+        DAILY_PRINT.stampErr = (sr && sr.err) ? String(sr.err) : 'stamp';
+        dailyPrintGo(bytes0, seq, url, '');
+      }
+    });
   }, function(err){
     if (DAILY_PRINT.seq !== seq) return;
     dailyPrintClearTimer();
@@ -2149,6 +2162,340 @@ function dailyPrintClick(e, el){
 }
 
 
+/** PDF 바이트 → Blob URL → 숨은 iframe 인쇄 (v150 — 이름을 찍은 바이트면 stampedName 을 토스트에) */
+function dailyPrintGo(bytes, seq, fallbackUrl, stampedName){
+  if (DAILY_PRINT.seq !== seq) return;
+  dailyPrintClearTimer();
+  var blobUrl = '';
+  try {
+    var blob = new Blob([bytes], { type: 'application/pdf' });
+    blobUrl = URL.createObjectURL(blob);
+  } catch(e1){ blobUrl = ''; }
+  if (!blobUrl){
+    DAILY_PRINT.busy = false;
+    dailyPrintPaint();
+    dailyPrintFallback(fallbackUrl, DAILY_PRINT_MSG_FAIL);
+    return;
+  }
+  DAILY_PRINT.blobUrl = blobUrl;
+  DAILY_PRINT.busy = false;
+  dailyPrintPaint();
+  dailyPrintFrame(blobUrl);
+  toast(stampedName ? ('🖨️ ' + stampedName + ' 이름을 찍어 인쇄 창을 열었습니다.') : '🖨️ 인쇄 창을 열었습니다.');
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * v150 — 🖨️ 일일테스트 인쇄 1페이지 「이름」 칸에 학생 이름 자동으로 찍기
+ *   · `🖨️ 인쇄` 를 누르는 순간 브라우저 메모리 안에서만(드라이브 원본 PDF 무변경)
+ *     1페이지 「이름」 칸(이름 라벨 오른쪽 빈칸) 정중앙에 학생 이름을 찍어 인쇄합니다.
+ *   · 좌표 — 과목·회차마다 조금씩 다른 ClassIQ 서식(공통수학2 · 대수 · 중3-1 0201(3) 등)에 맞춰
+ *     PDF 1페이지 내용(content stream)의 벡터 선에서 머리표 테이블(가로 3줄 + 세로 구분선)을 찾아
+ *     매번 실측합니다(dailyNameBox). 못 찾거나 변환이 실패하면 그냥 원본 PDF 를 인쇄합니다(안전 폴백).
+ *   · 한글 — 오프스크린 canvas 에 시스템 한글 폰트로 그려 투명 PNG 로 만들어 pdf-lib(CDN · index.html 기존 로드)
+ *     embedPng → page.drawImage (한글 폰트 파일 다운로드 0). 이름이 길면 글자 크기를 줄여 칸을 넘지 않습니다.
+ *   · 해설지 · 원본 Drive PDF 는 그대로 · 모달 ③ 아래 `☑ {학생} 이름 찍어 인쇄` 체크박스(기본 ON · 이 기기에 기억).
+ *   · 화면 전용(v150) — 서버(gs/) 변경 0 · 시트 변경 0.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+var DAILY_NP_KEY = 'mj_daily_np_v150';     // '0' 이면 끔 (기본 켜짐)
+var DAILY_NP_FONT = '"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif';
+var DAILY_NP_COLOR = '#1B365D';            // 시험지 머리표 남색(0.106,0.212,0.365)과 같은 톤
+var DAILY_NP_FONTPX = 120;                 // canvas 에 그리는 기준 글자 크기(px) — 줄여서 찍으므로 고해상도
+var DAILY_NP_WEIGHT = 700;
+
+/** 이름 찍어 인쇄 설정 — 기본 켜짐(저장값 '0' 일 때만 끔) */
+function dailyNamePrefGet(){
+  try { return localStorage.getItem(DAILY_NP_KEY) !== '0'; } catch(e){ return true; }
+}
+function dailyNamePrefSet(on){
+  try { localStorage.setItem(DAILY_NP_KEY, on ? '1' : '0'); } catch(e){}
+}
+/** 지금 `🖨️ 인쇄` 가 이름을 찍을지 — 설정 ON 이고 학생 이름이 있을 때만 */
+function dailyNamePrintOn(){
+  if (!dailyNamePrefGet()) return false;
+  return !!String(DAILY.name == null ? '' : DAILY.name).replace(/^\s+|\s+$/g, '');
+}
+/** 모달 ③ 체크박스(#dailyNamePrint)와 이름표(#dailyNamePrintLbl)를 지금 학생·설정에 맞춥니다 */
+function dailyNamePrintPaint(hasPdf){
+  var row = $('#dailyNameRow'), cb = $('#dailyNamePrint'), lb = $('#dailyNamePrintLbl');
+  var on = dailyNamePrefGet();
+  if (cb) cb.checked = on;
+  if (lb){
+    var nm = String(DAILY.name == null ? '' : DAILY.name).replace(/^\s+|\s+$/g, '');
+    lb.textContent = (nm ? nm + ' ' : '') + '이름 찍어 인쇄';
+  }
+  if (row){
+    if (hasPdf !== undefined){ if (hasPdf) row.classList.remove('hidden'); else row.classList.add('hidden'); }
+    row.classList.toggle('off', !on);
+  }
+}
+
+/* ───────────── PDF 1페이지 내용(content stream) 토큰 · 벡터 선 ─────────────
+ * pdf-lib 에는 글자 추출이 없으므로, 머리표 테이블의 선(가로 3줄 · 세로 구분선)을 직접 찾습니다.
+ * 내용 스트림은 FlateDecode — 브라우저 기본 DecompressionStream('deflate') 로 풉니다. */
+function dailyNameLex(src){
+  var toks = [], i = 0, n = src.length, c, j, t, d, depth;
+  function ws(k){ return k === 0 || k === 9 || k === 10 || k === 12 || k === 13 || k === 32; }
+  function dl(k){ return k === 40 || k === 41 || k === 60 || k === 62 || k === 91 || k === 93 || k === 123 || k === 125 || k === 47 || k === 37; }
+  while (i < n){
+    c = src.charCodeAt(i);
+    if (ws(c)){ i++; continue; }
+    if (c === 37){ while (i < n && src.charCodeAt(i) !== 10 && src.charCodeAt(i) !== 13) i++; continue; }   // % 주석
+    if (c === 40){                                   // (문자열)
+      depth = 0; i++;
+      while (i < n){
+        d = src.charCodeAt(i);
+        if (d === 92){ i += 2; continue; }           // \ 이스케이프
+        if (d === 40) depth++;
+        else if (d === 41){ if (!depth){ i++; break; } depth--; }
+        i++;
+      }
+      continue;
+    }
+    if (c === 60){
+      if (src.charCodeAt(i + 1) === 60){ i += 2; continue; }   // << 사전
+      while (i < n && src.charCodeAt(i) !== 62) i++;           // <hex>
+      i++; continue;
+    }
+    if (c === 62){ i += (src.charCodeAt(i + 1) === 62) ? 2 : 1; continue; }
+    if (c === 91 || c === 93 || c === 123 || c === 125){ i++; continue; }
+    if (c === 47){                                   // /이름
+      j = i + 1;
+      while (j < n && !ws(src.charCodeAt(j)) && !dl(src.charCodeAt(j))) j++;
+      i = j; continue;
+    }
+    j = i;
+    while (j < n && !ws(src.charCodeAt(j)) && !dl(src.charCodeAt(j))) j++;
+    t = src.slice(i, j); i = j;
+    if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(t)) toks.push(parseFloat(t));
+    else toks.push(t);
+  }
+  return toks;
+}
+function dailyNameMul(m1, m2){
+  return [
+    m1[0]*m2[0] + m1[1]*m2[2], m1[0]*m2[1] + m1[1]*m2[3],
+    m1[2]*m2[0] + m1[3]*m2[2], m1[2]*m2[1] + m1[3]*m2[3],
+    m1[4]*m2[0] + m1[5]*m2[2] + m2[4], m1[4]*m2[1] + m1[5]*m2[3] + m2[5]
+  ];
+}
+function dailyNamePx(m, x, y){ return [m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]]; }
+/** 내용 스트림 → 페이지 좌표(PDF 좌표 · 원점 왼쪽 아래)의 직선 조각 목록 [{x1,y1,x2,y2}] */
+function dailyNameSegments(src){
+  var toks = dailyNameLex(src), i, t, nums = [], ctm = [1,0,0,1,0,0], stack = [], segs = [], cur = null, sub = null, p, c1, c2, c3, c4;
+  for (i = 0; i < toks.length; i++){
+    t = toks[i];
+    if (typeof t === 'number'){
+      nums.push(t);
+      if (nums.length > 12) nums.shift();
+      continue;
+    }
+    if (t === 'q'){ stack.push(ctm.slice()); nums.length = 0; continue; }
+    if (t === 'Q'){ ctm = stack.pop() || [1,0,0,1,0,0]; nums.length = 0; continue; }
+    if (t === 'cm' && nums.length >= 6){ ctm = dailyNameMul(ctm, nums.slice(nums.length - 6)); nums.length = 0; continue; }
+    if (t === 'm' && nums.length >= 2){
+      cur = dailyNamePx(ctm, nums[nums.length - 2], nums[nums.length - 1]); sub = cur; nums.length = 0; continue;
+    }
+    if (t === 'l' && nums.length >= 2 && cur){
+      p = dailyNamePx(ctm, nums[nums.length - 2], nums[nums.length - 1]);
+      segs.push({ x1: cur[0], y1: cur[1], x2: p[0], y2: p[1] });
+      cur = p; nums.length = 0; continue;
+    }
+    if ((t === 'c' || t === 'v' || t === 'y') && nums.length >= 2){
+      cur = dailyNamePx(ctm, nums[nums.length - 2], nums[nums.length - 1]); nums.length = 0; continue;
+    }
+    if (t === 'h' && cur && sub){
+      segs.push({ x1: cur[0], y1: cur[1], x2: sub[0], y2: sub[1] }); cur = sub; nums.length = 0; continue;
+    }
+    if (t === 're' && nums.length >= 4){
+      var rx = nums[nums.length - 4], ry = nums[nums.length - 3], rw = nums[nums.length - 2], rh = nums[nums.length - 1];
+      c1 = dailyNamePx(ctm, rx, ry); c2 = dailyNamePx(ctm, rx + rw, ry);
+      c3 = dailyNamePx(ctm, rx + rw, ry + rh); c4 = dailyNamePx(ctm, rx, ry + rh);
+      segs.push({ x1: c1[0], y1: c1[1], x2: c2[0], y2: c2[1] });
+      segs.push({ x1: c2[0], y1: c2[1], x2: c3[0], y2: c3[1] });
+      segs.push({ x1: c3[0], y1: c3[1], x2: c4[0], y2: c4[1] });
+      segs.push({ x1: c4[0], y1: c4[1], x2: c1[0], y2: c1[1] });
+      nums.length = 0; continue;
+    }
+    nums.length = 0;
+  }
+  return segs;
+}
+/** 벡터 선에서 1페이지 머리표의 「이름」 칸(왼쪽 위 칸)을 찾아 이름을 찍을 상자(중심·최대 크기)를 냅니다.
+ *  · 표 = 페이지 위쪽·오른쪽에 있는 가로 긴 선 3줄(위 테두리 · 가운데 구분선 · 아래 테두리)
+ *  · 세로 구분선(왼쪽 칸 ↔ 날짜 칸)을 찾아 왼쪽 칸 폭을 얻음
+ *  · 「이름」 글자 라벨은 왼쪽 칸 폭의 앞 25~27% 를 차지하므로, 그 오른쪽 28.5%~구분선 앞 1.5pt 가 빈칸입니다.
+ *  못 찾으면 { err } 를 돌려주고, 부르는 쪽에서 원본 PDF 를 그대로 인쇄합니다. */
+function dailyNameBox(segs, W, H){
+  var i, s, hs = [], vs = [], minX = W * 0.52, yLo = H - 170;
+  if (!segs || !segs.length) return { err: 'no-seg' };
+  for (i = 0; i < segs.length; i++){
+    s = segs[i];
+    if (Math.abs(s.y1 - s.y2) < 0.6){
+      var len = Math.abs(s.x2 - s.x1), x0 = Math.min(s.x1, s.x2), x1 = Math.max(s.x1, s.x2), y = (s.y1 + s.y2) / 2;
+      if (len >= 100 && x0 > minX && y > yLo) hs.push({ y: y, x0: x0, x1: x1 });
+    } else if (Math.abs(s.x1 - s.x2) < 0.6){
+      var vy0 = Math.min(s.y1, s.y2), vy1 = Math.max(s.y1, s.y2);
+      if (vy1 - vy0 >= 6 && s.x1 > minX && vy1 > yLo) vs.push({ x: (s.x1 + s.x2) / 2, y0: vy0, y1: vy1 });
+    }
+  }
+  if (hs.length < 3) return { err: 'h<3' };
+  hs.sort(function(a, b){ return b.y - a.y; });
+  var cl = [];
+  for (i = 0; i < hs.length; i++){
+    var last = cl[cl.length - 1];
+    if (last && Math.abs(last.y - hs[i].y) < 1.0){
+      last.x0 = Math.min(last.x0, hs[i].x0); last.x1 = Math.max(last.x1, hs[i].x1);
+      last.y = (last.y * last.n + hs[i].y) / (last.n + 1); last.n++;
+    } else cl.push({ y: hs[i].y, x0: hs[i].x0, x1: hs[i].x1, n: 1 });
+  }
+  if (cl.length < 3) return { err: 'cl<3' };
+  var top = null, mid = null, bot = null, k, a, b, c;
+  for (k = 0; k + 2 < cl.length; k++){
+    a = cl[k]; b = cl[k + 1]; c = cl[k + 2];
+    if (Math.min(a.x1, b.x1, c.x1) - Math.max(a.x0, b.x0, c.x0) > 100){ top = a; mid = b; bot = c; break; }
+  }
+  if (!top) return { err: 'no-table' };
+  var xL = Math.min(top.x0, mid.x0, bot.x0), xR = Math.max(top.x1, mid.x1, bot.x1);
+  var yTop = top.y, yMid = mid.y, yBot = bot.y, rowH = yTop - yMid;
+  if (!(rowH > 8 && rowH < 40)) return { err: 'rowH' };
+  for (i = 0; i < vs.length; i++){               // 왼쪽 바깥 테두리(둥근 모서리 때문에 가로선보다 2~3pt 밖) 보정
+    if (vs[i].x >= xL - 5 && vs[i].x < xL && (Math.min(vs[i].y1, yTop) - Math.max(vs[i].y0, yMid)) >= rowH * 0.5){ xL = vs[i].x; break; }
+  }
+  var bestX = 0, bestCov = 0, ov;
+  for (i = 0; i < vs.length; i++){
+    if (vs[i].x <= xL + 5 || vs[i].x >= xR - 5) continue;
+    ov = Math.min(vs[i].y1, yTop + 0.5) - Math.max(vs[i].y0, yMid - 0.5);
+    if (ov > 0 && ov > bestCov && ov >= rowH * 0.7){ bestCov = ov; bestX = vs[i].x; }
+  }
+  if (!bestX) return { err: 'no-div' };
+  var cellW = bestX - xL;
+  var nameLeft = xL + cellW * 0.285, nameRight = bestX - 1.5;
+  var maxW = nameRight - nameLeft, maxH = Math.min(12.5, rowH * 0.70);
+  if (!(maxW > 20 && maxH > 5)) return { err: 'box-small' };
+  return {
+    xL: xL, xR: xR, divX: bestX, yTop: yTop, yMid: yMid, yBot: yBot, rowH: rowH, cellW: cellW,
+    nameLeft: nameLeft, nameRight: nameRight, maxW: maxW, maxH: maxH,
+    centerX: (nameLeft + nameRight) / 2, centerY: (yTop + yMid) / 2
+  };
+}
+
+/** 바이트 → latin1 문자열 (내용 스트림은 PDF 연산자·숫자뿐이라 1바이트 = 1문자로 읽으면 됩니다) */
+function dailyNameLatin1(u8){
+  var out = '', i, n = u8.length, chunk = 8192;
+  for (i = 0; i < n; i += chunk){
+    var sub = (i + chunk >= n) ? u8.subarray(i) : u8.subarray(i, i + chunk);
+    out += String.fromCharCode.apply(null, sub);
+  }
+  return out;
+}
+/** FlateDecode 내용 스트림을 풉니다(브라우저 기본 DecompressionStream · 없으면 null → 원본 인쇄 폴백) */
+function dailyNameInflate(bytes){
+  try {
+    if (typeof DecompressionStream === 'function' && typeof Response === 'function' && typeof Blob === 'function'){
+      var ds = new DecompressionStream('deflate');
+      var st = new Blob([bytes]).stream().pipeThrough(ds);
+      return new Response(st).arrayBuffer().then(function(ab){ return new Uint8Array(ab); }, function(){ return null; });
+    }
+  } catch(e){}
+  return Promise.resolve(null);
+}
+/** pdf-lib 문서 → 1페이지 「이름」 칸 상자 (Promise · { err } 또는 상자) */
+function dailyNameDetect(doc){
+  var PL = (typeof window !== 'undefined' && window.PDFLib) ? window.PDFLib : null;
+  return Promise.resolve().then(function(){
+    if (!PL || !PL.PDFName) return { err: 'no-lib' };
+    if (!doc || typeof doc.getPage !== 'function') return { err: 'no-doc' };
+    var page = doc.getPage(0), sz = page.getSize();
+    var c = page.node.Contents();
+    var arr = (c && c.asArray) ? c.asArray() : [c];
+    var chain = Promise.resolve('');
+    for (var i = 0; i < arr.length; i++){
+      (function(ref){
+        chain = chain.then(function(src){
+          if (src == null) return null;
+          var st = doc.context.lookup(ref);
+          var dict = st && st.dict, filter = dict && dict.lookup ? dict.lookup(PL.PDFName.of('Filter')) : null;
+          var raw = st && st.contents;
+          if (!raw || !raw.length) return src;
+          if (!filter) return src + '\n' + dailyNameLatin1(raw);
+          return dailyNameInflate(raw).then(function(d){
+            if (!d) return null;
+            return src + '\n' + dailyNameLatin1(d);
+          });
+        });
+      })(arr[i]);
+    }
+    return chain.then(function(src){
+      if (src == null) return { err: 'decode' };
+      var segs = dailyNameSegments(src);
+      var box = dailyNameBox(segs, sz.width, sz.height);
+      box.size = sz; box.pageCount = doc.getPageCount();
+      return box;
+    });
+  });
+}
+/** 학생 이름을 투명 배경 PNG(canvas)로 그리고, 칸에 맞는 크기(pt)를 계산합니다.
+ *  글자 실측(actualBoundingBox)을 칸 최대 높이·폭에 맞춰 줄이므로 4~5자 이름도 칸을 넘지 않습니다. */
+function dailyNameCanvas(name, box){
+  if (typeof document === 'undefined' || !document.createElement) return null;
+  var cv = document.createElement('canvas');
+  if (!cv || !cv.getContext) return null;
+  var ctx = cv.getContext('2d');
+  if (!ctx) return null;
+  var font = DAILY_NP_WEIGHT + ' ' + DAILY_NP_FONTPX + 'px ' + DAILY_NP_FONT;
+  ctx.font = font;
+  var m = ctx.measureText(name);
+  var adv = (m && m.width) ? m.width : DAILY_NP_FONTPX * String(name).length * 0.9;
+  var abL = (m && typeof m.actualBoundingBoxLeft === 'number' && isFinite(m.actualBoundingBoxLeft)) ? m.actualBoundingBoxLeft : 0;
+  var abR = (m && typeof m.actualBoundingBoxRight === 'number' && isFinite(m.actualBoundingBoxRight)) ? m.actualBoundingBoxRight : adv;
+  var asc = (m && m.actualBoundingBoxAscent > 0) ? m.actualBoundingBoxAscent : DAILY_NP_FONTPX * 0.8;
+  var desc = (m && typeof m.actualBoundingBoxDescent === 'number' && isFinite(m.actualBoundingBoxDescent)) ? m.actualBoundingBoxDescent : DAILY_NP_FONTPX * 0.2;
+  var pad = Math.max(4, Math.round(DAILY_NP_FONTPX * 0.05));
+  var wPx = Math.ceil(abL + abR) + pad * 2, hPx = Math.ceil(asc + desc) + pad * 2;
+  if (!(wPx > 4 && hPx > 4)) return null;
+  cv.width = wPx; cv.height = hPx;
+  ctx = cv.getContext('2d');
+  if (!ctx) return null;
+  ctx.font = font;
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = DAILY_NP_COLOR;
+  ctx.fillText(name, pad + abL, pad + asc);
+  var gW = Math.max(1, abL + abR), gH = Math.max(1, asc + desc);
+  var sc = Math.min(box.maxH / gH, box.maxW / gW);
+  if (!(sc > 0)) return null;
+  return { canvas: cv, wPt: wPx * sc, hPt: hPx * sc, glyphW: gW * sc, glyphH: gH * sc, fontPt: DAILY_NP_FONTPX * sc };
+}
+/** 시험지 PDF 바이트 → 1페이지 「이름」 칸에 학생 이름을 찍은 새 PDF 바이트(메모리 안 · 원본 무변경).
+ *  cb({ ok, bytes, box, fontPt, wPt, hPt, glyphW, glyphH }) 또는 cb({ ok:false, err }) · 절대 throw 하지 않습니다. */
+function dailyNameStamp(bytes, name, cb){
+  var done = false;
+  function fin(r){ if (done) return; done = true; try { if (typeof cb === 'function') cb(r); } catch(e){} }
+  try {
+    var PL = (typeof window !== 'undefined' && window.PDFLib) ? window.PDFLib : null;
+    if (!PL || !PL.PDFDocument){ fin({ ok: false, err: 'no-lib' }); return; }
+    var nm = String(name == null ? '' : name).replace(/^\s+|\s+$/g, '');
+    if (!nm || !bytes || !bytes.length){ fin({ ok: false, err: 'no-name' }); return; }
+    if (typeof document === 'undefined'){ fin({ ok: false, err: 'no-dom' }); return; }
+    PL.PDFDocument.load(bytes, { ignoreEncryption: true }).then(function(doc){
+      if (doc.getPageCount() < 1) return { ok: false, err: 'no-page' };
+      return dailyNameDetect(doc).then(function(box){
+        if (!box || box.err) return { ok: false, err: (box && box.err) || 'box' };
+        var img = dailyNameCanvas(nm, box);
+        if (!img) return { ok: false, err: 'canvas' };
+        return doc.embedPng(img.canvas.toDataURL('image/png')).then(function(png){
+          var page = doc.getPage(0);
+          page.drawImage(png, { x: box.centerX - img.wPt / 2, y: box.centerY - img.hPt / 2, width: img.wPt, height: img.hPt });
+          return doc.save().then(function(out){
+            return { ok: true, bytes: out, box: box, fontPt: img.fontPt, wPt: img.wPt, hPt: img.hPt, glyphW: img.glyphW, glyphH: img.glyphH };
+          });
+        });
+      });
+    }).then(function(r){ fin(r); }, function(e){ fin({ ok: false, err: String(e) }); });
+  } catch(e){ fin({ ok: false, err: String(e) }); }
+}
 /* ═══════════════════════════════════════════════════════════════════════════
  * v123 — 📈 일일테스트 점수 구조화 · 과제 체크 · 과제 미완료 목록 (화면 전용 · 서버 변경 0 · 시트 변경 0)
  *
