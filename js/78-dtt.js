@@ -1,4 +1,4 @@
-/* 78-dtt.js — v141 · 🗓️ 예비시간표 탭 (시뮬레이션용 · 클라이언트 전용 · 서버 무변경) · v144 예비생(가명) 최대 10명 · v145 옆 메모장 · v147 ✕ 즉시 삭제(제외 고스트 없음)
+/* 78-dtt.js — v141 · 🗓️ 예비시간표 탭 (시뮬레이션용 · 클라이언트 전용 · 서버 무변경) · v144 예비생(가명) · v145 옆 메모장 · v147 ✕ 즉시 삭제(제외 고스트 없음) · v148 예비생 이름 빈칸 시작 · 적은 이름 그대로 · 최대 100명 · 칩은 이름+✕만
  * ─────────────────────────────────────────────────────────────────────────────
  * 실제 시간표(🕒 시간표 탭 · 학생DB의 요일·시간대·선생님 배정)를 깊은 복사해 온 독립 초안에서
  * 학생 칩을 자유롭게 옮겨 보고(요일 추가·삭제 · 교시 변경 · 선생님 변경 · 예비생 추가),
@@ -29,11 +29,16 @@
  *          · 칸·카드에 「제외」 텍스트/칩 0 · 인원수는 바로 줄어듦 · 상단 요약(#dttSum)과 변경 내역 모달(#dttModal)의 제외는 그대로.
  *          · dttRemovePlacement 는 v141 그대로(undo 스택 · 예비생 빈 껍데기 제거 · 기기 저장) · dttRestoreOrigin 함수도 호환용으로 남김(화면 고스트 없음).
  *          · 실제 반영(dttBuildJobs → apiRosterSet days/slots · 다 뺀 학생은 days [] → 휴원) · ↶ 실행 취소 · 초안 초기화 · 현재 시간표 가져오기 · 예비생 · 메모장 그대로.
+ *  · v148: ＋ 예비생 이름 입력칸을 빈칸으로 열고(placeholder 「예: 김민수 (비우면 예비생1)」 · 바로 타이핑) —
+ *          적은 이름은 trim().slice(0,14) 그대로 초안 이름이 됩니다(같은 선생님 반에 같은 이름이 있어도 예비생N 으로 바꾸지 않고, 중복 안내도 하지 않음).
+ *          이름을 비운 채 「추가하고 칸 고르기」를 누를 때만 예비생1~예비생10 자동 이름.
+ *          · 최대 DTT_MAX_PROV(100)명 (카운터 N/100 · 100명이 차면 disabled 100/100) — 같은 이름 100명도 그대로 추가.
+ *          · dttChipHtml: 칩에는 학생 이름 + ✕ 만 — 학교·학년 prefix 와 이동/추가/예비생 배지를 그리지 않음(안내는 title·상단 요약·변경 내역에만) · `.prov` 옅은 배경만.
  */
 var DTT_KEY = 'mj_draft_tt_v141';
 var DTT_BACKUP_KEY = 'mj_draft_tt_backup_v141';
 var DTT_MAX_UNDO = 30;
-var DTT_MAX_PROV = 10;   // v144 — ＋ 예비생(가명) 최대 10명 (예비생1 ~ 예비생10)
+var DTT_MAX_PROV = 100;   // v148 — ＋ 예비생(가명) 최대 100명 (v144 10명 → 100명 · 자동 이름 예비생1~예비생100)
 var DTT_MEMO_KEY = 'mj_draft_tt_memo_v145';   // v145 — 📝 예비시간표 옆 메모장 (이 기기 localStorage · 초안과 독립)
 var DTT_MEMO_MAX = 3000;                     // v145 — 글자 수 상한 (#dttMemoText maxlength 와 같음)
 var DTT_MEMO_SAVE_MS = 250;                  // v145 — 입력을 멈춘 뒤 자동 저장까지 (ms) · blur·비우기·접기는 즉시 저장
@@ -498,12 +503,12 @@ function dttProvPrune(keepId){
   });
   return before - DTT.draft.items.length;
 }
-/** v144 — 예비생(가명)이 상한(DTT_MAX_PROV · 10명)에 찼는지 */
+/** v144 — 예비생(가명)이 상한(DTT_MAX_PROV · v148 100명)에 찼는지 */
 function dttProvFull(){ return dttProvCount() >= DTT_MAX_PROV; }
 function dttProvNextName(){
   var used = {};
   if (DTT.draft) DTT.draft.items.forEach(function(it){ if (it.provisional) used[it.name] = 1; });
-  for (var i = 1; i < 100; i++){ if (!used['예비생' + i]) return '예비생' + i; }
+  for (var i = 1; i <= DTT_MAX_PROV; i++){ if (!used['예비생' + i]) return '예비생' + i; }   // v148 — 100명까지 자동 이름
   return '예비생';
 }
 function dttProvOpen(){
@@ -516,7 +521,7 @@ function dttProvOpen(){
   if (!m) return false;
   DTT.provOpen = true;
   var nm = $('#dttProvName'), sel = $('#dttProvTeacher'), hint = $('#dttProvHint');
-  if (nm) nm.value = dttProvNextName();
+  if (nm){ nm.value = ''; nm.placeholder = '예: 김민수 (비우면 예비생1)'; }   // v148 — 빈칸으로 열어 바로 이름을 적게 (비우고 추가하면 예비생N)
   if (sel){
     var ts = dttTeacherList();
     sel.innerHTML = ts.map(function(t){ return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join('');
@@ -528,7 +533,7 @@ function dttProvOpen(){
   if (hint) hint.textContent = '학생DB에 없는 예비생(가명)을 칸에 넣어 정원을 미리 짜 봅니다 — 최대 ' + DTT_MAX_PROV + '명 (' + dttProvCount() + '/' + DTT_MAX_PROV + '명) · 실제 반영 때는 자동으로 빠집니다.';
   var addBtn = $('#dttProvAdd'); if (addBtn) addBtn.disabled = false;
   m.classList.remove('hidden');
-  setTimeout(function(){ try { if (nm){ nm.focus(); nm.select(); } } catch (e){} }, 20);
+  setTimeout(function(){ try { if (nm){ nm.focus(); nm.select(); } } catch (e){} }, 20);   // v148 — 빈칸에 포커스 · 바로 타이핑
   return true;
 }
 function dttProvClose(){
@@ -540,15 +545,12 @@ function dttProvAdd(){
   dttProvPrune('');
   if (dttProvFull()){ dttProvClose(); toast('예비생(가명)은 최대 ' + DTT_MAX_PROV + '명까지입니다 — 한 명을 빼고 다시 넣어 주세요.', true); return null; }
   var nm = $('#dttProvName'), sel = $('#dttProvTeacher');
+  // v148 — 적은 이름은 그대로 초안 이름으로 (같은 이름이 이미 있어도 예비생N 으로 덮어쓰지 않고, 중복 안내도 하지 않음) · 이름을 비운 경우에만 예비생1~예비생100
   var name = String((nm && nm.value) || '').trim().slice(0, 14) || dttProvNextName();
   var ts = dttTeacherList();
   var t = String((sel && sel.value) || '');
   if (typeof authIsTeacher === 'function' && authIsTeacher()) t = S.authTeacher || S.t;
   if (ts.indexOf(t) < 0) t = ts[0] || S.t;
-  // 같은 이름의 예비생이 이미 배정 중이면 이름을 바꿔 안내
-  var dup = false;
-  DTT.draft.items.forEach(function(it){ if (it.provisional && it.name === name && it.teacher === t && dttItemDaysCount(it)) dup = true; });
-  if (dup) name = dttProvNextName();
   dttPushUndo('예비생 추가');
   DTT.draft.seq = (DTT.draft.seq || 0) + 1;
   var id = 'p|' + DTT.draft.seq;
@@ -1213,23 +1215,13 @@ function dttPrefixFor(it){
 }
 function dttChipHtml(it, day, diff){
   var pre = dttPrefixFor(it);
-  var badge = '';
-  if (it.provisional){
-    badge = '<em class="bx cprov">예비생</em>';
-  } else {
-    var e = diff.byId[it.id];
-    if (e){
-      var rk = dttRankOfSlot(day, it.days[day]);
-      var isNew = !!diff.newK[dttPKey(it.id, it.teacher, day, rk)];
-      if (isNew) badge = (e.rems && e.rems.length) ? '<em class="bx cmv">이동</em>' : '<em class="bx cadd">추가</em>';
-    }
-  }
+  // v148 — 칩에는 학생 이름 + ✕ 만 (학교·학년 prefix · 이동/추가/예비생 배지 없음) · 안내는 title·상단 요약·변경 내역에만
   var sel = DTT.sel && DTT.sel.id === it.id && DTT.sel.day === day;
   var tip = it.name + (pre ? ' · ' + pre : '') + (it.provisional ? ' (예비생 가명 — 실제 DB에 쓰지 않음)' : '') +
     ' — 누르면 옮길 칸을 고릅니다 · ✕ 이 칸에서 빼기';
   return '<div class="ttstu dttchip' + (sel ? ' sel' : '') + (it.provisional ? ' prov' : '') + '" data-dttchip="' + esc(it.id) + '" data-dttday="' + esc(day) + '"' +
     ' role="button" tabindex="0" draggable="true" title="' + esc(tip) + '">' +
-    (pre ? '<i class="sc">' + esc(pre) + '</i> ' : '') + '<b>' + esc(it.name) + '</b>' + badge +
+    '<b>' + esc(it.name) + '</b>' +
     '<button type="button" class="ttx dttx" data-dttrm="' + esc(it.id) + '" data-dttday="' + esc(day) + '"' +
       ' title="이 칸에서 빼기 — 누르면 바로 사라집니다 (↶ 실행 취소로 되돌리기)" aria-label="' + esc(it.name + ' ' + day + ' 칸에서 빼기') + '">✕</button>' +
     '</div>';
@@ -1356,7 +1348,7 @@ function renderDTT(){
   if (undoBtn) undoBtn.disabled = !has || !DTT.undo.length;
   var rbBtn = $('#btnDttRollback');
   if (rbBtn) rbBtn.disabled = !has || !dttBackupGet();
-  /* v144 — ＋ 예비생(가명) 카운터(N/10) · 10명이 차면 버튼 비활성(10/10) */
+  /* v144 — ＋ 예비생(가명) 카운터(N/10) · 상한이 차면 버튼 비활성 (v148 N/100 · 100/100) */
   var provBtn = $('#btnDttProv'), provN = $('#dttProvN');
   if (provBtn){
     var pn = has ? dttProvCount() : 0, pfull = has && pn >= DTT_MAX_PROV;

@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v147)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v148)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -269,38 +269,42 @@
  *        · 대단원 탭 3개(1단원 이차곡선 · 2단원 공간도형과 공간좌표 · 3단원 벡터) · v145 메모장 · v144~v134 100% 보존
  *        · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v146 · 에셋 ?v=146 · SW 캐시 mj-shell-v82
  * v147 — 🗓️ 예비시간표 ✕ 버튼 즉시 삭제 (화면 전용 · 서버 배포 145 그대로 · 시트 변경 0 · gs/ 6파일 무변경)
+ * v148 — 🗓️ 예비시간표 ＋ 예비생 이름칸 빈칸 시작 · 적은 이름 그대로 · 최대 100명 · 칩은 이름+✕만 (화면 전용 · 서버 배포 145 그대로 · 시트 변경 0 · gs/ 6파일 무변경)
+ *        · dttProvOpen: 이름칸 '' 시작 · placeholder 「예: 김민수 (비우면 예비생1)」 · 바로 포커스
+ *        · dttProvAdd: 적은 이름(trim·14자) 그대로 — 같은 이름이 있어도 예비생N 으로 바꾸지 않고 중복 안내도 없음 · 빈칸일 때만 예비생1~ · 상한 DTT_MAX_PROV 100명(카운터 N/100)·✕·메모장·반영 그대로
+ *        · dttChipHtml: 칩에는 학생 이름 + ✕ 만 — 학교학년 prefix·이동/추가/예비생 배지 0 (title·상단 요약·변경 내역·반영 로직 그대로 · .prov 옅은 배경)
  *        · ✕ 칸에서 빼기 — 누르면 그 칸에서 바로 사라집니다 · 「제외」 고스트 칩(dghost · crm 제외)을 칸·카드에 그리지 않음(dttCellModel ghosts 빈 배열)
  *        · 인원수·변동(+1/-1) 바로 갱신 · 원래 칸은 칩만 남기고 비움(칸 `empty`) · 이동해도 원래 칸에 고스트 없음
  *        · 상단 요약(#dttSum)과 변경 내역 모달(#dttModal)의 제외 · ↶ 실행 취소 · 초안 초기화 · 현재 시간표 가져오기 · 실제 시간표에 반영(diff · 다 뺀 학생 days [] → 휴원) 그대로
- *        · 예비생(가명) 최대 10명 · 📝 메모장 · v146~v134 100% 보존 · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v147 · 에셋 ?v=147 · SW 캐시 mj-shell-v83
+ *        · 예비생(가명) 최대 100명 · 📝 메모장 · v146~v134 100% 보존 · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v148 · 에셋 ?v=148 · SW 캐시 mj-shell-v84
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v83';
+const CACHE_NAME = 'mj-shell-v84';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=147',
-  './css/theme-braun.css?v=147',
-  './js/00-api.js?v=147',
-  './js/08-datepicker.js?v=147',
-  './js/10-core.js?v=147',
-  './js/20-cache.js?v=147',
-  './js/30-queue.js?v=147',
-  './js/40-exams.js?v=147',
-  './js/45-common.js?v=147',
-  './js/50-input.js?v=147',
-  './js/55-roster.js?v=147',
-  './js/60-lookup.js?v=147',
-  './js/65-files.js?v=147',
-  './js/70-note.js?v=147',
-  './js/75-daily.js?v=147',
-  './js/78-dtt.js?v=147',
-  './js/80-todo.js?v=147',
-  './js/90-events.js?v=147',
-  './js/99-boot.js?v=147',
+  './css/app.css?v=148',
+  './css/theme-braun.css?v=148',
+  './js/00-api.js?v=148',
+  './js/08-datepicker.js?v=148',
+  './js/10-core.js?v=148',
+  './js/20-cache.js?v=148',
+  './js/30-queue.js?v=148',
+  './js/40-exams.js?v=148',
+  './js/45-common.js?v=148',
+  './js/50-input.js?v=148',
+  './js/55-roster.js?v=148',
+  './js/60-lookup.js?v=148',
+  './js/65-files.js?v=148',
+  './js/70-note.js?v=148',
+  './js/75-daily.js?v=148',
+  './js/78-dtt.js?v=148',
+  './js/80-todo.js?v=148',
+  './js/90-events.js?v=148',
+  './js/99-boot.js?v=148',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',
