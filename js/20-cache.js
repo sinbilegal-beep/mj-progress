@@ -163,6 +163,7 @@ function applyBoot(res){
   S.specialMode = (res.specialMode === 'OFF') ? 'OFF' : 'ON';   // v55 — ❄️ 방학특강 모드
   S.special = res.special || {};                               // v55 — ❄️ {선생님: {이름: {on, days}}}
   S.specialSched = res.specialSched || {};                     // v110 — ❄️ 특강 일정표 {선생님: [{date, student, kind, status, memo}]}
+  S.miracleSched = (res.miracleSched && res.miracleSched.length !== undefined) ? res.miracleSched.slice() : [];   // v149 — 🌅 미라클모닝 통합 일정표 [{date, name, teacher, status, memo}]
   try { paintSpMode(); } catch(eSp) {}
   S.exams = res.exams || [];            // v24 — 📅 학사일정
   S.books = res.books || {};            // v29 — 📚 학교교재 (학교 → {book, sub, memo})

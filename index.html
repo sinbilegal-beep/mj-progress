@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=148">
-<link rel="stylesheet" href="css/theme-braun.css?v=148">
+<link rel="stylesheet" href="css/app.css?v=149">
+<link rel="stylesheet" href="css/theme-braun.css?v=149">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v148</div>
+      <div class="s">v149</div>
     </div>
   </div>
   <div class="tbar">
@@ -257,11 +257,12 @@
       <div class="empty hidden" id="msgEmpty"></div>
     </div>
   </section>
-  <!-- ───── 🕒 시간표 탭 (v26 · v110 ❄️ 특강 일정표 서브탭) ───── -->
+  <!-- ───── 🕒 시간표 탭 (v26 · v110 ❄️ 특강 일정표 서브탭 · v149 🌅 미라클모닝 서브탭 + 1·2월 한눈에) ───── -->
   <section id="view-tt" class="hidden">
     <div class="ttsub" id="ttSub" role="tablist" aria-label="시간표 보기 전환">
       <button type="button" id="ttSubReg" class="on" data-ttsub="reg" role="tab" aria-selected="true" title="요일·시간대별 정규 시간표 + 보강">📅 정규 시간표</button>
       <button type="button" id="ttSubSp" data-ttsub="sp" role="tab" aria-selected="false" title="날짜별 방학특강 일정표 — 날짜마다 명단·보강·결석·메모">❄️ 특강 일정표</button>
+      <button type="button" id="ttSubMm" data-ttsub="mm" role="tab" aria-selected="false" title="🌅 미라클모닝 통합 일정표 — 정현+민지애 한 달력 · 날짜마다 등원 체크(예정·출석·결석·지각) · 오전 09:00~12:00">🌅 미라클모닝</button>
     </div>
     <div class="bar">
       <div class="grp mfchips" id="ttF" title="선생님으로 골라 보기"></div>
@@ -307,6 +308,8 @@
         <button type="button" class="tbtn" data-spnav="1" title="8주 후로">다음 8주 ›</button>
         <button type="button" class="tbtn" data-spnav="open" title="2027년 1·2월 전체로 이동 (01.04~02.27)">1·2월 전체</button>
         <button type="button" class="tbtn" data-spnav="today" title="이번 주가 들어 있는 8주로 이동">이번 주로</button>
+        <!-- v149 — 🌅 1·2월 한눈에: 오전 미라클 / 오후 특강 두 줄 통합 보기 (정현+민지애) -->
+        <button type="button" class="tbtn" id="btnSpOne" title="1·2월 전체를 날짜 칸마다 「🌅 오전 미라클 / ❄️ 오후 특강」 두 줄로 한눈에 보기 (정현+민지애 통합)">🌅 1·2월 한눈에</button>
         <!-- v112 — 🗓️ 학생별 날짜 찍기: 학생 먼저 고르고 달력에서 날짜만 톡톡 (1안) -->
         <button type="button" class="spstubtn" id="btnSpStu" title="학생을 먼저 고르고 월~토 달력에서 날짜만 톡톡 — 여러 날짜를 한 번에 추가·삭제">🗓️ 학생별 날짜 찍기</button>
         <span class="spacer"></span>
@@ -316,6 +319,26 @@
       <div class="spoffbar" id="spOffBar"></div>
       <div class="spgrid" id="spGrid"></div>
       <div class="empty hidden" id="spEmpty"></div>
+    </div>
+    <!-- ───── v149 — 🌅 미라클모닝 통합 일정표 (정현+민지애 한 달력 · 09:00~12:00 · 상태 순환 · 빠른 입력) + 1·2월 한눈에 (오전 미라클 / 오후 특강 2줄) ─────
+         · 주간 보기(#mmGrid): 월~토 6칸 · 칸 아래 빠른 입력(.mmqin) 이름 + Enter · 이름 누르면 예정→출석→결석→지각→예정 · × 삭제 · 머리 「휴」 쉬는 날
+         · 1·2월 한눈에(#btnMmOne · 특강 nav #btnSpOne): 1월·2월 두 블록 8주 · 날짜 칸마다 윗줄 🌅 오전 미라클 / 아랫줄 ❄️ 오후 특강 (정현+민지애 통합 · N명)
+         · 서버: 시트 `미라클모닝` 7열(날짜|이름|선생님|상태|메모|수정시각|작성자) · apiMiracleGet · apiMiracleSave · 부팅 응답 res.miracleSched -->
+    <div class="spwrap hidden" id="mmWrap">
+      <div class="spnav mmnav" id="mmNav">
+        <button type="button" class="tbtn" data-mmnav="-1" title="이전 주(월~토)로">‹ 이전 주</button>
+        <b class="spRange" id="mmRange"></b>
+        <button type="button" class="tbtn" data-mmnav="1" title="다음 주(월~토)로">다음 주 ›</button>
+        <button type="button" class="tbtn mmonetog" id="btnMmOne" data-mmone="1" aria-pressed="false" title="1·2월 전체를 날짜 칸마다 「🌅 오전 미라클 / ❄️ 오후 특강」 두 줄로 한눈에 보기 (정현+민지애 통합)">1·2월 한눈에</button>
+        <button type="button" class="tbtn" data-mmnav="open" title="2027년 1월 4일 개강주(월)로 이동">1월 4일 개강주</button>
+        <button type="button" class="tbtn" data-mmnav="today" title="이번 주로 이동">이번 주로</button>
+        <span class="mmhours">🌅 오전 미라클모닝 · <b>09:00~12:00</b> (09:00 등원 체크 → 09:10 플래너 → 09:30 자율학습)</span>
+        <span class="spacer"></span>
+        <span class="spHint">정현 + 민지애 <b>통합</b> 달력 · 칸 아래 <b>이름 + Enter</b> 추가 · 이름을 누르면 <b>예정 → 출석 → 결석 → 지각</b> · <b>×</b> 삭제 · 머리 <b>휴</b> 로 쉬는 날</span>
+      </div>
+      <div class="spoffbar" id="mmOffBar"></div>
+      <div class="mmsum" id="mmSum"></div>
+      <div class="spgrid" id="mmGrid"></div>
     </div>
   </section>
 
@@ -1176,22 +1199,22 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=148"></script>
-<script src="js/08-datepicker.js?v=148"></script>
-<script src="js/10-core.js?v=148"></script>
-<script src="js/20-cache.js?v=148"></script>
-<script src="js/30-queue.js?v=148"></script>
-<script src="js/40-exams.js?v=148"></script>
-<script src="js/45-common.js?v=148"></script>
-<script src="js/50-input.js?v=148"></script>
-<script src="js/55-roster.js?v=148"></script>
-<script src="js/60-lookup.js?v=148"></script>
-<script src="js/65-files.js?v=148"></script>
-<script src="js/70-note.js?v=148"></script>
-<script src="js/75-daily.js?v=148"></script>
-<script src="js/78-dtt.js?v=148"></script>
-<script src="js/80-todo.js?v=148"></script>
-<script src="js/90-events.js?v=148"></script>
-<script src="js/99-boot.js?v=148"></script>
+<script src="js/00-api.js?v=149"></script>
+<script src="js/08-datepicker.js?v=149"></script>
+<script src="js/10-core.js?v=149"></script>
+<script src="js/20-cache.js?v=149"></script>
+<script src="js/30-queue.js?v=149"></script>
+<script src="js/40-exams.js?v=149"></script>
+<script src="js/45-common.js?v=149"></script>
+<script src="js/50-input.js?v=149"></script>
+<script src="js/55-roster.js?v=149"></script>
+<script src="js/60-lookup.js?v=149"></script>
+<script src="js/65-files.js?v=149"></script>
+<script src="js/70-note.js?v=149"></script>
+<script src="js/75-daily.js?v=149"></script>
+<script src="js/78-dtt.js?v=149"></script>
+<script src="js/80-todo.js?v=149"></script>
+<script src="js/90-events.js?v=149"></script>
+<script src="js/99-boot.js?v=149"></script>
 </body>
 </html>

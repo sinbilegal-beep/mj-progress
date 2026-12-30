@@ -4384,3 +4384,85 @@ table.mjtt td.dtttd:hover{background:#f5f9ff}
   .dttmemo .dtmcount{font-size:12px}
   .dttmemo .dtmhint{font-size:11px}
 }
+
+/* ═══════════════ v149 — 🌅 미라클모닝 통합 일정표 · 1·2월 한눈에 (오전 미라클 / 오후 특강 2줄)
+   · 기본 테마(네이비/화이트) 스타일. 브라운 색은 css/theme-braun.css 끝의 v149 블록에 있습니다.
+   · 특강 일정표(.spday · .spdh · .spweeks · .spwrow.spweek · .spoffbtn · .spblock …) 클래스를 그대로 써서
+     PC·모바일 반응형과 쉬는 날 빗금을 함께 물려받고, 미라클모닝 칩(.mmchip) · 요약(.mmsum) · 2줄 칸(.mmone)만 새로 정의합니다. */
+#view-tt.sub-mm .bar{display:none}
+.mmonetog.on{background:#17324d;border-color:#17324d;color:#fff}
+.mmonetog.on:hover{background:#1d4fd7;border-color:#1d4fd7}
+.mmnav .mmhours{font-size:11.5px;font-weight:700;color:#2f4a6d;background:#eef5ff;border:1px solid #d6e4f8;border-radius:7px;padding:4px 8px;line-height:1.35;white-space:nowrap}
+.mmnav .mmhours b{font-weight:800;color:#17324d;font-variant-numeric:tabular-nums}
+.mmsum{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 8px;padding:5px 8px;border:1px solid #dbe7f5;background:#f7fbff;border-radius:8px;font-size:11.5px;font-weight:700;color:#3f5f85;line-height:1.45}
+.mmsum > b{font-weight:800;color:#17324d;margin-right:2px}
+.mmsum .mmsum0{color:#7c8ba0;font-weight:600}
+.mmsumi{display:inline-flex;align-items:baseline;gap:3px;white-space:nowrap;padding:1px 6px;border-radius:6px;background:#fff;border:1px solid #e0eaf6}
+.mmsumi i{font-style:normal;font-size:9.5px;font-weight:800;color:#5d6f88;background:#e8eef7;border-radius:4px;padding:0 3px}
+.mmsumi b{font-weight:800;color:#1d4fd7}
+.mmday .mmcnt{margin-left:auto;font-size:10px;font-weight:800;color:#7c8ba0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mmchip{display:flex;align-items:stretch;width:100%;min-width:0;border:1px solid #c9dcf7;border-radius:6px;background:#eef5ff;color:#1f3d62;overflow:hidden}
+.mmtog{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:3px;flex-wrap:wrap;text-align:left;border:0;background:transparent;color:inherit;
+  padding:3px 4px 3px 6px;font-size:11.5px;line-height:1.35;font-family:inherit;cursor:pointer}
+.mmtog b{font-weight:800;letter-spacing:-.2px}
+.mmtog .mmt{font-style:normal;font-size:9.5px;font-weight:800;line-height:1.35;padding:0 3px;border-radius:4px;background:#fff;border:1px solid #c9dcf7;color:#3f6fb0}
+.mmtog .mmst{font-size:9.5px;font-weight:800;line-height:1.35;padding:0 4px;border-radius:4px;background:#fff;color:#1f3d62;border:1px solid #c9dcf7;white-space:nowrap}
+.mmtog em{font-style:normal;font-size:9.5px;font-weight:700;color:#3f6fb0;opacity:.92}
+.mmx{flex:0 0 auto;width:20px;border:0;border-left:1px solid #c9dcf7;background:transparent;color:#5d6f88;font-size:12px;font-weight:800;line-height:1;padding:0;cursor:pointer;font-family:inherit}
+.mmx:hover{background:#fdecea;color:#a33b32}
+.mmchip:hover{border-color:#7fb2ef;box-shadow:0 1px 4px rgba(23,50,77,.12)}
+/* 상태별 색 — 예정(옅은 파랑) · 출석(진초록) · 지각(앰버) · 결석(회색 취소선) */
+.mmchip.s-att{background:#d8f0d2;border-color:#8ec77c;color:#124a12}
+.mmchip.s-att .mmt{border-color:#8ec77c;color:#1d6b2c}
+.mmchip.s-att .mmst{background:#1d6b2c;border-color:#1d6b2c;color:#fff}
+.mmchip.s-att .mmx{border-left-color:#8ec77c;color:#1d6b2c}
+.mmchip.s-late{background:#fdf1d6;border-color:#e7c87a;color:#7a4f05}
+.mmchip.s-late .mmt{border-color:#e7c87a;color:#8a5e12}
+.mmchip.s-late .mmst{background:#b7791f;border-color:#b7791f;color:#fff}
+.mmchip.s-late .mmx{border-left-color:#e7c87a;color:#8a5e12}
+.mmchip.s-abs{background:#f1f3f6;border-color:#dde2ea;color:#8794a6}
+.mmchip.s-abs .mmtog b{text-decoration:line-through}
+.mmchip.s-abs .mmt{border-color:#dde2ea;color:#8794a6}
+.mmchip.s-abs .mmst{background:#8a97a8;border-color:#8a97a8;color:#fff}
+.mmchip.s-abs .mmx{border-left-color:#dde2ea;color:#8794a6}
+.mmsug{display:flex;flex-wrap:wrap;gap:3px;min-width:0}
+.mmsug:empty{display:none}
+.mmsugb{display:inline-flex;align-items:baseline;gap:2px;border:1px solid #bcd2f7;background:#f2f7ff;color:#173f86;border-radius:6px;padding:2px 6px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer}
+.mmsugb:hover{background:#e6f0ff;border-color:#9fc2fb}
+.mmsugb i{font-style:normal;font-size:9px;font-weight:800;color:#5d6f88;background:#fff;border-radius:3px;padding:0 2px}
+/* 1·2월 한눈에 — 날짜 칸마다 위아래 2줄 (오전 미라클 / 오후 특강 · 정현+민지애 통합) */
+.mmone .mmrow{display:flex;flex-direction:column;gap:2px;border-radius:6px;padding:3px 5px;min-width:0}
+.mmone .mmam{background:#fff7e8;border:1px solid #f1dcae}
+.mmone .mmpm{background:#eef5ff;border:1px solid #cfe0f7}
+.mmone .mmlab{display:flex;align-items:baseline;gap:4px;font-size:9.5px;font-weight:800;letter-spacing:-.1px;white-space:nowrap}
+.mmone .mmam .mmlab{color:#8a5a0a}
+.mmone .mmpm .mmlab{color:#1f4c8a}
+.mmone .mmlab b{font-weight:800;font-variant-numeric:tabular-nums;margin-left:auto;padding-left:4px}
+.mmone .mmnames{display:flex;flex-wrap:wrap;gap:2px 4px;min-width:0}
+.mmone .mmn{font-style:normal;font-size:10.5px;font-weight:700;line-height:1.35;color:#1f2d45;white-space:nowrap}
+.mmone .mmn.mmn-att{color:#124a12;font-weight:800}
+.mmone .mmn.mmn-late{color:#7a4f05}
+.mmone .mmn.mmn-abs{color:#8794a6;text-decoration:line-through}
+.mmone .spn{color:#1f3b8a}
+.mmone .spn.ex{text-decoration:underline dotted;text-underline-offset:2px}
+.mmone .spn.abs{color:#8794a6;text-decoration:line-through}
+.mmone .mmnone{font-size:10.5px;color:#a7b3c2;font-weight:700}
+.mmofflbl{font-size:9px;font-weight:800;color:#9a3d31;background:#fbeceb;border:1px solid #e2b9b3;border-radius:5px;padding:0 4px;line-height:1.45;white-space:nowrap;flex:0 0 auto}
+.mmone.spday{min-height:74px}
+@media (max-width:768px){
+  .mmnav .mmhours{white-space:normal;width:100%;font-size:10.5px}
+  .mmsum{font-size:11px;padding:4px 7px;margin-bottom:7px}
+  .spwrow.spweek .mmday .mmsug{grid-column:1 / -1;grid-area:auto}
+  .spwrow.spweek .mmday.mmone{display:grid;grid-template-columns:52px minmax(0,1fr);grid-template-areas:"h am" ". pm";row-gap:4px;column-gap:6px;align-items:start}
+  .spwrow.spweek .mmday.mmone .spdh{grid-area:h}
+  .spwrow.spweek .mmday.mmone .mmrow.mmam{grid-area:am}
+  .spwrow.spweek .mmday.mmone .mmrow.mmpm{grid-area:pm}
+  .spwrow.spweek .mmday.mmone .mmcnt{display:none}
+  .spwrow.spweek .mmday.mmone .mmlab{font-size:10px}
+  .spwrow.spweek .mmday.mmone .mmn{font-size:11px}
+}
+@media (min-width:769px){
+  .mmchip .mmtog{font-size:11px;line-height:1.3;padding:2px 4px 2px 5px}
+  .mmone.spday{min-height:84px}
+  .mmone .mmn{font-size:10px}
+}

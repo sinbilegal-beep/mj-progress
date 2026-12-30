@@ -703,6 +703,7 @@ function mergeBootTeacher(res, t){
       .concat(res.extras.filter(function(e){ return e.teacher === t; }));
   }
   if (res.today) S.today = res.today;
+  if (res.miracleSched && res.miracleSched.length !== undefined){ S.miracleSched = res.miracleSched.slice(); try { if (typeof paintMmSched === 'function' && $('#mmWrap') && !$('#mmWrap').classList.contains('hidden')) paintMmSched(); } catch (eMM) {} }   // v149 — 🌅 미라클모닝 통합 일정표
   if (nlazyHasPack(res)) nlazyApplyBoot(res);   // v73 — 옛 모양 응답이면 반영, 새 응답이면 지연 묶음(S·로컬 캐시) 유지
   /* v58 — 📝 할일·자유 메모도 그 선생님 몫만 바꿔 끼웁니다 */
   if (res.todos || res.freeNotes){

@@ -151,6 +151,7 @@ function wire(){
   });
   $('#spNav').addEventListener('click', function(e){
     if (e.target.closest && e.target.closest('#btnSpStu')){ spStuOpen(); return; }   // v112 — 🗓️ 학생별 날짜 찍기
+    if (e.target.closest && e.target.closest('#btnSpOne')){ openMmOne(); return; }   // v149 — 🌅 1·2월 한눈에 (미라클+특강 2줄)
     var b = e.target.closest('[data-spnav]');
     if (!b) return;
     spNavGo(b.dataset.spnav);
@@ -165,6 +166,37 @@ function wire(){
   });
   $('#spEmpty').addEventListener('click', function(e){
     if (e.target.closest('[data-act="openroster"]')) openRoster();
+  });
+  /* v149 — 🌅 미라클모닝 통합 일정표 · 1·2월 한눈에 */
+  $('#mmNav').addEventListener('click', function(e){
+    if (e.target.closest && e.target.closest('#btnMmOne')){ mmToggleOne(); return; }
+    var b = e.target.closest('[data-mmnav]');
+    if (!b) return;
+    mmNavGo(b.dataset.mmnav);
+  });
+  $('#mmGrid').addEventListener('click', function(e){ onMmGridClick(e); });
+  $('#mmGrid').addEventListener('keydown', function(e){
+    if (e.key !== 'Enter') return;
+    var inp = e.target && e.target.closest ? e.target.closest('.mmqin') : null;
+    if (!inp) return;
+    e.preventDefault();
+    mmQuickAdd(inp);
+  });
+  $('#mmGrid').addEventListener('input', function(e){
+    var inp = e.target && e.target.closest ? e.target.closest('.mmqin') : null;
+    if (inp) paintMmSug(inp);
+  });
+  $('#mmGrid').addEventListener('paste', function(e){
+    var inp = e.target && e.target.closest ? e.target.closest('.mmqin') : null;
+    if (!inp) return;
+    var txt = '';
+    try { txt = (e.clipboardData && e.clipboardData.getData) ? String(e.clipboardData.getData('text') || '') : ''; } catch (err) { txt = ''; }
+    if (!/[\n\r,，、;；\t]/.test(txt)) return;   // 여러 줄·쉼표 붙여넣기만 직접 처리(한 명은 그대로 입력칸)
+    e.preventDefault();
+    var names = mmParseNames(txt);
+    var date = inp.dataset.mmqin;
+    inp.value = '';
+    if (names.length) mmAdd(date, names);
   });
   // ❄️ 특강 일정표 — 날짜 칸 ＋ 학생 추가 모달
   $('#spAddClose').addEventListener('click', spAddClose);
