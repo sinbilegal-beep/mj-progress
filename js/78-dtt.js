@@ -1,4 +1,4 @@
-/* 78-dtt.js — v141 · 🗓️ 예비시간표 탭 (시뮬레이션용 · 클라이언트 전용 · 서버 무변경) · v144 예비생(가명) 최대 10명 · v145 옆 메모장
+/* 78-dtt.js — v141 · 🗓️ 예비시간표 탭 (시뮬레이션용 · 클라이언트 전용 · 서버 무변경) · v144 예비생(가명) 최대 10명 · v145 옆 메모장 · v147 ✕ 즉시 삭제(제외 고스트 없음)
  * ─────────────────────────────────────────────────────────────────────────────
  * 실제 시간표(🕒 시간표 탭 · 학생DB의 요일·시간대·선생님 배정)를 깊은 복사해 온 독립 초안에서
  * 학생 칩을 자유롭게 옮겨 보고(요일 추가·삭제 · 교시 변경 · 선생님 변경 · 예비생 추가),
@@ -13,8 +13,9 @@
  *  · 칩 하나 = (학생 · 요일) 배치 하나. days[요일] 값은 그 요일 이름표('5시'/'7시' · 토 '10시'/'12시') 또는 ''
  *    (수업 있음 · 시간 미지정 = 학생DB 'O'). 학생 한 명은 선생님 한 분 반에만 속하므로
  *    다른 선생님 칸으로 옮기면 학생 전체가 그 선생님 반으로 옮겨집니다(⇄ 반 이동 · 원장 전용).
- *  · 제외: 초안에서 칸을 빼면 원래 칸에 「제외」 고스트 칩이 남아(누르면 되돌리기) — 실제 반영 때
- *    요일이 하나도 남지 않은 학생은 학생DB에서 ⏸️ 휴원생으로 내려갑니다(줄·기록은 그대로 · purge 안 함).
+ *  · 제외(v147): ✕ 를 누르면 그 칸에서 바로 사라집니다 — 원래 칸에 「제외」 고스트 칩을 그리지 않습니다(칸·카드에 제외 표시 0).
+ *    변경 내역(diff)과 상단 요약에는 「제외」로 그대로 남고, 실수로 뺐으면 ↶ 실행 취소로 되돌립니다.
+ *    실제 반영 때 요일이 하나도 남지 않은 학생은 학생DB에서 ⏸️ 휴원생으로 내려갑니다(줄·기록은 그대로 · purge 안 함).
  *  · 예비생(가명)은 초안에만 있고 실제 학생DB 쓰기에서 자동으로 빠집니다.
  *  · 원장은 전체/선생님별 필터 전환, teacher 역할은 본인 반만(다른 반 칸은 보이지도, 쓰지도 않음).
  *  · Undo(실행 취소)는 이 화면을 연 동안의 변경을 되돌립니다(최대 30단계 · 기기 저장 안 함).
@@ -24,6 +25,10 @@
  *          입력 즉시 자동 저장(디바운스 250ms + blur 즉시 · { v:145, text, savedAt, collapsed }) · 저장 시각(#dttMemoState) · 글자 수(#dttMemoCount).
  *          📋 복사(클립보드 · 실패 시 execCommand 폴백) · 비우기(confirm → ↩ 되돌리기) · 접기/펼치기(#btnDttMemoTog · 기본 펼침).
  *          초안(mj_draft_tt_v141)과 완전히 독립 — 가져오기 · 초안 초기화 · 확정 반영 · 되돌리기 때 메모는 지워지지 않고 그대로 남습니다.
+ *  · v147: ✕ 칸에서 빼기 즉시 삭제 — dttCellModel 이 「제외」 고스트를 만들지 않고(ghosts 는 호환용 빈 배열) dttBlockHtml·dttCardsBlockHtml 이 칩만 그립니다.
+ *          · 칸·카드에 「제외」 텍스트/칩 0 · 인원수는 바로 줄어듦 · 상단 요약(#dttSum)과 변경 내역 모달(#dttModal)의 제외는 그대로.
+ *          · dttRemovePlacement 는 v141 그대로(undo 스택 · 예비생 빈 껍데기 제거 · 기기 저장) · dttRestoreOrigin 함수도 호환용으로 남김(화면 고스트 없음).
+ *          · 실제 반영(dttBuildJobs → apiRosterSet days/slots · 다 뺀 학생은 days [] → 휴원) · ↶ 실행 취소 · 초안 초기화 · 현재 시간표 가져오기 · 예비생 · 메모장 그대로.
  */
 var DTT_KEY = 'mj_draft_tt_v141';
 var DTT_BACKUP_KEY = 'mj_draft_tt_backup_v141';
@@ -364,7 +369,7 @@ function dttPlaceSel(t, day, rank){
   return true;
 }
 
-/** 칸에서 빼기 (제외) — 원래 칸에 「제외」 고스트가 남아 누르면 되돌릴 수 있음 */
+/** 칸에서 빼기 (제외) — v147: 누르면 그 칸에서 바로 사라짐(원래 칸 「제외」 고스트 없음) · 실수로 뺄 때는 ↶ 실행 취소로 되돌리기 */
 function dttRemovePlacement(id, day){
   var it = dttFind(id);
   if (!it || !dttHas(it.days, day)) return false;
@@ -375,11 +380,11 @@ function dttRemovePlacement(id, day){
   }
   if (DTT.sel && DTT.sel.id === id) DTT.sel = null;
   dttSaveDraft(); renderDTT();
-  toast(it.provisional ? '「' + it.name + '」 예비생을 뺐습니다.' : '「' + it.name + '」 학생을 ' + day + ' 칸에서 뺐습니다 — 원래 칸의 「제외」 칩을 누르면 되돌릴 수 있습니다.');
+  toast(it.provisional ? '「' + it.name + '」 예비생을 뺐습니다.' : '「' + it.name + '」 학생을 ' + day + ' 칸에서 뺐습니다 — ↶ 실행 취소로 되돌릴 수 있습니다.');
   return true;
 }
 
-/** 원래 칸(고스트 「제외」) 클릭 — origin 배치를 초안에 되돌리기 */
+/** 원래 칸(고스트 「제외」) 클릭 — origin 배치를 초안에 되돌리기 (v147 — 화면에는 고스트를 그리지 않음 · 호환용으로 유지) */
 function dttRestoreOrigin(id, day){
   if (!DTT.draft) return false;
   var ob = (DTT.draft.origin && DTT.draft.origin.items) ? DTT.draft.origin.items[id] : null;
@@ -1185,18 +1190,8 @@ function dttCellModel(teacher, day, rank){
     if (ra !== rb) return ra - rb;
     return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0);
   });
-  var origin = (d.origin && d.origin.items) || {};
-  Object.keys(origin).forEach(function(id){
-    var ob = origin[id];
-    if (!ob || ob.teacher !== teacher) return;
-    if (!dttHas(ob.days, day)) return;
-    if (dttRankOfSlot(day, ob.days[day]) !== rank) return;
-    var it = dttFind(id);
-    var same = it && it.teacher === teacher && dttHas(it.days, day) && dttRankOfSlot(day, it.days[day]) === rank;
-    if (same) return;
-    ghosts.push({ id: id, name: ob.name, teacher: ob.teacher, day: day, hasDraft: !!it && dttItemDaysCount(it) > 0 });
-  });
-  ghosts.sort(function(a, b){ return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0); });
+  /* v147 — 칸·카드에 「제외」 고스트 칩을 그리지 않습니다(✕ 누르면 그 칸에서 바로 사라짐 · 이동해도 원래 칸에 남기지 않음).
+   *        origin 과의 차이는 dttDiff() · 상단 요약(#dttSum) · 변경 내역 모달에만 남습니다. ghosts 는 호환용 빈 배열. */
   return { chips: chips, ghosts: ghosts };
 }
 function dttOriginCellCount(teacher, day, rank){
@@ -1236,9 +1231,10 @@ function dttChipHtml(it, day, diff){
     ' role="button" tabindex="0" draggable="true" title="' + esc(tip) + '">' +
     (pre ? '<i class="sc">' + esc(pre) + '</i> ' : '') + '<b>' + esc(it.name) + '</b>' + badge +
     '<button type="button" class="ttx dttx" data-dttrm="' + esc(it.id) + '" data-dttday="' + esc(day) + '"' +
-      ' title="이 칸에서 빼기 — 원래 칸에 「제외」 칩이 남아 누르면 되돌릴 수 있습니다" aria-label="' + esc(it.name + ' ' + day + ' 칸에서 빼기') + '">✕</button>' +
+      ' title="이 칸에서 빼기 — 누르면 바로 사라집니다 (↶ 실행 취소로 되돌리기)" aria-label="' + esc(it.name + ' ' + day + ' 칸에서 빼기') + '">✕</button>' +
     '</div>';
 }
+/* v147 — 「제외」 고스트 칩 HTML (칸·카드에 그리지 않음 · 호환용으로 남김) */
 function dttGhostHtml(gh){
   var pre = '';
   try { pre = ttPrefixOf(gh.teacher, gh.name); } catch (e){}
@@ -1281,8 +1277,8 @@ function dttBlockHtml(teacher, diff){
     var cells = DAYS.map(function(day){
       var m = dttCellModel(teacher, day, rank);
       var cnt = m.chips.length, del = cnt - dttOriginCellCount(teacher, day, rank);
-      var inner = m.chips.map(function(it){ return dttChipHtml(it, day, diff); }).join('') + m.ghosts.map(dttGhostHtml).join('');
-      return '<td class="ttcell dtttd r' + rank + (day === td ? ' today' : '') + (DTT.sel ? ' dropok' : '') + (cnt || m.ghosts.length ? '' : ' empty') + '"' +
+      var inner = m.chips.map(function(it){ return dttChipHtml(it, day, diff); }).join('');   // v147 — 「제외」 고스트 없음(칩만)
+      return '<td class="ttcell dtttd r' + rank + (day === td ? ' today' : '') + (DTT.sel ? ' dropok' : '') + (cnt ? '' : ' empty') + '"' +
         ' data-dttcell="1" data-dttt="' + esc(teacher) + '" data-dttd="' + day + '" data-dttr="' + rank + '">' +
         dttCellBarHtml(cnt, del) + inner + '</td>';
     }).join('');
@@ -1303,7 +1299,7 @@ function dttCardsBlockHtml(teacher, diff){
       var m = dttCellModel(teacher, day, rank);
       var cnt = m.chips.length, d2 = cnt - dttOriginCellCount(teacher, day, rank);
       var sub = (rank === 2) ? '요일만' : partLabel(day, rank + 1);
-      var inner = m.chips.map(function(it){ return dttChipHtml(it, day, diff); }).join('') + m.ghosts.map(dttGhostHtml).join('');
+      var inner = m.chips.map(function(it){ return dttChipHtml(it, day, diff); }).join('');   // v147 — 「제외」 고스트 없음(칩만)
       return '<div class="ttdr dttmcell r' + rank + (DTT.sel ? ' dropok' : '') + '" data-dttcell="1" data-dttt="' + esc(teacher) + '" data-dttd="' + day + '" data-dttr="' + rank + '">' +
         '<span class="pl">' + L.t + '<i>' + esc(sub) + '</i>' + dttCellBarHtml(cnt, d2) + '</span>' +
         '<div class="ttdv">' + (inner || '<span class="dttnon">—</span>') + '</div></div>';
@@ -1324,7 +1320,7 @@ function dttSelBarHtml(){
   var open = dttItemDaysCount(it) ? '' : ' — 칸을 누르면 그 자리에 배치됩니다';
   return '<div class="dttselin"><b>👉 ' + esc(it.name) + '</b>' + (DTT.sel.day ? '' : ' 학생을 새 칸에 추가') + (DTT.sel.day ? ' ' + esc(where) + '칩을 옮깁니다' : '') +
     ' — 가고 싶은 칸을 누르세요 (PC는 끌어다 놓아도 됩니다)' + esc(open) +
-    (DTT.sel.day ? '<button type="button" class="dttselrm" data-dttrm="' + esc(it.id) + '" data-dttday="' + esc(DTT.sel.day) + '">이 칸에서 빼기(제외)</button>' : '') +
+    (DTT.sel.day ? '<button type="button" class="dttselrm" data-dttrm="' + esc(it.id) + '" data-dttday="' + esc(DTT.sel.day) + '">이 칸에서 빼기</button>' : '') +
     '<button type="button" class="dttselcancel" data-dttact="selcancel">취소 (Esc)</button></div>';
 }
 function paintDttSum(diff){
