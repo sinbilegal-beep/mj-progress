@@ -46,6 +46,14 @@ function wire(){
   $('#btnRenameTeacher').addEventListener('click', renameTeacher);
   $('#renameTeacher').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); renameTeacher(); } });
 
+  // 🗑️ 선생님 삭제 (v152 · 원장 전용 · 배정 학생 0명일 때만)
+  $('#btnTeacherDelete').addEventListener('click', function(){ openTeacherDelete(); });
+  $('#btnRosterTeacherDelete').addEventListener('click', function(){ openTeacherDelete(); });
+  $('#teacherDeleteClose').addEventListener('click', closeTeacherDelete);
+  $('#btnTeacherDeleteCancel').addEventListener('click', closeTeacherDelete);
+  $('#teacherDeleteModal').addEventListener('click', function(e){ if (e.target === this) closeTeacherDelete(); });
+  $('#btnTeacherDeleteOk').addEventListener('click', confirmTeacherDelete);
+
   // 빈 반 안내의 「명단 관리 열기」
   $('#emptyDay').addEventListener('click', function(e){
     if (e.target.closest('[data-act="openroster"]')) openRoster();
@@ -1214,6 +1222,8 @@ function wire(){
     if (e.key === 'Escape' && typeof DTT !== 'undefined' && DTT.modal){ e.preventDefault(); dttCloseModal(); return; }
     if (e.key === 'Escape' && typeof DTT !== 'undefined' && DTT.provOpen){ e.preventDefault(); dttProvClose(); return; }
     if (e.key === 'Escape' && typeof DTT !== 'undefined' && DTT.sel){ e.preventDefault(); dttCancelSel(); return; }
+    // v152 — 🗑️ 선생님 삭제 확인/차단 모달도 Esc 로 닫힙니다
+    if (e.key === 'Escape' && typeof TDELST !== 'undefined' && TDELST.open){ e.preventDefault(); closeTeacherDelete(); return; }
     // v151 — 📅 미라클모닝 학생별 날짜 찍기 모달도 Esc 로 닫힙니다
     if (e.key === 'Escape' && typeof MMSTU !== 'undefined' && MMSTU.open){ e.preventDefault(); mmStuClose(); return; }
     // v112 — 🗓️ 학생별 날짜 찍기 모달도 Esc 로 닫힙니다

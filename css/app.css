@@ -4543,3 +4543,30 @@ table.mjtt td.ttcell.mira.today{background:#fff7e6}
 .spcand.on i{background:#fff;color:#17324d}
 .spnav .mmstubtn{background:#b7791f;border-color:#b7791f}
 .spnav .mmstubtn:hover{background:#8a5a0a;border-color:#8a5a0a}
+
+/* ═══════════════ v152 — 🗑️ 선생님 삭제 (원장 전용 · 배정 학생 0명일 때만) ═══════════════ */
+.tbar .tdel{background:rgba(248,113,113,.16);border-color:rgba(252,165,165,.5);color:#ffe1e1}
+.tbar .tdel:hover{background:rgba(248,113,113,.3);border-color:rgba(252,165,165,.8)}
+.btn.danger{background:#dc2626;color:#fff;border-color:#dc2626;box-shadow:0 1px 2px rgba(220,38,38,.3)}
+.btn.danger:hover{background:#b91c1c;border-color:#b91c1c}
+.gschip.rdelchip{color:#b91c1c;border-color:#f0d3d3;background:#fff7f7}
+.gschip.rdelchip:hover{background:#fdf0f0;border-color:#e7b9b9;color:#991b1b}
+#teacherDeleteModal .sheet.small{max-width:460px}
+.tdelbox{padding:14px 16px 12px;border:1px solid var(--line);border-radius:11px;background:#fbfcfe;margin-bottom:12px}
+.tdelbox.blocked{background:#fff8f1;border-color:#f5d9b8}
+.tdelbox.ok{background:#f6faff;border-color:#cfe0fb}
+.tdelwho{display:flex;align-items:center;gap:7px;margin-bottom:8px;font-size:13px;font-weight:800;color:#17324d}
+.tdelname{font-size:15px;font-weight:900;letter-spacing:-.2px}
+.tdelbadge{margin-left:auto;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:#fde8e8;color:#b91c1c;border:1px solid #f5c2c2}
+.tdelbadge.ok{background:#e7f6ec;color:#166534;border-color:#bfe3cb}
+.tdelmsg{font-size:14px;font-weight:800;color:#1f2d3d;line-height:1.55;word-break:keep-all}
+.tdelbox.blocked .tdelmsg{color:#9a3412}
+.tdelsub{margin-top:6px;font-size:12px;font-weight:600;color:#64748b;line-height:1.55;word-break:keep-all}
+.tdelact{display:flex;justify-content:flex-end;gap:8px}
+@media (max-width:768px){
+  .tbar .tdel{padding:0 7px;font-size:12px}
+  .tbar .tdel .tt{display:none}
+  .tdelbox{padding:12px 13px 10px}
+  .tdelwho{flex-wrap:wrap}
+  .tdelact .btn{flex:1 1 auto}
+}

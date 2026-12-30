@@ -2406,6 +2406,8 @@ function paintRoleUi(){
   };
   show('#btnTeacherAdd', !isT);
   show('#btnTeacherRename', !isT);
+  show('#btnTeacherDelete', !isT);          // v152 — 🗑️ 선생님 삭제 (원장 전용)
+  show('#btnRosterTeacherDelete', !isT);    // v152 — 🗑️ 선생님 삭제 (명단 관리 머리 · 원장 전용)
   show('#sheetLink', !isT);
   show('#tabTodo', !isT);
   if (isT && typeof CURTAB !== 'undefined' && CURTAB === 'todo'){ try { showTab('input'); } catch(e0) {} }
@@ -2558,4 +2560,152 @@ function pinDeleteClick(name){
     pinPaint();
     pinMsgShow('삭제하지 못했습니다: ' + esc((err && err.message) || err), 'err');
   });
+}
+
+/* ═══════════════ v152 · 🗑️ 선생님 삭제 (원장 전용 · 배정 학생 0명일 때만) ═══════════════
+ *  · 상단 선생님 바의 `🗑️ 선생님 삭제`(#btnTeacherDelete) · 명단 관리 머리의 같은 버튼(#btnRosterTeacherDelete)
+ *    → 지금 선택된 선생님(S.t)을 확인 모달(#teacherDeleteModal) 안에서 삭제합니다.
+ *  · 원장(admin)만 보이고 누를 수 있습니다(선생님 계정은 버튼 숨김 + 서버도 forbidden).
+ *  · 본인 계정(선생님DB 첫 줄 · 기본 선생님)은 「자기 자신은 삭제할 수 없습니다.」
+ *  · 학생DB에 배정된 학생(재원생·신입생·휴원생)이 1명이라도 있으면 차단 안내
+ *    → 「배정된 학생 N명이 있어요. 먼저 명단 관리에서 다른 선생님으로 옮긴 뒤 삭제해 주세요.」
+ *  · 배정 학생 0명이면 확인 모달 → apiTeacherDelete({name}) → 선생님DB 행만 삭제(과거 기록 시트는 그대로). */
+var TDELST = { open: false, name: '', blocked: false, busy: false, err: '' };
+
+/** 그 선생님 반에 배정된 학생 이름 목록 — 요일 명단 · 신입/휴원 상태 · 수업 시작일 · 반 순서를 합칩니다 (v37·v114) */
+function teacherStudentsOf(name){
+  var seen = {}, out = [];
+  var add = function(n){ if (n && !seen[n]){ seen[n] = 1; out.push(n); } };
+  var ad = (S.allDays || {})[name] || {};
+  DAYS.forEach(function(d){ (ad[d] || []).forEach(add); });
+  if (name === S.t){ DAYS.forEach(function(d){ ((S.days || {})[d] || []).forEach(add); }); }
+  Object.keys((S.statuses || {})[name] || {}).forEach(add);
+  Object.keys((S.startDates || {})[name] || {}).forEach(add);
+  ((S.orders || {})[name] || []).forEach(add);
+  return out;
+}
+
+/** 본인 계정인가 — 선생님DB 첫 줄(기본 선생님 = 지금 로그인한 원장 본인 자리) */
+function teacherIsSelf(name){
+  return !!(S.teachers && S.teachers.length && name === S.teachers[0]);
+}
+
+/** 역할('admin'|'teacher') — teachersMeta 에 없으면 '' */
+function teacherRoleOf(name){
+  var meta = S.teachersMeta || [];
+  for (var i = 0; i < meta.length; i++) if (meta[i].name === name) return meta[i].role || '';
+  return '';
+}
+
+/** 삭제 가능 여부 · 안내 문구 — 본인 → 배정 학생 → 원장 계정 순서로 막고, 아니면 확인 문구 */
+function teacherDeleteInfo(name){
+  name = name || S.t || '';
+  if (!name) return { blocked: true, kind: 'none', count: 0, who: '', msg: '선생님을 먼저 골라 주세요.', sub: '' };
+  var who = name + ' 선생님';
+  if (teacherIsSelf(name)){
+    return { blocked: true, kind: 'self', count: 0, who: who, msg: '자기 자신은 삭제할 수 없습니다.',
+      sub: '지금 로그인한 원장 본인 계정이라 목록에서 지울 수 없습니다.' };
+  }
+  var n = teacherStudentsOf(name).length;
+  if (n > 0){
+    return { blocked: true, kind: 'students', count: n, who: who,
+      msg: '배정된 학생 ' + n + '명이 있어요. 먼저 명단 관리에서 다른 선생님으로 옮긴 뒤 삭제해 주세요.',
+      sub: who + ' 반에 학생이 남아 있으면 삭제할 수 없습니다. (재원생·신입생·휴원생 모두)' };
+  }
+  if (teacherRoleOf(name) === 'admin'){
+    return { blocked: true, kind: 'admin', count: 0, who: who, msg: name + ' 선생님은 원장 계정이라 삭제할 수 없습니다.',
+      sub: '원장 계정은 실수로 잠기지 않게 삭제를 막아 두었습니다.' };
+  }
+  return { blocked: false, kind: 'ok', count: 0, who: who, msg: name + ' 선생님을 목록에서 삭제할까요?',
+    sub: '(배정 학생 0명 · 과거 기록은 그대로 남습니다)' };
+}
+
+function teacherDeletePaint(){
+  var info = teacherDeleteInfo(TDELST.name);
+  TDELST.blocked = !!(info.blocked || TDELST.err);
+  var whoEl = $('#teacherDeleteWho'), msgEl = $('#teacherDeleteMsg'), subEl = $('#teacherDeleteSub');
+  var ok = $('#btnTeacherDeleteOk'), cancel = $('#btnTeacherDeleteCancel'), box = $('#teacherDeleteBox');
+  if (whoEl) whoEl.innerHTML = info.who ? ('<span class="tdelname">' + esc(info.who) + '</span>' +
+    (info.blocked ? '<span class="tdelbadge">삭제 불가</span>' : '<span class="tdelbadge ok">삭제 가능</span>')) : '';
+  if (TDELST.err){
+    if (msgEl) msgEl.innerHTML = esc(TDELST.err);
+    if (subEl) subEl.innerHTML = '';
+  } else {
+    if (msgEl) msgEl.innerHTML = esc(info.msg);
+    if (subEl) subEl.innerHTML = esc(info.sub);
+  }
+  if (box) box.className = 'tdelbox ' + ((TDELST.blocked || TDELST.err) ? 'blocked' : 'ok') + (info.kind ? ' k-' + info.kind : '');
+  if (ok){
+    if (TDELST.blocked || TDELST.err) ok.classList.add('hidden'); else ok.classList.remove('hidden');
+    ok.disabled = false; ok.textContent = '🗑️ 삭제';
+  }
+  if (cancel) cancel.textContent = (TDELST.blocked || TDELST.err) ? '닫기' : '취소';
+  if (ok && TDELST.open && !TDELST.blocked && !TDELST.err){ try { if (typeof ok.focus === 'function') ok.focus(); } catch(eFD){} }
+}
+
+function openTeacherDelete(name){
+  if (typeof authIsAdmin === 'function' && !authIsAdmin()){ toast('원장님만 선생님을 삭제할 수 있습니다.', true); return; }
+  var nm = String(name || S.t || '').trim();
+  if (!nm){ toast('선생님을 먼저 골라 주세요.', true); return; }
+  TDELST.open = true; TDELST.name = nm; TDELST.busy = false; TDELST.err = '';
+  teacherDeletePaint();
+  var m = $('#teacherDeleteModal'); if (m) m.classList.remove('hidden');
+}
+
+function closeTeacherDelete(){
+  TDELST.open = false; TDELST.busy = false; TDELST.err = '';
+  var m = $('#teacherDeleteModal'); if (m) m.classList.add('hidden');
+}
+
+/** 🗑️ 삭제 실행 — 확인 모달의 「🗑️ 삭제」 버튼 → apiTeacherDelete({name}) */
+function confirmTeacherDelete(){
+  if (!TDELST.open || TDELST.blocked || TDELST.busy || TDELST.err) return;
+  if (typeof authIsAdmin === 'function' && !authIsAdmin()) return;
+  var name = TDELST.name;
+  var btn = $('#btnTeacherDeleteOk');
+  TDELST.busy = true;
+  if (btn){ btn.disabled = true; btn.textContent = '삭제 중…'; }
+  call('apiTeacherDelete', [{ name: name }], function(res){
+    TDELST.busy = false;
+    if (!res || !res.ok){
+      if (btn){ btn.disabled = false; btn.textContent = '🗑️ 삭제'; }
+      var m = (res && res.message) || '삭제하지 못했습니다.';
+      TDELST.err = m; TDELST.blocked = true;
+      teacherDeletePaint();
+      toast(m, true);
+      return;
+    }
+    applyTeacherDeletedLocal(name, res);
+    closeTeacherDelete();
+    var h = (res && res.history) || {};
+    var hist = (h.records || 0) + (h.special || 0) + (h.miracle || 0);
+    toast(name + ' 선생님을 삭제했습니다.' + (hist ? ' (과거 기록 ' + hist + '건은 그대로 남아 있습니다)' : ''));
+  }, function(err){
+    TDELST.busy = false;
+    if (btn){ btn.disabled = false; btn.textContent = '🗑️ 삭제'; }
+    var m = '삭제하지 못했습니다: ' + ((err && err.message) || err);
+    TDELST.err = m; TDELST.blocked = true;
+    teacherDeletePaint();
+    toast(m, true);
+  });
+}
+
+/** 서버에서 지워진 뒤 화면 캐시 정리 — 선생님 목록·메모리 캐시에서만 빼고, 과거 기록 시트는 그대로 둡니다 */
+function applyTeacherDeletedLocal(name, res){
+  var list = (res && res.teachers && res.teachers.length) ? res.teachers.slice()
+    : (S.teachers || []).filter(function(t){ return t !== name; });
+  S.teachers = list;
+  if (S.teachersMeta) S.teachersMeta = S.teachersMeta.filter(function(m){ return m.name !== name; });
+  [S.allDays, S.orders, S.slots, S.statuses, S.startDates, S.sum, S.adj, S.byT].forEach(function(obj){
+    if (obj && Object.prototype.hasOwnProperty.call(obj, name)) delete obj[name];
+  });
+  if (S.specialSched && S.specialSched[name]) delete S.specialSched[name];
+  if (Object.prototype.toString.call(S.miracleSched) === '[object Array]') S.miracleSched = S.miracleSched.filter(function(x){ return x.teacher !== name; });
+  if (S.ttF === name) S.ttF = '전체';
+  var wasCur = (S.t === name);
+  if (wasCur && S.teachers.length && S.teachers.indexOf(S.t) < 0){ try { setTeacher(S.teachers[0]); } catch(eT) {} }
+  paintTeacherSel();
+  if (typeof pinPaint === 'function') pinPaint();
+  if (!wasCur){ renderRows(); buildLookup(); fillDatalist(); }
+  if (!$('#rosterModal').classList.contains('hidden')) renderRoster();
 }

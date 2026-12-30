@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=151">
-<link rel="stylesheet" href="css/theme-braun.css?v=151">
+<link rel="stylesheet" href="css/app.css?v=152">
+<link rel="stylesheet" href="css/theme-braun.css?v=152">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v151</div>
+      <div class="s">v152</div>
     </div>
   </div>
   <div class="tbar">
@@ -96,6 +96,8 @@
     <span class="rolebadge hidden" id="roleBadge" title="원장 — 모든 반과 선생님·PIN 관리">원장</span>
     <button class="tadd" id="btnTeacherAdd" title="새 선생님 추가 (빈 명단에서 시작합니다)">+ 선생님 추가</button>
     <button class="tadd trename" id="btnTeacherRename" title="지금 선택된 선생님의 이름을 바꿉니다 (학생 명단·수업기록도 새 이름으로 이어집니다)">✏️<span class="tt"> 이름 수정</span></button>
+    <!-- v152 — 🗑️ 선생님 삭제 (원장 전용 · 배정 학생 0명일 때만 · 과거 기록은 그대로) -->
+    <button class="tadd tdel hidden" id="btnTeacherDelete" type="button" title="지금 선택된 선생님을 목록에서 삭제합니다 (원장 전용 · 배정 학생 0명일 때만 · 과거 기록은 그대로 남습니다)">🗑️ <span class="tt">선생님 </span>삭제</button>
   </div>
   <nav class="tabs">
     <button id="tabInput" class="on" title="오늘의 수업 입력"><span class="tic">📋</span><span class="tfull">오늘의 수업 입력</span><span class="tshort">오늘수업</span></button>
@@ -496,6 +498,8 @@
       <b>👥 명단 관리</b>
       <span class="mhint" id="rosterHint">요일을 누를 때마다 5시 → 7시 → 해제 순으로 바뀝니다 (토요일은 10시 → 12시 → 해제)</span>
       <button type="button" class="gschip" id="gsRoster" data-gs="roster" aria-pressed="false" title="학년 오름차순 (중1→중3→고1→고3)">학년순</button>
+      <!-- v152 — 🗑️ 선생님 삭제 (원장 전용 · 명단 관리 안에서도 같은 확인 모달) -->
+      <button type="button" class="gschip rdelchip hidden" id="btnRosterTeacherDelete" title="지금 선택된 선생님을 목록에서 삭제합니다 (원장 전용 · 배정 학생 0명일 때만)">🗑️ 선생님 삭제</button>
       <span class="mcount" id="rosterCount"></span>
       <button class="mclose" id="rosterClose">✕</button>
     </div>
@@ -669,6 +673,28 @@
         <button class="btn primary mini" id="btnRenameTeacher">저장</button>
       </div>
       <div class="mtline" id="renameHint"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ───── v152 — 🗑️ 선생님 삭제 확인·차단 모달 (원장 전용 · 배정 학생 0명일 때만) ───── -->
+<div class="modal hidden" id="teacherDeleteModal">
+  <div class="sheet small">
+    <div class="mhead">
+      <b>🗑️ 선생님 삭제</b>
+      <span class="mhint" id="teacherDeleteHint">원장 전용 · 배정 학생 0명일 때만 삭제</span>
+      <button class="mclose" id="teacherDeleteClose" type="button" title="닫기">✕</button>
+    </div>
+    <div class="mbody">
+      <div class="tdelbox" id="teacherDeleteBox">
+        <div class="tdelwho" id="teacherDeleteWho"></div>
+        <div class="tdelmsg" id="teacherDeleteMsg"></div>
+        <div class="tdelsub" id="teacherDeleteSub"></div>
+      </div>
+      <div class="tdelact">
+        <button type="button" class="btn ghost mini" id="btnTeacherDeleteCancel">닫기</button>
+        <button type="button" class="btn danger mini" id="btnTeacherDeleteOk">🗑️ 삭제</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1270,22 +1296,22 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=151"></script>
-<script src="js/08-datepicker.js?v=151"></script>
-<script src="js/10-core.js?v=151"></script>
-<script src="js/20-cache.js?v=151"></script>
-<script src="js/30-queue.js?v=151"></script>
-<script src="js/40-exams.js?v=151"></script>
-<script src="js/45-common.js?v=151"></script>
-<script src="js/50-input.js?v=151"></script>
-<script src="js/55-roster.js?v=151"></script>
-<script src="js/60-lookup.js?v=151"></script>
-<script src="js/65-files.js?v=151"></script>
-<script src="js/70-note.js?v=151"></script>
-<script src="js/75-daily.js?v=151"></script>
-<script src="js/78-dtt.js?v=151"></script>
-<script src="js/80-todo.js?v=151"></script>
-<script src="js/90-events.js?v=151"></script>
-<script src="js/99-boot.js?v=151"></script>
+<script src="js/00-api.js?v=152"></script>
+<script src="js/08-datepicker.js?v=152"></script>
+<script src="js/10-core.js?v=152"></script>
+<script src="js/20-cache.js?v=152"></script>
+<script src="js/30-queue.js?v=152"></script>
+<script src="js/40-exams.js?v=152"></script>
+<script src="js/45-common.js?v=152"></script>
+<script src="js/50-input.js?v=152"></script>
+<script src="js/55-roster.js?v=152"></script>
+<script src="js/60-lookup.js?v=152"></script>
+<script src="js/65-files.js?v=152"></script>
+<script src="js/70-note.js?v=152"></script>
+<script src="js/75-daily.js?v=152"></script>
+<script src="js/78-dtt.js?v=152"></script>
+<script src="js/80-todo.js?v=152"></script>
+<script src="js/90-events.js?v=152"></script>
+<script src="js/99-boot.js?v=152"></script>
 </body>
 </html>

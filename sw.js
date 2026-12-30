@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v151)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v152)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -300,34 +300,39 @@
  *        · 🌅 미라클모닝 상단 `📅 학생별 날짜 찍기`(#btnMmStu → #mmStuModal) — 재원생 전체(통합 · 이름·초성 검색 · 직접 이름 입력) 고르고 1·2월 달력(월~토 · 2027-01-04~02-27)에서 날짜 톡톡 → 바뀐 날짜만 기존 apiMiracleSave(add dates[] · delete)로 순차 저장 · 실패 시 스냅샷 복구 + 토스트 · 쉬는 날 빈칸 추가 보호
  *        · 📅 정규 시간표 각 선생님 표/카드 안에서 하루 시간 순서 위→아래: 🌅 미라클(09:00~12:00 · 정현+민지애 통합 전체 · 이번 주에 미라클 기록이 있으면 이번 주, 없으면 1월 4일 개강주 · 없으면 미라클모닝 탭에서 등록 안내 한 줄) → ❄️ 특강(13:00~16:00 · 선생님별) → 📅 정규(17:00~22:00 · 선생님별 5시/7시 · 토 10시/12시)
  *        · v150 이름 자동 인쇄 · v149 미라클모닝 주간/빠른 입력/↺ 지난주 복사/누적 등원 · v146~v134 100% 보존 · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v151 · 에셋 ?v=151 · SW 캐시 mj-shell-v87
+ * v152 — 🗑️ 선생님 삭제 (원장 전용 · 배정 학생 0명일 때만) · 서버 배포 147 (gs/ 2파일 추가: apiTeacherDelete · API_FNS)
+ *        · 상단 선생님 바 `🗑️ 선생님 삭제`(#btnTeacherDelete) · 명단 관리 머리 `🗑️ 선생님 삭제`(#btnRosterTeacherDelete) — 원장(admin)만 보이고 선생님 계정은 숨김
+ *        · 확인/차단 모달(#teacherDeleteModal) — 본인 계정 「자기 자신은 삭제할 수 없습니다.」 · 배정 학생(재원생·신입생·휴원생) 있으면 「배정된 학생 N명이 있어요. 먼저 명단 관리에서 다른 선생님으로 옮긴 뒤 삭제해 주세요.」
+ *        · 배정 학생 0명이면 「{선생님} 선생님을 목록에서 삭제할까요? (배정 학생 0명 · 과거 기록은 그대로 남습니다)」 확인 뒤 apiTeacherDelete({name}) · 선생님DB 행만 삭제(누적기록·특강일정·미라클모닝·학생DB 그대로)
+ *        · v151 미라클모닝·1·2월 한눈에 · v140 원클릭 인쇄 100% 보존 · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v152 · 에셋 ?v=152 · SW 캐시 mj-shell-v88
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v87';
+const CACHE_NAME = 'mj-shell-v88';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=151',
-  './css/theme-braun.css?v=151',
-  './js/00-api.js?v=151',
-  './js/08-datepicker.js?v=151',
-  './js/10-core.js?v=151',
-  './js/20-cache.js?v=151',
-  './js/30-queue.js?v=151',
-  './js/40-exams.js?v=151',
-  './js/45-common.js?v=151',
-  './js/50-input.js?v=151',
-  './js/55-roster.js?v=151',
-  './js/60-lookup.js?v=151',
-  './js/65-files.js?v=151',
-  './js/70-note.js?v=151',
-  './js/75-daily.js?v=151',
-  './js/78-dtt.js?v=151',
-  './js/80-todo.js?v=151',
-  './js/90-events.js?v=151',
-  './js/99-boot.js?v=151',
+  './css/app.css?v=152',
+  './css/theme-braun.css?v=152',
+  './js/00-api.js?v=152',
+  './js/08-datepicker.js?v=152',
+  './js/10-core.js?v=152',
+  './js/20-cache.js?v=152',
+  './js/30-queue.js?v=152',
+  './js/40-exams.js?v=152',
+  './js/45-common.js?v=152',
+  './js/50-input.js?v=152',
+  './js/55-roster.js?v=152',
+  './js/60-lookup.js?v=152',
+  './js/65-files.js?v=152',
+  './js/70-note.js?v=152',
+  './js/75-daily.js?v=152',
+  './js/78-dtt.js?v=152',
+  './js/80-todo.js?v=152',
+  './js/90-events.js?v=152',
+  './js/99-boot.js?v=152',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',
