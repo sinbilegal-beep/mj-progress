@@ -4390,6 +4390,8 @@ table.mjtt td.dtttd:hover{background:#f5f9ff}
    · 특강 일정표(.spday · .spdh · .spweeks · .spwrow.spweek · .spoffbtn · .spblock …) 클래스를 그대로 써서
      PC·모바일 반응형과 쉬는 날 빗금을 함께 물려받고, 미라클모닝 칩(.mmchip) · 요약(.mmsum) · 2줄 칸(.mmone)만 새로 정의합니다. */
 #view-tt.sub-mm .bar{display:none}
+.mmoneblock .spbh{flex-wrap:wrap;row-gap:2px}
+.mmoneblock .spbh .role{white-space:nowrap}
 .mmonetog.on{background:#17324d;border-color:#17324d;color:#fff}
 .mmonetog.on:hover{background:#1d4fd7;border-color:#1d4fd7}
 .mmnav .mmhours{font-size:11.5px;font-weight:700;color:#2f4a6d;background:#eef5ff;border:1px solid #d6e4f8;border-radius:7px;padding:4px 8px;line-height:1.35;white-space:nowrap}
@@ -4463,6 +4465,11 @@ table.mjtt td.dtttd:hover{background:#f5f9ff}
 }
 @media (min-width:769px){
   .mmchip .mmtog{font-size:11px;line-height:1.3;padding:2px 4px 2px 5px}
-  .mmone.spday{min-height:84px}
-  .mmone .mmn{font-size:10px}
+  /* v149.1 — 한눈에 칸(≈88~94px) 안에 2줄 라벨·이름이 넘치지 않게: 라벨은 줄바꿈 허용, 안쪽 여백·글자 크기 축소 */
+  .mmone.spday{min-height:84px;padding:4px 4px 5px}
+  .mmone .mmrow{padding:2px 4px;gap:1px}
+  .mmone .mmlab{flex-wrap:wrap;white-space:normal;column-gap:3px;row-gap:0;font-size:9px;line-height:1.3;letter-spacing:-.25px}
+  .mmone .mmlab b{margin-left:0;padding-left:2px}
+  .mmone .mmnames{gap:1px 3px}
+  .mmone .mmn{font-size:9.5px}
 }

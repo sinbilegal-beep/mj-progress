@@ -2843,4 +2843,6 @@ function onMmGridClick(e){
   }
   var off = t.closest('[data-spoff]');
   if (off){ spOffToggle(off.dataset.spoff); return; }
+  var cp = t.closest('[data-mmcopy]');
+  if (cp){ mmCopyWeek(cp.dataset.mmcopy); return; }
 }
