@@ -2686,6 +2686,7 @@ function mmChipHtml(it){
       (st !== '예정' ? '<span class="mmst">' + esc(st === '출석' ? '✓ 출석' : st) + '</span>' : '') +
       (it.memo ? '<em>' + esc(it.memo) + '</em>' : '') +
     '</button>' +
+    '<button type="button" class="mmsmsb" data-mmsms-open="1" data-mmdate="' + esc(it.date) + '" data-mmname="' + esc(it.name) + '" title="' + esc(it.name + ' — 학부모 미라클모닝 종료 문자 만들기 (기본형 · 짧은형 · 원클릭 복사)') + '" aria-label="' + esc(spDateTitle(it.date) + ' ' + it.name + ' 미라클모닝 학부모 문자') + '">💬</button>' +
     '<button type="button" class="mmx" data-mmrm="1" data-mmdate="' + esc(it.date) + '" data-mmname="' + esc(it.name) + '" title="' + esc(it.name + ' — 이 날짜에서 삭제') + '" aria-label="' + esc(spDateTitle(it.date) + ' ' + it.name + ' 삭제') + '">×</button>' +
   '</span>';
 }
@@ -3334,4 +3335,299 @@ function onMmGridClick(e){
   if (off){ spOffToggle(off.dataset.spoff); return; }
   var cp = t.closest('[data-mmcopy]');
   if (cp){ mmCopyWeek(cp.dataset.mmcopy); return; }
+  var ms = t.closest('[data-mmsms-open]');   // v157 — 💬 학부모 미라클모닝 종료 문자 모달
+  if (ms){ mmSmsOpen(ms.dataset.mmdate, ms.dataset.mmname); return; }
+}
+
+/* ═════════════════ v157 — 💬 🌅 미라클모닝 학부모 종료 문자 (2안 · 원장님 직접 톡형) — 공용 헬퍼
+ *  · 양식: 「안녕하세요, 엠앤제이수학학원입니다. / 오늘 {이름} 미라클모닝 안내드립니다. / • 항목 : 내용 / 감사합니다.」
+ *    기본형 — • 출결(등원 시각 · 12:00 종료) · • 플래너(작성 완료/미완료) · • 학습 · • 특이사항(비면 줄 생략) · • 일정
+ *    짧은형 — • 출결 · • 학습 · • 일정 (플래너 · 특이사항 줄 없음)
+ *  · • 일정 기본값: 그 날짜 ❄️ 특강일정에 그 학생이 있으면 `오후 1시 특강 이어서 진행합니다`,
+ *    없으면 `다음 미라클모닝은 {요일} 오전 9시입니다` (예: 월요일) (그 학생의 다음 미라클모닝 등록일 기준 · 고친 값은 그대로 저장).
+ *  · 입력값은 이 기기 localStorage['mj_mm_sms_v157'] 에 '날짜|이름' 기준으로 임시 저장 —
+ *    🌅 미라클모닝 주간 칩의 💬 모달(#mmSmsModal)과 📩 학부모 문자 탭 🌅 미라클모닝 필터 카드가 같은 저장소·같은 편집칸(mmSmsEditorHtml)을 씁니다.
+ *  · 서버 호출 0 · 시트 변경 0 · 이모지·느낌표·가정지도 문구 없음.
+ */
+var MMSMS_KEY = 'mj_mm_sms_v157';
+var MMSMS = { open: false, date: '', name: '' };   // 모달 상태 (학부모 문자 탭 인라인 편집은 저장소만 공유)
+var MMSMS_CACHE = null;                           // localStorage['mj_mm_sms_v157'] 읽어 둔 것
+
+function mmSmsKey(date, name){ return String(date || '') + '|' + String(name || ''); }
+/** 이 기기에 저장한 미라클모닝 문자 입력값 — { '날짜|이름': {form, time, planner, study, note, sched} } (60일 지난 것 버림) */
+function mmSmsStore(){
+  if (MMSMS_CACHE) return MMSMS_CACHE;
+  MMSMS_CACHE = {};
+  try {
+    var raw = localStorage.getItem(MMSMS_KEY), o = raw ? JSON.parse(raw) : null;
+    if (o && typeof o === 'object'){
+      var from = spAddDays(todayYmd(), -60);
+      Object.keys(o).forEach(function(k){
+        var dt = String(k).split('|')[0];
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dt) && dt >= from && o[k] && typeof o[k] === 'object') MMSMS_CACHE[k] = o[k];
+      });
+    }
+  } catch (e) { MMSMS_CACHE = {}; }
+  return MMSMS_CACHE;
+}
+function mmSmsStoreSave(){ try { localStorage.setItem(MMSMS_KEY, JSON.stringify(mmSmsStore())); } catch (e) {} }
+function mmSmsStored(date, name){
+  var st = mmSmsStore()[mmSmsKey(date, name)];
+  return (st && typeof st === 'object') ? st : null;
+}
+/** 입력칸 한두 개를 저장소에 반영 (필드 값은 적은 그대로 · 문구 만들 때 앞뒤 공백 정리) */
+function mmSmsPatch(date, name, patch){
+  var store = mmSmsStore(), k = mmSmsKey(date, name);
+  var cur = (store[k] && typeof store[k] === 'object') ? store[k] : {};
+  Object.keys(patch || {}).forEach(function(f){ if (patch[f] !== undefined) cur[f] = patch[f]; });
+  store[k] = cur;
+  mmSmsStoreSave();
+  return cur;
+}
+/** 그 날짜 미라클모닝 학생 전체 — 정현 + 민지애 통합 (선생님 순서 → 이름 순) [{name, teacher, status, memo}] */
+function mmDayStudents(date){
+  var list = mmOn(date), seen = {}, out = [], ts = ttTeacherList();
+  list.forEach(function(it){
+    if (!it || !it.name || seen[it.name]) return;
+    seen[it.name] = 1;
+    out.push({ name: it.name, teacher: it.teacher || mmTeacherOf(it.name), status: mmNormStat(it.status), memo: it.memo || '', date: date });
+  });
+  out.sort(function(a, b){
+    var ra = ts.indexOf(a.teacher), rb = ts.indexOf(b.teacher);
+    if (ra < 0) ra = 99; if (rb < 0) rb = 99;
+    if (ra !== rb) return ra - rb;
+    return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0);
+  });
+  return out;
+}
+/** 그 날짜 ❄️ 특강일정에 이 학생이 있는지 (정현·민지애 두 반 통합 · 결석 표시는 제외) */
+function mmSmsHasSpecial(date, name){
+  var sch = S.specialSched || {}, ts = ttTeacherList();
+  Object.keys(sch).forEach(function(t){ if (ts.indexOf(t) < 0) ts.push(t); });
+  for (var i = 0; i < ts.length; i++){
+    var list = sch[ts[i]] || [];
+    for (var j = 0; j < list.length; j++){
+      var x = list[j];
+      if (x && x.date === date && x.student === name && x.status !== '결석') return true;
+    }
+  }
+  return false;
+}
+/** 다음 미라클모닝 요일 — 이 날짜 뒤 그 학생의 가장 가까운 등록일 → 없으면 같은 요일 다음 주. '월요일' 꼴 */
+function mmSmsNextDow(date, name){
+  var list = mmList(), best = '';
+  for (var i = 0; i < list.length; i++){
+    var x = list[i];
+    if (!x || x.name !== name || !x.date || x.date <= date) continue;
+    if (!best || x.date < best) best = x.date;
+  }
+  var w = dayOfDate(best || date) || '';
+  return w ? (w + '요일') : '';
+}
+/** • 일정 기본값 — 그 날짜 특강일정에 있으면 `오후 1시 특강 이어서 진행합니다`, 없으면 `다음 미라클모닝은 {요일} 오전 9시입니다` (예: 월요일) */
+function mmSmsDefaultSched(date, name){
+  if (mmSmsHasSpecial(date, name)) return '오후 1시 특강 이어서 진행합니다';
+  var dow = mmSmsNextDow(date, name);
+  return dow ? ('다음 미라클모닝은 ' + dow + ' 오전 9시입니다') : '다음 미라클모닝 일정은 추후 안내드리겠습니다';
+}
+/** 등원 시각 정리 — '9:00'·'0900'·'9' → '09:00' · 빈 값이면 09:00 */
+function mmSmsTimeNorm(v){
+  var raw = String(v == null ? '' : v).trim();
+  var s = raw.replace(/\s+/g, '').replace(/[.시]/g, ':').replace(/:+$/, '');
+  if (!s) return '09:00';
+  var m = s.match(/^(\d{1,2}):?(\d{2})?$/);
+  if (!m) return raw.substring(0, 5) || '09:00';
+  var h = Number(m[1]), mi = (m[2] === undefined ? 0 : Number(m[2]));
+  if (h > 23 || mi > 59) return raw.substring(0, 5) || '09:00';
+  return (h < 10 ? '0' : '') + h + ':' + (mi < 10 ? '0' : '') + mi;
+}
+/** 지금 보여 줄 입력값 — 저장본 + 기본값. study/note/sched/time 은 적은 그대로(문구 만들 때 정리) */
+function mmSmsState(date, name){
+  var defSched = mmSmsDefaultSched(date, name);
+  var s = mmSmsStored(date, name) || {};
+  var out = {
+    form: (s.form === 'short') ? 'short' : 'basic',
+    time: (s.time != null && String(s.time) !== '') ? String(s.time).substring(0, 10) : '09:00',
+    planner: (s.planner === 'undone') ? 'undone' : 'done',
+    study: String(s.study == null ? '' : s.study),
+    note: String(s.note == null ? '' : s.note),
+    sched: defSched,
+    schedOwn: false,
+    defSched: defSched,
+    hasSpecial: mmSmsHasSpecial(date, name)
+  };
+  if (Object.prototype.hasOwnProperty.call(s, 'sched')){ out.sched = String(s.sched == null ? '' : s.sched); out.schedOwn = true; }
+  return out;
+}
+/** 2안 「원장님 직접 톡형」 미라클모닝 종료 문자 본문 (기본형 / 짧은형) */
+function mmSmsBuild(date, name, st){
+  st = st || mmSmsState(date, name);
+  var study = String(st.study == null ? '' : st.study).replace(/\s+/g, ' ').trim();
+  var note = String(st.note == null ? '' : st.note).replace(/\s+/g, ' ').trim();
+  var sched = String(st.sched == null ? '' : st.sched).replace(/\s+/g, ' ').trim();
+  var L = [];
+  L.push('안녕하세요, 엠앤제이수학학원입니다.');
+  L.push('오늘 ' + name + ' 미라클모닝 안내드립니다.');
+  L.push('');
+  L.push('• 출결 : ' + mmSmsTimeNorm(st.time) + ' 등원 / 12:00 종료');
+  if (st.form !== 'short') L.push('• 플래너 : ' + (st.planner === 'undone' ? '미완료' : '작성 완료'));
+  if (study) L.push('• 학습 : ' + study);
+  if (st.form !== 'short' && note) L.push('• 특이사항 : ' + note);
+  if (sched) L.push('• 일정 : ' + sched);
+  L.push('');
+  L.push('감사합니다.');
+  return L.join('\n');
+}
+/* ── 입력값 바꾸기 — 저장소에 반영하고 화면의 같은 편집칸(모달·학부모 문자 카드) 미리보기를 모두 맞춥니다 ── */
+function mmSmsSetForm(date, name, form){ mmSmsPatch(date, name, { form: form === 'short' ? 'short' : 'basic' }); return paintMmSms(date, name); }
+function mmSmsSetPlanner(date, name, pl){ mmSmsPatch(date, name, { planner: pl === 'undone' ? 'undone' : 'done' }); return paintMmSms(date, name); }
+function mmSmsSetTime(date, name, v){ mmSmsPatch(date, name, { time: String(v == null ? '' : v).substring(0, 10) }); return paintMmSms(date, name); }
+function mmSmsSetStudy(date, name, v){ mmSmsPatch(date, name, { study: String(v == null ? '' : v).substring(0, 200) }); return paintMmSms(date, name); }
+function mmSmsSetNote(date, name, v){ mmSmsPatch(date, name, { note: String(v == null ? '' : v).substring(0, 200) }); return paintMmSms(date, name); }
+function mmSmsSetSched(date, name, v){ mmSmsPatch(date, name, { sched: String(v == null ? '' : v).substring(0, 120) }); return paintMmSms(date, name); }
+/** 일정을 기본값으로 되돌리기 (고친 일정만 지우고 나머지 입력값은 그대로) */
+function mmSmsSchedReset(date, name){
+  var store = mmSmsStore(), cur = store[mmSmsKey(date, name)];
+  if (cur && Object.prototype.hasOwnProperty.call(cur, 'sched')){ delete cur.sched; mmSmsStoreSave(); }
+  return paintMmSms(date, name);
+}
+/** 공용 편집칸 + 미리보기 + 📋 문자 복사 — 모달(#mmSmsModal)과 학부모 문자 탭 🌅 미라클모닝 카드가 같은 HTML 을 씁니다 */
+function mmSmsEditorHtml(date, name, opts){
+  opts = opts || {};
+  var st = mmSmsState(date, name), text = mmSmsBuild(date, name, st);
+  var tch = ((mmFind(date, name) || {}).teacher) || mmTeacherOf(name);
+  var h = '<div class="mmsms' + (st.form === 'short' ? ' short' : '') + '" data-mmsms="1" data-mmsdate="' + esc(date) + '" data-mmsname="' + esc(name) + '">';
+  h += '<div class="mmsrow mmstop">' +
+    '<span class="mmsseg" role="group" aria-label="문자 양식">' +
+      '<button type="button" class="mmsform' + (st.form !== 'short' ? ' on' : '') + '" data-mmsform="basic" aria-pressed="' + (st.form !== 'short' ? 'true' : 'false') + '" title="기본형 — 오후 특강 있는 날 (플래너 · 특이사항 포함)">기본형</button>' +
+      '<button type="button" class="mmsform' + (st.form === 'short' ? ' on' : '') + '" data-mmsform="short" aria-pressed="' + (st.form === 'short' ? 'true' : 'false') + '" title="짧은형 — 특이사항 없는 날 (플래너 · 특이사항 줄 없음)">짧은형</button>' +
+    '</span>' +
+    (st.hasSpecial ? '<span class="mmssp" title="이 날짜 ❄️ 특강일정에 이 학생이 있습니다">❄️ 오후 특강</span>' : '') +
+    (tch ? '<span class="mmstchr" title="' + esc(tch + ' 선생님 반') + '">' + esc(tch) + '</span>' : '') +
+    (opts.mode === 'modal' ? '' : '<span class="spacer"></span>') +
+  '</div>';
+  h += '<div class="mmsgrid">' +
+    '<label class="mmsf mmsf-time"><span>등원 시각</span><input type="text" class="mmsin" data-mmsf="time" value="' + esc(st.time) + '" maxlength="5" inputmode="numeric" placeholder="09:00" autocomplete="off" spellcheck="false" title="등원 시각 — 09:00 처럼 적습니다 (12:00 종료)"></label>' +
+    '<div class="mmsf mmsf-pl"><span>플래너</span><span class="mmspl">' +
+      '<button type="button" class="mmsplchip' + (st.planner !== 'undone' ? ' on' : '') + '" data-mmsplanner="done" aria-pressed="' + (st.planner !== 'undone' ? 'true' : 'false') + '">작성 완료</button>' +
+      '<button type="button" class="mmsplchip' + (st.planner === 'undone' ? ' on' : '') + '" data-mmsplanner="undone" aria-pressed="' + (st.planner === 'undone' ? 'true' : 'false') + '">미완료</button>' +
+    '</span></div>' +
+    '<label class="mmsf mmsf-study"><span>학습</span><input type="text" class="mmsin" data-mmsf="study" value="' + esc(st.study) + '" maxlength="120" placeholder="과목 · 교재명 · 단원/쪽수" autocomplete="off" spellcheck="false" title="오늘 푼 학습 — 비우면 • 학습 줄이 빠집니다"></label>' +
+    '<label class="mmsf mmsf-note"><span>특이사항 <i>선택</i></span><input type="text" class="mmsin" data-mmsf="note" value="' + esc(st.note) + '" maxlength="120" placeholder="예: 오답 질문 3건 해결 — 비우면 줄이 빠집니다" autocomplete="off" spellcheck="false" title="기본형에만 들어가는 선택 항목 — 비우면 • 특이사항 줄이 빠집니다"></label>' +
+    '<label class="mmsf mmsf-sched"><span>일정</span><span class="mmsschedwrap"><input type="text" class="mmsin" data-mmsf="sched" value="' + esc(st.sched) + '" maxlength="80" placeholder="다음 미라클모닝 안내" autocomplete="off" spellcheck="false" title="기본값은 ❄️ 특강일정·다음 미라클모닝 날짜로 만들고, 고친 값은 그대로 저장됩니다">' +
+      '<button type="button" class="mmsreset' + (st.schedOwn ? '' : ' hidden') + '" data-mmsreset="1" title="일정을 기본값으로 되돌립니다">↺ 기본값</button></span></label>' +
+  '</div>';
+  h += '<pre class="mmsms-prev" data-mmsprev="1" aria-live="polite">' + esc(text) + '</pre>';
+  h += '<div class="mmsfoot"><span class="mmshint">입력하면 미리보기가 바로 바뀝니다 · 이 기기에 임시 저장</span><span class="spacer"></span>' +
+    '<button type="button" class="mmscopy" data-mmscopy="1" title="이 문구를 클립보드에 복사합니다 — 보낼 곳에 붙여넣기">📋 문자 복사</button></div>';
+  h += '</div>';
+  return h;
+}
+/** 화면에 있는 같은 (날짜·학생) 편집칸의 미리보기 · 칩 · 입력칸 값을 모두 맞춥니다 (모달 ↔ 학부모 문자 카드) */
+function paintMmSms(date, name){
+  var st = mmSmsState(date, name), text = mmSmsBuild(date, name, st);
+  try {
+    $$('[data-mmsms]').forEach(function(box){
+      if (!box || box.dataset.mmsdate !== date || box.dataset.mmsname !== name) return;
+      box.classList.toggle('short', st.form === 'short');
+      var prev = box.querySelector('[data-mmsprev]');
+      if (prev) prev.textContent = text;
+      $$('[data-mmsform]', box).forEach(function(b){
+        var on = (b.dataset.mmsform === st.form);
+        b.classList.toggle('on', on);
+        if (b.setAttribute) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      $$('[data-mmsplanner]', box).forEach(function(b){
+        var on = (b.dataset.mmsplanner === st.planner);
+        b.classList.toggle('on', on);
+        if (b.setAttribute) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      ['time', 'study', 'note', 'sched'].forEach(function(f){
+        var inp = box.querySelector('[data-mmsf="' + f + '"]');
+        if (inp && inp.value !== st[f] && document.activeElement !== inp) inp.value = st[f];
+      });
+      var rs = box.querySelector('[data-mmsreset]');
+      if (rs) rs.classList.toggle('hidden', !st.schedOwn);
+    });
+  } catch (e) {}
+  return text;
+}
+/** 📋 문자 복사 — 클립보드 + 토스트 (실패하면 textarea.select() 방식으로) */
+function mmSmsCopy(date, name, btn){
+  var text = mmSmsBuild(date, name);
+  var done = function(){
+    if (btn){
+      btn.classList.add('done'); btn.textContent = '✓ 복사됨';
+      clearTimeout(btn._t);
+      btn._t = setTimeout(function(){ btn.classList.remove('done'); btn.textContent = '📋 문자 복사'; }, 1600);
+    }
+    toast(name + ' 미라클모닝 문자를 복사했습니다. 보낼 곳에 붙여넣기 하세요.');
+  };
+  var fail = function(){
+    toast('복사하지 못했습니다. 미리보기 문구를 직접 선택해 복사해 주세요.', true);
+  };
+  if (typeof writeClipboard === 'function'){ writeClipboard(text, done, fail); return text; }
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, String(text).length);
+    var ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    if (ok){ done(); return text; }
+  } catch (e) {}
+  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, fail); }
+  else fail();
+  return text;
+}
+/* ── 편집칸 클릭 · 입력 처리 (모달 · 학부모 문자 카드 공용 · 처리했으면 true) ── */
+function mmSmsClick(e){
+  var t = e && e.target;
+  if (!t || !t.closest) return false;
+  var op = t.closest('[data-mmsms-open]');
+  if (op){ mmSmsOpen(op.dataset.mmdate, op.dataset.mmname); return true; }
+  var box = t.closest('[data-mmsms]');
+  if (!box) return false;
+  var date = box.dataset.mmsdate, name = box.dataset.mmsname;
+  if (!date || !name) return true;
+  var fm = t.closest('[data-mmsform]');
+  if (fm){ mmSmsSetForm(date, name, fm.dataset.mmsform); return true; }
+  var pl = t.closest('[data-mmsplanner]');
+  if (pl){ mmSmsSetPlanner(date, name, pl.dataset.mmsplanner); return true; }
+  var rs = t.closest('[data-mmsreset]');
+  if (rs){ mmSmsSchedReset(date, name); return true; }
+  var cp = t.closest('[data-mmscopy]');
+  if (cp){ mmSmsCopy(date, name, cp); return true; }
+  return true;
+}
+function mmSmsInput(e){
+  var t = e && e.target;
+  if (!t || !t.closest || !t.dataset || !t.dataset.mmsf) return false;
+  var box = t.closest('[data-mmsms]');
+  if (!box) return false;
+  var date = box.dataset.mmsdate, name = box.dataset.mmsname;
+  if (!date || !name) return false;
+  var f = t.dataset.mmsf, v = String(t.value == null ? '' : t.value);
+  if (f === 'time') mmSmsSetTime(date, name, v);
+  else if (f === 'study') mmSmsSetStudy(date, name, v);
+  else if (f === 'note') mmSmsSetNote(date, name, v);
+  else if (f === 'sched') mmSmsSetSched(date, name, v);
+  else return false;
+  return true;
+}
+/* ── 💬 미라클모닝 문자 모달 (#mmSmsModal) ── */
+function mmSmsOpen(date, name){
+  date = String(date == null ? '' : date); name = String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !name) return false;
+  MMSMS.open = true; MMSMS.date = date; MMSMS.name = name;
+  var mi = mmFind(date, name), tch = (mi && mi.teacher) || mmTeacherOf(name);
+  var m = $('#mmSmsModal'), t = $('#mmSmsTitle'), s = $('#mmSmsSub'), b = $('#mmSmsBody');
+  if (t) t.textContent = '💬 ' + name + ' 미라클모닝 문자';
+  if (s) s.textContent = spDateTitle(date) + (tch ? ' · ' + tch + ' 선생님 반' : ' · 정현 + 민지애 통합');
+  if (b) b.innerHTML = mmSmsEditorHtml(date, name, { mode: 'modal' });
+  if (m) m.classList.remove('hidden');
+  return true;
+}
+function mmSmsClose(){
+  MMSMS.open = false;
+  var m = $('#mmSmsModal'); if (m) m.classList.add('hidden');
 }

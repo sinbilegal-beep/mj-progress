@@ -823,6 +823,9 @@ function paintMsgSlotF(){
     + slotChipHtml(L[1], L[1], c[2], 's7', M.slotF);
   if (c[0] > 0 || M.slotF === '미지정') html += slotChipHtml('미지정', '미지정', c[0], '', M.slotF);
   if (spMode() && M.day) html += slotChipHtml('특강', '❄️ 특강', spN, 'sp', M.slotF);
+  /* v157 — 🌅 미라클모닝: 정규반(시간대) · ❄️ 특강 옆에 나란히 · 선택 날짜 기준 정현 + 민지애 통합(선생님과 무관) */
+  var mmN = (typeof mmOn === 'function') ? mmOn(M.date).length : 0;
+  html += slotChipHtml('미라클', '🌅 미라클모닝', mmN, 'mm', M.slotF, '🌅 미라클모닝 ' + mmN + '명 — 정현 + 민지애 통합 · 누르면 이 날짜 미라클모닝 학생만');
   html += gsChipHtml('msg', 'mfchip');   // v71 — 학부모 문자 목록 학년순 정렬 칩
   wrap.innerHTML = html;
 }
@@ -1266,6 +1269,13 @@ function msgGradeSorted(list){
 }
 function msgSummaryData(){
   ensureMsgInit();
+  /* v157 — 🌅 미라클모닝 필터: 선택 날짜의 미라클모닝 학생만 · 정현 + 민지애 통합(지금 고른 선생님과 무관) */
+  if (M.slotF === '미라클'){
+    var allm = (typeof mmDayStudents === 'function' ? mmDayStudents(M.date) : []).map(function(x){
+      return { name: x.name, slot: '미라클', kind: '미라클', teacher: x.teacher, mstat: x.status, mmemo: x.memo, rec: { mm: 1 } };
+    });
+    return { all: allm, shown: allm, copiedN: 0, blankN: 0, mm: true };
+  }
   var base = msgEntries(M.date, M.day).filter(function(e){ return msgSlotOk(e.s); });
   var all = msgGradeSorted(base.map(function(e){ var k = (e.s === '특강' ? '특강' : ''); return { name: e.n, slot: e.s, kind: k, rec: recOn(e.n, M.date, k) }; }));
   var shown = all.filter(function(x){ return !(M.onlyFilled && !x.rec); });
@@ -1278,6 +1288,10 @@ function updateMsgSum(){
   if (!sum) return;
   var d = msgSummaryData();
   var lab = (M.date === todayYmd()) ? '오늘' : mdDot(M.date);
+  if (d.mm){   // v157 — 🌅 미라클모닝 필터 요약 (정현 + 민지애 통합)
+    sum.innerHTML = '<span class="msumt">🌅 ' + esc(lab) + ' 미라클모닝</span> <b>' + d.shown.length + '</b>명 <span class="dot">·</span>정현 + 민지애 통합';
+    return;
+  }
   sum.innerHTML = '<span class="msumt">' + esc(lab) + ' 문자</span> <b>' + d.copiedN + '</b> / ' + d.shown.length + '명 완료' +
     (d.copiedN ? '<button type="button" class="msumreset" data-msentclear="1" title="이 날짜의 「발송 완료」 표시를 모두 지웁니다">↺ 초기화</button>' : '') +
     (M.onlyFilled && d.blankN ? '<span class="dot">·</span>미입력 ' + d.blankN + '명 숨김' : '');
@@ -1387,6 +1401,11 @@ function renderMsg(){
   if (!d.all.length){
     wrap.innerHTML = '';
     empty.classList.remove('hidden');
+    if (M.slotF === '미라클'){   // v157 — 그 날짜에 미라클모닝 학생이 없을 때
+      empty.innerHTML = '<div class="emptybox"><div class="big"><span class="tname">' + esc(spDateTitle(M.date)) + '</span> 미라클모닝 학생이 없습니다.</div>' +
+        '<div class="sub">🌅 미라클모닝 탭에서 그 날짜에 학생을 넣거나, 위 날짜를 바꿔 보세요.</div></div>';
+      return;
+    }
     empty.innerHTML = !S.students.length
       ? '<div class="emptybox"><div class="big"><span class="tname">' + esc(S.t) + '</span> 선생님 반에 등록된 학생이 없습니다.</div>' +
         '<div class="sub">상단 <b>👥 명단 관리</b>에서 학생을 추가해 주세요.</div>' +
@@ -1405,6 +1424,12 @@ function renderMsg(){
   }
   empty.classList.add('hidden');
   var html = '', lastKey = null;
+  if (M.slotF === '미라클'){   // v157 — 🌅 미라클모닝 학생 카드 (공용 편집칸 그대로 · 정현+민지애 통합)
+    html += msgGroupMmHtml(d.shown.length);
+    d.shown.forEach(function(x){ html += mmSmsCardHtml(x.name, M.date, x.teacher, x.mstat, x.mmemo); });
+    wrap.innerHTML = html;
+    return;
+  }
   d.shown.forEach(function(x){
     if (M.slotF === 'all'){
       var k = (x.kind === '특강') ? 'sp' : slotRank(x.slot);
@@ -1432,6 +1457,27 @@ function msgGroupHtml(rank, cnt){
 function msgGroupSpHtml(cnt){
   return '<div class="mgrp gsp"><i class="ic">❄️</i><span>방학특강</span>' +
     '<span class="cnt">' + cnt + '명</span><span class="ln"></span><span class="hint">13:00~16:00</span></div>';
+}
+/** v157 — 🌅 미라클모닝 카드 묶음 머리 (정현 + 민지애 통합 · 09:00~12:00) */
+function msgGroupMmHtml(cnt){
+  return '<div class="mgrp gmm"><i class="ic">🌅</i><span>미라클모닝</span>' +
+    '<span class="cnt">' + cnt + '명</span><span class="ln"></span><span class="hint">09:00~12:00 · 정현 + 민지애 통합</span></div>';
+}
+/** v157 — 📩 학부모 문자 탭 🌅 미라클모닝 필터의 학생 카드 — 담당 선생님 차분한 배지 + 공용 편집칸(같은 localStorage) */
+function mmSmsCardHtml(name, date, teacher, status, memo){
+  var st = (typeof mmNormStat === 'function') ? mmNormStat(status) : (status || '예정');
+  var sc = (typeof mmStatCls === 'function') ? mmStatCls(st) : 'plan';
+  var tch = teacher || ((typeof mmTeacherOf === 'function') ? mmTeacherOf(name) : '');
+  return '<article class="mcard mmcard" data-name="' + esc(name) + '" data-kind="미라클" data-mmdate="' + esc(date) + '">' +
+    '<div class="mhead2">' +
+      '<span class="mname">' + esc(name) + '</span>' +
+      '<span class="sbadge mmtb" title="' + esc(tch ? (tch + ' 선생님 반') : '정현 + 민지애 통합') + '">' + esc(tch || '통합') + '</span>' +
+      '<span class="mmcard-st mms-' + esc(sc) + '" title="미라클모닝 상태 — 🌅 미라클모닝 탭에서 바꿉니다">' + esc(st) + '</span>' +
+      (memo ? '<span class="mmcard-memo" title="미라클모닝 메모">' + esc(memo) + '</span>' : '') +
+      '<span class="mmcard-tag">🌅 미라클모닝</span>' +
+    '</div>' +
+    mmSmsEditorHtml(date, name, { mode: 'card' }) +
+  '</article>';
 }
 
 /** 카드 한 장만 다시 그립니다(스크롤·다른 카드의 고친 문구 유지). */

@@ -22,9 +22,9 @@ function slotCountsOf(entries){
   entries.forEach(function(e){ c[slotPart(e.s)] += 1; });
   return c;
 }
-function slotChipHtml(val, label, n, cls, cur){
+function slotChipHtml(val, label, n, cls, cur, tip){
   return '<button class="mfchip' + (cur === val ? ' on ' + cls : '') + '" data-filter="' + (val === '' ? '미지정' : val) + '" ' +
-    'title="' + esc(label) + ' ' + n + '명">' + esc(label) + '<span class="n">' + n + '</span></button>';
+    'title="' + esc(tip || (label + ' ' + n + '명')) + '">' + esc(label) + '<span class="n">' + n + '</span></button>';
 }
 function paintSlotF(){
   var wrap = $('#slotF');

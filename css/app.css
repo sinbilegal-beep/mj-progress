@@ -4649,3 +4649,104 @@ table.mjtt td.ttcell.mira.today{background:#fff7e6}
   /* ① 체크 0명이면 `선택 저장` 이 숨겨지므로(v155 · .hidden) 하단 고정 저장 바는 `전체 일괄 저장` 하나가 전체 폭 */
   #view-input .bar #btnSel.hidden + #btnAll{left:12px;right:12px;width:auto}
 }
+/* ═══════════════ v157 — 💬 🌅 미라클모닝 학부모 종료 문자 · 📩 학부모 문자 탭 🌅 미라클모닝 필터
+   · 기본 테마(네이비/화이트) 스타일. 브라운 색은 css/theme-braun.css 끝의 v157 블록에 있습니다.
+   · .mmsmsb — 주간 보기 학생 칩의 작은 💬 버튼 (× 옆 · 차분한 톤) → #mmSmsModal
+   · #mmSmsModal(.sheet.mmsmsheet) · .mmsms(공용 편집칸 · 모달과 학부모 문자 카드가 같은 HTML) — 양식 토글 · 입력칸 · 미리보기(.mmsms-prev) · 📋 문자 복사(.mmscopy)
+   · 📩 학부모 문자 탭: #msgSlotF 의 🌅 미라클모닝 칩(.mfchip.mm) · 묶음 머리(.mgrp.gmm) · 카드(.mcard.mmcard) */
+.mmchip .mmsmsb{flex:0 0 auto;width:22px;border:0;border-left:1px solid #c9dcf7;background:transparent;color:#5d6f88;
+  font-size:10.5px;line-height:1;padding:0;cursor:pointer;font-family:inherit}
+.mmchip .mmsmsb:hover{background:#e4f0ff;color:#1d4fd7}
+.mmchip.s-att .mmsmsb{border-left-color:#8ec77c;color:#1d6b2c}
+.mmchip.s-att .mmsmsb:hover{background:#c7e7bf}
+.mmchip.s-late .mmsmsb{border-left-color:#e7c87a;color:#8a5e12}
+.mmchip.s-late .mmsmsb:hover{background:#fbe7bd}
+.mmchip.s-abs .mmsmsb{border-left-color:#dde2ea;color:#8794a6}
+.mmchip.s-abs .mmsmsb:hover{background:#e6e9ef;color:#5d6f88}
+
+.modal .sheet.mmsmsheet{width:min(560px,94vw);max-height:92vh}
+#mmSmsModal .mbody.mmsbody{padding:0;overflow:auto;-webkit-overflow-scrolling:touch}
+#mmSmsModal .mhint{font-size:11.5px;color:#8794a6;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 공용 편집칸 (모달 · 학부모 문자 카드) */
+.mmsms{display:flex;flex-direction:column;gap:9px;padding:12px 13px 11px;min-width:0}
+.mmsrow.mmstop{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.mmsrow .spacer{flex:1}
+.mmsseg{display:inline-flex;gap:2px;padding:2px;border:1px solid #dbe4f0;background:#f2f6fb;border-radius:9px}
+.mmsform{border:0;background:transparent;border-radius:7px;height:28px;padding:0 13px;font-size:12px;font-weight:800;
+  color:#5d6f88;font-family:inherit;cursor:pointer;letter-spacing:-.1px}
+.mmsform:hover{color:#17324d}
+.mmsform.on{background:#fff;color:#17324d;box-shadow:0 1px 2px rgba(23,50,77,.16)}
+.mmssp{font-size:10px;font-weight:800;color:#8a5a0a;background:#fff7e8;border:1px solid #f1dcae;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.mmstchr{font-size:10.5px;font-weight:800;color:#5d6f88;background:#eef2f7;border:1px solid #e0e7f0;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.mmsgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 9px;min-width:0}
+.mmsf{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mmsf > span:first-child{font-size:10.5px;font-weight:800;color:#6b7a90;letter-spacing:.1px;line-height:1.2}
+.mmsf > span:first-child i{font-style:normal;font-weight:700;color:#9aa8ba;margin-left:2px}
+.mmsf-study,.mmsf-note,.mmsf-sched{grid-column:1/-1}
+.mmsin{width:100%;min-width:0;height:36px;border:1px solid #d9e2ee;border-radius:8px;padding:0 10px;background:#fff;
+  font-family:inherit;font-size:13px;color:#1f2d45;box-sizing:border-box}
+.mmsin::placeholder{color:#a7b3c2}
+.mmsin:focus{outline:2px solid #bcd3fb;outline-offset:-1px;border-color:#9fc2fb}
+.mmspl{display:inline-flex;gap:4px;align-items:center;height:36px;min-width:0}
+.mmsplchip{flex:0 0 auto;border:1px solid #dbe4f0;background:#f6f8fb;border-radius:8px;height:32px;padding:0 11px;
+  font-size:12px;font-weight:800;color:#5d6f88;font-family:inherit;cursor:pointer;white-space:nowrap}
+.mmsplchip:hover{border-color:#9fc2fb;color:#1d4fd7}
+.mmsplchip.on{background:#eef5ff;border-color:#9fc2fb;color:#1d4fd7}
+.mmsschedwrap{display:flex;gap:6px;align-items:center;min-width:0}
+.mmsschedwrap .mmsin{flex:1 1 auto}
+.mmsreset{flex:0 0 auto;border:1px solid #dbe4f0;background:#fff;color:#6b7a90;border-radius:8px;height:36px;padding:0 10px;
+  font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}
+.mmsreset:hover{border-color:#b9cbe4;color:#1d4fd7}
+.mmsms.short .mmsf-pl,.mmsms.short .mmsf-note{display:none}
+.mmsms-prev{margin:0;border:1px solid #dbe7f5;background:#f7fbff;border-radius:10px;padding:10px 12px;
+  font-family:inherit;font-size:12.8px;line-height:1.62;color:#22304a;white-space:pre-wrap;word-break:break-word;
+  max-height:236px;overflow:auto;min-width:0}
+.mmsfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.mmsfoot .spacer{flex:1}
+.mmshint{font-size:10.5px;font-weight:600;color:#93a1b4;min-width:0}
+.mmscopy{flex:0 0 auto;border:1px solid #1d4fd7;background:#1d4fd7;color:#fff;border-radius:8px;height:34px;padding:0 14px;
+  font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:0 1px 2px rgba(37,99,235,.28)}
+.mmscopy:hover{background:#1a45bf}
+.mmscopy.done{background:#0f9d58;border-color:#0f9d58;box-shadow:none}
+
+/* 📩 학부모 문자 탭 — 🌅 미라클모닝 칩 · 묶음 머리 · 카드 */
+.mfchips .mfchip.mm{color:#8a5a0a}
+.mfchips .mfchip.mm:hover{background:#fff4e2}
+.mfchips .mfchip.mm.on{background:#8a5a0a;color:#fff}
+.mfchips .mfchip.mm.on .n{opacity:.9}
+.mgrp.gmm{color:#8a5a0a}
+.mgrp.gmm .ic{background:#fff7e8;color:#8a5a0a}
+.mgrp.gmm .hint{font-size:10.5px;font-weight:700;color:#93a1b4}
+.mcard.mmcard{border-color:#ecd9b4}
+.mcard.mmcard .mhead2{background:#fffaf1;flex-wrap:wrap}
+.mcard.mmcard .mmtb{margin-left:1px;border-radius:20px;font-size:10.5px;font-weight:800;padding:1px 8px;
+  border:1px solid #dde5ef;background:#f4f7fb;color:#5d6f88}
+.mmcard-st{font-size:11px;font-weight:800;border-radius:20px;padding:2px 8px;border:1px solid #dde5ef;background:#f4f7fb;color:#8296ae}
+.mmcard-st.mms-att{background:#eefaf2;border-color:#b7e1c4;color:#0b7a3e}
+.mmcard-st.mms-late{background:#fff4e0;border-color:#f0d39a;color:#8a5e12}
+.mmcard-st.mms-abs{background:#f1f3f6;border-color:#dde2ea;color:#8794a6}
+.mmcard-memo{font-size:10.5px;font-weight:700;color:#8a6d2f;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mmcard-tag{margin-left:auto;font-size:10.5px;font-weight:800;color:#8a6d2f;background:#fff7e8;border:1px solid #f1dcae;border-radius:20px;padding:1px 8px;white-space:nowrap}
+
+@media (max-width:768px){
+  /* 학부모 문자 탭 시간대 칩 줄 — 🌅 미라클모닝 칩이 낀 만큼 줄바꿈 허용 (가로 넘침 0) */
+  #view-msg .bar .mfchips{flex-wrap:wrap;row-gap:3px;min-width:0;max-width:100%}
+  #view-msg .bar .mfchips .mfchip{flex:1 1 auto;padding:0 9px;font-size:12.5px}
+  .mmchip .mmsmsb{width:26px;font-size:12px}
+  .modal .sheet.mmsmsheet{width:96vw;max-height:94vh}
+  #mmSmsModal .mhead{flex-wrap:nowrap}
+  #mmSmsModal .mhint{display:none}
+  .mmsgrid{grid-template-columns:minmax(0,1fr)}
+  .mmsin{height:40px;font-size:14px}
+  .mmspl{height:40px}
+  .mmsplchip{height:36px;font-size:13px;padding:0 13px}
+  .mmsreset{height:40px}
+  .mmsms{padding:11px 11px 10px}
+  .mmsms-prev{font-size:13px;max-height:200px;padding:9px 10px}
+  .mmscopy{flex:1 1 auto;height:42px;font-size:14px}
+  .mmshint{flex:1 1 100%;font-size:10.5px}
+  .mcard.mmcard .mhead2{gap:6px;padding:8px 10px}
+  .mmcard-tag{margin-left:0}
+  .mgrp.gmm .hint{display:none}
+}

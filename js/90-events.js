@@ -262,6 +262,15 @@ function wire(){
   $('#mmStuCancel').addEventListener('click', mmStuClose);
   $('#mmStuModal').addEventListener('click', function(e){ if (e.target === this) mmStuClose(); });
   $('#mmStuSave').addEventListener('click', mmStuSave);
+  /* v157 — 💬 미라클모닝 학부모 종료 문자 모달 (#mmSmsModal) — 공용 편집칸 클릭·입력 */
+  if ($('#mmSmsClose')) $('#mmSmsClose').addEventListener('click', mmSmsClose);
+  if ($('#mmSmsModal')){
+    $('#mmSmsModal').addEventListener('click', function(e){
+      if (e.target === this){ mmSmsClose(); return; }
+      mmSmsClick(e);
+    });
+    $('#mmSmsModal').addEventListener('input', function(e){ mmSmsInput(e); });
+  }
   $('#mmStuQ').addEventListener('input', function(){ paintMmStuChips(); });
   $('#mmStuQ').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); mmStuEnter(); } });
   $('#mmStuChips').addEventListener('click', function(e){
@@ -571,6 +580,7 @@ function wire(){
     if (b) setMsgTone(b.dataset.tone);
   });
   $('#msgList').addEventListener('input', function(e){
+    if (typeof mmSmsInput === 'function' && mmSmsInput(e)) return;   // v157 — 🌅 미라클모닝 문자 편집칸
     var ta = e.target;
     // v39 — 「전달 한 줄」을 적는 대로 본문의 「• 안내 : …」 줄이 바로 바뀝니다 (복사에도 그대로)
     if (ta.classList && ta.classList.contains('msgnote')){
@@ -597,6 +607,7 @@ function wire(){
     if (tag) tag.classList.toggle('hidden', ta.value === buildMsg(name, M.date));
   });
   $('#msgList').addEventListener('click', function(e){
+    if (typeof mmSmsClick === 'function' && mmSmsClick(e)) return;   // v157 — 🌅 미라클모닝 문자 카드(양식·플래너·기본값·복사)
     var card = e.target.closest('.mcard');
     if (!card) return;
     MSGK = card.dataset.kind === '특강' ? '특강' : '';   // v55 — 특강 카드는 키가 따로
@@ -1230,6 +1241,8 @@ function wire(){
     if (e.key === 'Escape' && typeof TDELST !== 'undefined' && TDELST.open){ e.preventDefault(); closeTeacherDelete(); return; }
     // v151 — 📅 미라클모닝 학생별 날짜 찍기 모달도 Esc 로 닫힙니다
     if (e.key === 'Escape' && typeof MMSTU !== 'undefined' && MMSTU.open){ e.preventDefault(); mmStuClose(); return; }
+    // v157 — 💬 미라클모닝 학부모 종료 문자 모달도 Esc 로 닫힙니다
+    if (e.key === 'Escape' && typeof MMSMS !== 'undefined' && MMSMS.open){ e.preventDefault(); mmSmsClose(); return; }
     // v112 — 🗓️ 학생별 날짜 찍기 모달도 Esc 로 닫힙니다
     if (e.key === 'Escape' && typeof SPSTU !== 'undefined' && SPSTU.open){ e.preventDefault(); spStuClose(); return; }
     // v110 — ❄️ 특강 일정표 팝오버 · ＋ 추가 모달도 Esc 로 닫힙니다

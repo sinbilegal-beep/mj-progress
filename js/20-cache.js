@@ -437,7 +437,7 @@ function partLabels(day){ return [partLabel(day, 1), partLabel(day, 2)]; }
 function slotForDay(s, day){ var p = slotPart(s); return p ? partLabel(day, p) : ''; }
 /** 시간대 필터 값을 그 요일에 맞는 이름표로 (같은 부(部)는 그대로 유지) */
 function slotFForDay(f, day){
-  if (!f || f === 'all' || f === '미지정' || f === '특강' || f === '미출력') return f || 'all';   // v91 — '미출력' 필터는 요일과 무관하게 그대로
+  if (!f || f === 'all' || f === '미지정' || f === '특강' || f === '미출력' || f === '미라클') return f || 'all';   // v91 — '미출력' · v157 — '미라클'(🌅 미라클모닝) 필터는 요일과 무관하게 그대로
   var p = slotPart(f);
   return p ? partLabel(day, p) : '미지정';
 }
