@@ -978,6 +978,10 @@ function wire(){
     var b = e.target.closest('[data-dcode]');
     if (b) dailyPick('unit', b.dataset.dcode);
   });
+  if ($('#dailyKinds')) $('#dailyKinds').addEventListener('click', function(e){   // v153 — 유형 (B)/(C) 칩
+    var b = e.target.closest('[data-dkind]');
+    if (b) dailyPick('kind', b.dataset.dkind);
+  });
   if ($('#dailyRounds')) $('#dailyRounds').addEventListener('click', function(e){
     var b = e.target.closest('[data-dround]');
     if (b) dailyPick('round', b.dataset.dround);

@@ -152,11 +152,26 @@
  *     나머지 11단원은 공백 차이(`이차곡선의접선의방정식` · `직선과평면의위치관계` · `직선과평면이이루는각` · `구의방정식` · `벡터의뜻` · `벡터의실수배` · `벡터의성분` · `벡터의내적` 등)가 있어
  *     키는 앱 이름(dailyTestName)으로 두고 실제 PDF 파일 이름은 줄 끝 주석에 적었습니다.
  *   · 화면 전용(v146) — 서버(gs/) 변경 0 · 시트 변경 0.
+ *
+ * v153 — 📝 일일테스트 PDF 공통수학1 (C) 40쌍(80개) 연결 — 11과목 401쌍 · 유형 (B)/(C) 구분
+ *   · DAILY_TEST_PDF_MAP 에 공통수학1 (C) 20단원 40쌍을 더합니다
+ *     (공통수학2 45 + 대수 34 + 중2-1 43 + 공통수학1 90(B 50 + C 40) + 중2-2 33 + 중3-1 27 + 중3-2 17 + 미적분1 44 + 확률과통계 32 + 기하 36 = 401쌍).
+ *   · (C) — 0101~0105(10쌍) · 0201~0211(22쌍) · 0301~0303(6쌍) · 0403(2쌍) · 20단원 모두 2회씩((1)(C) · (2)(C)) · 0401·0402 는 (C) 없음.
+ *     키 = `공통수학1 코드.단원(회차)(C)` (dailyTestName(…, 'C') · 교재목차 중단원 이름 · 드라이브 파일 이름과 공백 차이가 있어 줄 끝 주석).
+ *     0209·0211 은 (B) 1회차가 회차 번호 없는 `(B)` 이지만 (C) 는 `(1)(C)` · `(2)(C)` — dailyRoundBare 는 (B) 에만 적용.
+ *   · 유형 — DAILY.type('B'|'C') · dailyKindNorm · dailyUnitHasC · dailySubjectHasC · dailyRoundsFor(subj, code, mid, kind) · dailyRoundLabel(…, kind) · dailyTestName(…, kind)
+ *     · ① 시험지 선택에 `유형` 줄(#dailyKinds · (C) PDF 가 있는 과목에서만 보임 — 지금은 공통수학1) · `(B) 베이직` · `(C) 상위`
+ *     · (C) 가 없는 단원(0401·0402)은 (C) 칩 잠금 · (C) 를 보다 (C) 없는 단원을 누르면 (B) 로 안내 · (C) 모드에서는 (C) 없는 단원을 흐리게
+ *     · 단원 목록에 (C) 가 있는 단원은 작은 `C` 배지(.dcc) · 회차 버튼 `(1)(C)` `(2)(C)`(주황 톤 .drd.ctype) · 선택한 시험지 카드에 유형 배지 .dnk · 검색 결과에도 `C` 배지
+ *     · 직전 시험지(dailyParseTestName)도 (C) 이름을 읽어 ▶ 다음 회차·▶ 다음 단원이 같은 유형으로 이어집니다 · 이 기기 최근 선택(rec·last)에 kind 저장.
+ *   · 🖨️ 인쇄 이름 자동 스탬프(v150) — (C) 40개 시험지 PDF 1페이지 머리표 「이름」 칸 실측 결과가 (B) 표준 서식과 같은 좌표(중심 432.10, 746.27 · dailyNameBox 가 매번 실측)라
+ *     좌표 코드 변경 없이 그대로 찍힙니다(40/40 실측 · 이름 라벨 오른쪽 빈칸).
+ *   · 화면 전용(v153) — 서버(gs/) 변경 0 · 시트 변경 0 · 원본 PDF 무변경.
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v146)
- *   · 키  = 시험지 이름 `과목 코드.단원(회차)(B)` (dailyTestName 이 만드는 이름)
+ * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v153)
+ *   · 키  = 시험지 이름 `과목 코드.단원(회차)(B)` · (C) 는 `과목 코드.단원(회차)(C)` (dailyTestName 이 만드는 이름 · v153)
  *   · 값  = { id: 시험지 PDF File ID, sol: _해설지.pdf File ID }
  *           Google Drive 주소 `…/file/d/<ID>/view` 의 그 부분
  *   · 2026-12-28 드라이브 `_00.일일테스트` 안 과목별 PDF 폴더를 전수 스캔해 채웠습니다.
@@ -178,6 +193,10 @@
  *     8) v146 2026-12-30 08:56 KST `_00.일일테스트/기하 일일테스트 PDF`(폴더 ID 12XnlQEWmj6gEDDKppJcIe0OLIvx3UIzy) 전수
  *        (72 PDF · 36쌍 · 중복 0 · 짝 누락 0 · `레거시` 폴더 1개 제외) — 기하 18단원 36쌍. 합계 10과목 361쌍(시험지 + _해설지 한 쌍씩).
  *        · 18단원 모두 2회씩((1)(B) · (2)(B)) · 0101 포물선 · 0102 타원 · 0103 쌍곡선 · 0203 삼수선정리 · 0204 정사영 · 0205 공간좌표 · 0303 위치벡터 7단원은 교재목차 이름과 드라이브 파일 이름이 같고, 나머지 11단원은 공백 차이(키 = 앱 이름).
+ *     9) v153 2027-01-01 13:45 KST `_00.일일테스트/공통수학1 일일테스트 PDF`(폴더 ID 1PzKTOPxURdcbSDari2edEMZJhRuiDpAs) — 새 (C) 80 PDF · 40쌍(시험지 + _해설지 · 중복 0 · 짝 누락 0)
+ *        공통수학1 20단원 40쌍 — 0101~0105(10쌍) · 0201~0211(22쌍) · 0301~0303(6쌍) · 0403(2쌍). 합계 11과목 401쌍(공통수학1 90쌍 = (B) 50 + (C) 40).
+ *        · (C) 20단원 모두 2회씩((1)(C) · (2)(C)) · 0401 행렬의 뜻 · 0402 행렬의 덧셈과 뺄셈, 실수배는 (C) 없음(제작 보류).
+ *        · 키는 앱 이름(dailyTestName) — 드라이브 파일 이름과 공백 차이(`다항식의연산` · `이차방정식의풀이` 등)가 있어 줄 끝 주석에 적었습니다.
  *     · 미적분1 — 22단원 모두 2회씩((1)(B) · (2)(B)). PDF 파일 이름은 공백이 없는 곳이 많아(`함수의극한` · `도함수의활용` · `정적분으로정의된함수` …
  *       · 0302.정적분(1)(1)(B) · 0303.정적분(2)(1)(B) 처럼 괄호 중첩 포함) 키는 앱 이름(dailyTestName)으로 두고 줄 끝 주석에 PDF 파일 이름을 적었습니다.
  *       0210 은 교재목차 이름이 `절댓값 그래프와 속도와 가속도`, 드라이브 파일 이름이 `속도와가속도` 로 다릅니다(키 = 앱 이름).
@@ -192,6 +211,8 @@
  *       `이산확률변수의확률분포` · `이항분포와정규분포의관계` · `모평균과모비율의추정` 등)가 있어 줄 끝 주석에 PDF 파일 이름을 적었습니다.
  *     · 기하 — 18단원 모두 2회씩((1)(B) · (2)(B)). 0101 포물선 · 0102 타원 · 0103 쌍곡선 · 0203 삼수선정리 · 0204 정사영 · 0205 공간좌표 · 0303 위치벡터 7단원은
  *       앱 이름과 드라이브 파일 이름이 같고, 나머지 11단원은 공백 차이(`이차곡선의접선의방정식` · `직선과평면의위치관계` · `직선과평면이이루는각` · `구의방정식` · `벡터의뜻` · `벡터의실수배` · `벡터의성분` · `벡터의내적` 등)가 있어 줄 끝 주석에 PDF 파일 이름을 적었습니다.
+ *     · 공통수학1 (C) — 20단원 40쌍 · 모두 (1)(C) · (2)(C) 2회씩 · 0401·0402 없음 · 0209·0211 도 (C) 는 회차 번호 있는 `(1)(C)` · `(2)(C)`.
+ *       (B) 와 같은 교재목차 중단원 이름을 쓰고 회차 끝만 `(C)` — 드라이브 파일 이름은 공백이 없는 곳이 많아(`다항식의연산` · `나머지정리와인수정리` · `이차방정식의풀이` …) 줄 끝 주석에 적었습니다.
  *     · 대수는 같은 이름 PDF 가 두 번씩 올라와 있습니다 — 문제 1(0304(2)) · 해설지 4(0101(1)·0104(2)·0303(1)·0305(2)).
  *       둘 중 더 늦게 올라온 파일(2026-12-28 12:29 KST)을 씁니다. (페이지 수·내용 거의 같음)
  *     · v130 — 현님이 2026-12-28 15:53~15:56 KST 에 대수 5건을 새 파일로 교체해 그 Drive File ID 로 갱신했습니다
@@ -570,6 +591,47 @@ var DAILY_TEST_PDF_MAP = {
   '기하 0307.직선의 방정식(2)(B)': { id: '1fMf_U7iJIirBxKlBPHTq0LrB_NiimKjc', sol: '1E-czt_TBRjl07HFhPuvCsCtJmGIaZjif' },   // 드라이브 파일 이름: 기하 0307.직선의방정식(2)(B)
   '기하 0308.평면과 구의 방정식(1)(B)': { id: '1jnHatyu6tNpnKnL5lOCkX6POgWfNO-LW', sol: '1DEqyErjyJnklXoM-jT-BRt4OplB8UGkY' },   // 드라이브 파일 이름: 기하 0308.평면과구의방정식(1)(B)
   '기하 0308.평면과 구의 방정식(2)(B)': { id: '1G51icplIrt7dHf2L-pljUGodBwDnOsUq', sol: '1nvW8zgB_NnGRJBW6dCD7eiZFOXcD_o1p' },   // 드라이브 파일 이름: 기하 0308.평면과구의방정식(2)(B)
+  /* v153 — 공통수학1 (C) 40쌍(80개) — 20단원 × 2회 (1)(C) · (2)(C) · 0401·0402 없음 · 11과목 401쌍 */
+  '공통수학1 0101.다항식의 계산(1)(C)': { id: '1i7FcYmNPEWpCkv35nJXIJ26h305buuAG', sol: '1sm7K-M_D-sZAeUbrJTcYcgJzmyVErrZy' },   // 드라이브 파일 이름: 공통수학1 0101.다항식의연산(1)(C)
+  '공통수학1 0101.다항식의 계산(2)(C)': { id: '15Cmr_VL8A5K5DJcoOa3789gbTmqQyd9g', sol: '1adz42tGhX83163G0giGKFMFxm3RFb-ze' },   // 드라이브 파일 이름: 공통수학1 0101.다항식의연산(2)(C)
+  '공통수학1 0102.다항식의 나눗셈(1)(C)': { id: '1GoKKwjy3rFA9d6NefB9ape-J6ZigLEOk', sol: '1bjN3TDGDR8sZzU7AKxNE1PQtXqCPJjO3' },   // 드라이브 파일 이름: 공통수학1 0102.다항식의나눗셈(1)(C)
+  '공통수학1 0102.다항식의 나눗셈(2)(C)': { id: '1sCmKCXu0GtBtOl2wxjMU4focsjjI-A-W', sol: '1G-HPR4R28NmBfrouxNlW-NZujUgK0Mji' },   // 드라이브 파일 이름: 공통수학1 0102.다항식의나눗셈(2)(C)
+  '공통수학1 0103.항등식(1)(C)': { id: '1o2EI9DlvW9733UMYRXicHN5c6vQgJ52c', sol: '1gbPI7Df65bY9FwPYbsENdC_WxqZrh23Y' },
+  '공통수학1 0103.항등식(2)(C)': { id: '1LllJcH01fERMkUsi7vPCJHDNtPNsWBE0', sol: '1toBjfqI91wgKL_NlBSQX5Q1gsLARjOMq' },
+  '공통수학1 0104.나머지정리와 인수정리(1)(C)': { id: '1tcaZ7r0sxB0MVybFOy-BR7vuvKbdoes7', sol: '14Qm8gXwQxTX7R_q79qNnM1aReH7zZx81' },   // 드라이브 파일 이름: 공통수학1 0104.나머지정리와인수정리(1)(C)
+  '공통수학1 0104.나머지정리와 인수정리(2)(C)': { id: '1zNVPOfJYcTrjCu8mSsv4emGo0rbDeOHN', sol: '1rliq0dxBwuOgd0VDy4KbyNxz_T8MpneM' },   // 드라이브 파일 이름: 공통수학1 0104.나머지정리와인수정리(2)(C)
+  '공통수학1 0105.인수분해(1)(C)': { id: '1vcb97diYQfuDPkIoZ_axe_cFzTfulpiF', sol: '1HzM0eJyC-0cZl0dVARuUylxMQG-lMgZ-' },
+  '공통수학1 0105.인수분해(2)(C)': { id: '15AaqarMlrSB3B0u_W5_jFVPUpNGUyvyS', sol: '1N6ddBUDOwLUb6wqJ5TcKQIn0Pztl8vEP' },
+  '공통수학1 0201.복소수(1)(C)': { id: '1hn7JXLDgu89zb6ISGvhXhrt9YjML5JPJ', sol: '1Wq--GX_c8GGWq49B8D82tZR-ULLAVnRM' },
+  '공통수학1 0201.복소수(2)(C)': { id: '1AHP5Z7haQacZNOqSjWH2a7eQ-sT-gWRA', sol: '1TjpwYA74KsvFJvNkg5ef6X9lpdELD_ud' },
+  '공통수학1 0202.이차방정식의 풀이(1)(C)': { id: '11lr9wPbcHIQ-3Bn1cihy8slEVJs0o5Yg', sol: '1KU2eBSnHK-UTXwGOieyepdiVphKtw5on' },   // 드라이브 파일 이름: 공통수학1 0202.이차방정식의풀이(1)(C)
+  '공통수학1 0202.이차방정식의 풀이(2)(C)': { id: '1HJ1qyyN6wcy_p4Srm06jC7Pl3qwceZJR', sol: '1hho1GXU4_4Tt5jLJE2sFhsKgQG1lhz5g' },   // 드라이브 파일 이름: 공통수학1 0202.이차방정식의풀이(2)(C)
+  '공통수학1 0203.이차방정식의 활용(1)(C)': { id: '11WVN4_cOMTymNBbsD_SapHHNcBpx0gm7', sol: '1M4mXm8Pgl9p1r4DhuY8j-UqZGJlAHGN_' },   // 드라이브 파일 이름: 공통수학1 0203.이차방정식의활용(1)(C)
+  '공통수학1 0203.이차방정식의 활용(2)(C)': { id: '1mcX2_2kiZj4Fw6fHDGuFE_HE4ZbFx7Iu', sol: '1fHs7E7Xt6-SIaUwPASRSxo_xamF97ASL' },   // 드라이브 파일 이름: 공통수학1 0203.이차방정식의활용(2)(C)
+  '공통수학1 0204.이차방정식과 이차함수(1)(C)': { id: '1aAdJmpYirtgsNaAR8CDw8lt7YD4NXNvX', sol: '1Si3rTCOYW5Y1mTdbD1Wy-VuW7H7nOXJf' },   // 드라이브 파일 이름: 공통수학1 0204.이차방정식과이차함수(1)(C)
+  '공통수학1 0204.이차방정식과 이차함수(2)(C)': { id: '1OEIy2L26m_eYSUiHhQbCRgr0t77S5WMW', sol: '1s2eYinsqxKnVAltpq6vxZIgWDOadAeG9' },   // 드라이브 파일 이름: 공통수학1 0204.이차방정식과이차함수(2)(C)
+  '공통수학1 0205.이차함수의 최대·최소(1)(C)': { id: '12YDSbsZpGQbTzc3HimO_sxGCdddudja2', sol: '17Sqavqqy8XPZ6-L152zqjCNeFB81QSrE' },   // 드라이브 파일 이름: 공통수학1 0205.이차함수의최대최소(1)(C)
+  '공통수학1 0205.이차함수의 최대·최소(2)(C)': { id: '1_OCocQpT2EpFj1ZRsNCkf0yASz89nC6B', sol: '1AQF-y1UsZZYaKvrYeMFPcrra7zC6ZXyh' },   // 드라이브 파일 이름: 공통수학1 0205.이차함수의최대최소(2)(C)
+  '공통수학1 0206.고차방정식(1)(C)': { id: '1sXqW1NUZQA0PRgBk6H95LdHM0z8V8X8E', sol: '18lj92ZRjcFZwvf5gWKJ7S83aYJQerg3A' },
+  '공통수학1 0206.고차방정식(2)(C)': { id: '1vqaXk05tdLVDynAkiH9X-SpF_xAY0ITB', sol: '1Po9_HKNXSarI1VNSz10RVkAWQfWPtJn2' },
+  '공통수학1 0207.고차방정식의 활용(1)(C)': { id: '1sy2rU5oTMahsFKpmO9t-u3Ae7fVSdGPi', sol: '1PRJU92nqWcAT-vhOryzC0C07kqUmeipZ' },   // 드라이브 파일 이름: 공통수학1 0207.고차방정식의활용(1)(C)
+  '공통수학1 0207.고차방정식의 활용(2)(C)': { id: '1CBz0-Py8PJuQx86dOA1yGbM69tWnICpN', sol: '1kxnnyOPNqoZnhvSm1aXX76_CxaRuGrmD' },   // 드라이브 파일 이름: 공통수학1 0207.고차방정식의활용(2)(C)
+  '공통수학1 0208.연립이차방정식(1)(C)': { id: '1iW6O0bxxcMCYvbNmAfQ2ILbE_wQDDzvj', sol: '1QsS47S8vAUOpRVATEJ4DJS2fLH8AD8dz' },
+  '공통수학1 0208.연립이차방정식(2)(C)': { id: '1Ak2q2ga2zLXzvBoAv03RU0K0RhG9Rzsy', sol: '1Lr3KI3X7_xD-dpr2oLwa0BlM_ftHLNeW' },
+  '공통수학1 0209.일차부등식(1)(C)': { id: '13flFISHkW0o4FPpM4H9xgyFyOJ5y5zzb', sol: '1jWV7tB-HljO2-ABlq86cpCLJubK627K-' },
+  '공통수학1 0209.일차부등식(2)(C)': { id: '1Ove1mJO-xolLxaaKTLwq5-UQXA5g7fEb', sol: '1fG1Ixbr4FSHfqF-1DVi8GYYI1zANHyVH' },
+  '공통수학1 0210.이차부등식(1)(C)': { id: '1cftPhCiwN5siu56bPm3ClYvcd6dv7nXl', sol: '1XOBn8AC7FWBx36Yp_OEXaowPBubsNiIe' },
+  '공통수학1 0210.이차부등식(2)(C)': { id: '1xtLLeSPV-j_-aTfIaxEHsCIxfhhXx49M', sol: '1XwalWbQx-emQOut6y-mIUmQWiQxkzUGb' },
+  '공통수학1 0211.연립이차부등식(1)(C)': { id: '1i7GX_CsMEpyfAwAbUiC50dCsisWMOD7h', sol: '1De_IJ1Y7KhPA42n7Mspq9OJDARanRZfn' },
+  '공통수학1 0211.연립이차부등식(2)(C)': { id: '1GoRB4_SayuLmZ6lH5386pPn0tpCtBlPV', sol: '1559Zdtjq3joD-f_DRXEnzI74G2UUZFnN' },
+  '공통수학1 0301.경우의 수(1)(C)': { id: '1QVi_vNbhLVJU5Y31D-p65xIgUycX79Br', sol: '16r-ATDn_DO7D0UQafZtFVsWvRiTyftEC' },   // 드라이브 파일 이름: 공통수학1 0301.경우의수(1)(C)
+  '공통수학1 0301.경우의 수(2)(C)': { id: '1Diajkh0F12i_LgT38UiGOLZSrhXo2lXm', sol: '1IreKRjRjREB3UJDKd7mqJZ8kLZPalYOA' },   // 드라이브 파일 이름: 공통수학1 0301.경우의수(2)(C)
+  '공통수학1 0302.순열(1)(C)': { id: '1z3Ws-aW2RS1Xvf1eERtzDqzGBCZnK--Z', sol: '17whpLjkXKYLrGD2GV6fm4KRVZCMYiX_i' },
+  '공통수학1 0302.순열(2)(C)': { id: '1cOrfD-cc7B7-vx_cbmhBJF39cQZlAgCV', sol: '15RjyqZH-HKzce-1edgb2pztH1it6bKbp' },
+  '공통수학1 0303.조합(1)(C)': { id: '1qT0aqKJ0_f1OnqGkrz5oKXS_OlnhYUfz', sol: '1f7x8s9YtJb0tDvRZhnDscmRxTIg5BRfa' },
+  '공통수학1 0303.조합(2)(C)': { id: '1aXGDaPjNw1wDjG8XZNyvdjo8wnDE4fo1', sol: '1Z58DHlubgBfGw8gFfna9nLGcIG_ofuBb' },
+  '공통수학1 0403.행렬의 곱셈(1)(C)': { id: '1YBO9hs_YuM5WN8tPUEEGPXbe2x0RNjnC', sol: '1O1W92mVO1Ov25qrYC4QN17G0lTRjSjil' },   // 드라이브 파일 이름: 공통수학1 0403.행렬의곱셈(1)(C)
+  '공통수학1 0403.행렬의 곱셈(2)(C)': { id: '1yhBYThFFsm7DA6tgbwrtFA7TjYGyQcyS', sol: '1RjLxSF19Cz9UcXnbfjlco8TPI_Yugut4' },   // 드라이브 파일 이름: 공통수학1 0403.행렬의곱셈(2)(C)
 };
 
 /* 회차 수 — 기본 2회 · 값이 2보다 크면 그만큼, 1이면 1회차가 회차 번호 없는 `(B)`(v132 → v137 · v138 · v139 · v146). 실제 드라이브 PDF 파일 기준(v146):
@@ -586,6 +648,7 @@ var DAILY_TEST_PDF_MAP = {
  *   · 미적분1 22단원 모두 2회씩  ← v136: 추가 없음(기본 2회 그대로)
  *   · 확률과통계 16단원 모두 2회씩  ← v138: 추가 없음(기본 2회 그대로)
  *   · 기하 18단원 모두 2회씩  ← v146: 추가 없음(기본 2회 그대로)
+ *   · 공통수학1 (C) 20단원 모두 2회씩((1)(C) · (2)(C))  ← v153: EXTRA_ROUNDS 는 (B) 전용 — (C) 회차는 dailyRoundsFor(…, 'C') 가 맵의 (C) 키에서 셉니다.
  * v126 에서 2회차로 되돌렸던 중3-1 0201 은 v128 에서 (3)(B) PDF 가 드라이브에 올라와(2026-12-28 14:01 KST)
  * 다시 3회차가 되었습니다(ClassIQ 27종 = 27쌍 완주).
  * 나중에 다른 단원도 (3)(B) PDF 가 생기면 DAILY_TEST_PDF_MAP 에 ID 를 넣거나
@@ -602,8 +665,9 @@ var DAILY_KEY_SEL = 'mj_daily_sel_v1';     // 선생님|학생 → 최근 선택
 
 /* 모달 상태 — open · 이름 · 줄 종류(특강 등) · 과목 · 단원 코드 · 회차(1~) · 오답번호 입력(wrong · wrongTn)
  * v142 — prev(직전 시험지 기록) · prevNav(직전 시험지의 과목·단원·회차 이동 정보)
- * v143 — major(선택된 대단원 탭 키 '01'·'02'… 또는 'all') · query(단원 검색어) */
-var DAILY = { open: false, name: '', kind: '', subj: '', code: '', round: 1, wrong: '', wrongTn: '', prev: null, prevNav: null, major: '', query: '' };
+ * v143 — major(선택된 대단원 탭 키 '01'·'02'… 또는 'all') · query(단원 검색어)
+ * v153 — type(시험지 유형 'B' 베이직 | 'C' 상위 난이도 · 기본 'B' · kind 는 줄 종류(특강 등) 그대로) */
+var DAILY = { open: false, name: '', kind: '', type: 'B', subj: '', code: '', round: 1, wrong: '', wrongTn: '', prev: null, prevNav: null, major: '', query: '' };
 
 /* ───────────── 시험지 이름 · PDF 맵 도우미 (검사하기 쉬운 순수 함수) ───────────── */
 
@@ -615,20 +679,44 @@ function dailyRoundBare(subj, code){
     parseInt(DAILY_TEST_EXTRA_ROUNDS[k], 10) === 1;
 }
 
-/** 회차 버튼 글자 — 1회차가 `(B)` 인 단원(v132 · v137)은 1회차 `(B)` · 다음은 `(2)(B)` · 나머지는 `(1)(B)` · `(2)(B)` … */
-function dailyRoundLabel(subj, code, i, rn){
+/** v153 — 시험지 유형 `(B)` 베이직 · `(C)` 상위 난이도(10문항). 기본 'B' */
+var DAILY_TEST_KINDS = ['B', 'C'];
+function dailyKindNorm(kind){
+  var k = String(kind == null ? '' : kind).trim().toUpperCase();
+  return k === 'C' ? 'C' : 'B';
+}
+/** 그 단원에 (C) 시험지 PDF 가 있는가 — DAILY_TEST_PDF_MAP 에 그 단원의 `…(n)(C)` 키가 하나라도 있으면 true (v153) */
+function dailyUnitHasC(subj, code){
+  var mid = dailyUnitMid(subj, code);
+  if (!subj || !code || !mid) return false;
+  for (var r = 1; r <= DAILY_TEST_ROUND_MAX; r++) if (dailyPdfId(dailyTestName(subj, code, mid, r, 'C'))) return true;
+  return false;
+}
+/** 그 과목에 (C) 시험지 PDF 가 한 단원이라도 있는가 — ① 시험지 선택의 `유형` 줄(#dailyKinds)을 보여 줄지 (v153 · 지금은 공통수학1 만 true) */
+function dailySubjectHasC(subj){
+  var units = dailyUnitList(subj), i;
+  for (i = 0; i < units.length; i++) if (dailyUnitHasC(subj, units[i].code)) return true;
+  return false;
+}
+
+/** 회차 버튼 글자 — 1회차가 `(B)` 인 단원(v132 · v137)은 1회차 `(B)` · 다음은 `(2)(B)` · 나머지는 `(1)(B)` · `(2)(B)` …
+ *  v153 — 유형이 (C) 면 회차 번호 있는 `(1)(C)` · `(2)(C)` … (0209·0211 도 (C) 는 `(1)(C)`) */
+function dailyRoundLabel(subj, code, i, rn, kind){
+  if (dailyKindNorm(kind) === 'C') return '(' + i + ')(C)';
   return (i === 1 && dailyRoundBare(subj, code)) ? '(B)' : ('(' + i + ')(B)');
 }
 
 /** 시험지 이름 — `과목 코드.단원(회차)(B)` (예: `공통수학2 0101.두 점 사이의 거리(1)(B)`)
  *  v132 · v137 — 1회차가 회차 번호 없는 단원(DAILY_TEST_EXTRA_ROUNDS 값 1 · 공통수학1 0209·0211 · dailyRoundBare)은 1회차 `과목 코드.단원(B)`
- *  (예: `공통수학1 0209.일차부등식(B)` · 드라이브 파일 이름과 같음). 회차 2 이상은 그대로 `(2)(B)`. */
-function dailyTestName(subj, code, mid, round){
+ *  (예: `공통수학1 0209.일차부등식(B)` · 드라이브 파일 이름과 같음). 회차 2 이상은 그대로 `(2)(B)`.
+ *  v153 — 유형이 (C) 면 `과목 코드.단원(회차)(C)` (예: `공통수학1 0101.다항식의 계산(1)(C)`) — 회차 번호는 항상 붙습니다. */
+function dailyTestName(subj, code, mid, round, kind){
   var s = String(subj == null ? '' : subj).trim();
   var c = String(code == null ? '' : code).trim();
   var m = String(mid == null ? '' : mid).trim();
   var r = Math.max(1, parseInt(round, 10) || 1);
   if (!s || !c || !m) return '';
+  if (dailyKindNorm(kind) === 'C') return s + ' ' + c + '.' + m + '(' + r + ')(C)';
   if (r === 1 && dailyRoundBare(s, c)){
     return s + ' ' + c + '.' + m + '(B)';
   }
@@ -799,7 +887,7 @@ function dailySearchUnits(q){
       if (!dailySearchHit(subj, { code: u.code, mid: u.mid, major: u.major, majorName: majName }, s)) continue;
       out.push({ subj: subj, code: String(u.code || ''), mid: String(u.mid == null ? '' : u.mid),
         major: String(u.major == null ? '' : u.major), majorKey: dailyMajorKey(u.code), majorName: majName,
-        majorNo: parseInt(dailyMajorKey(u.code), 10) || 0 });
+        majorNo: parseInt(dailyMajorKey(u.code), 10) || 0, hasC: dailyUnitHasC(subj, String(u.code || '')) });
     }
   }
   return out;
@@ -839,6 +927,7 @@ function dailySearchPick(subj, code){
   DAILY.subj = s;
   DAILY.code = c;
   DAILY.round = 1;
+  DAILY.type = (dailyKindNorm(DAILY.type) === 'C' && dailyUnitHasC(s, c)) ? 'C' : 'B';   // v153 — (C) 를 보던 중 그 단원에 (C) 가 있으면 (C) 유지
   DAILY.major = dailyMajorKey(c) || 'all';
   dailyClearQuery();
   dailyRemember();
@@ -849,8 +938,17 @@ function dailySearchPick(subj, code){
 
 /** 그 단원의 회차 수 — 기본 2 · DAILY_TEST_EXTRA_ROUNDS(공통수학2 0203 · 중3-2 0101 → 3 · 중2-1 0101·0105 → 4 등) · PDF 맵에 더 높은 회차가 있으면 그 회차까지
  *  v132 — EXTRA_ROUNDS 값이 1 이면 1회차 이름이 회차 번호 없는 `(B)`(공통수학1 0209 일차부등식 · 0211 연립이차부등식) — 1 에서 시작합니다.
- *  v137 — 공통수학1 0209·0211 도 맵에 `(2)(B)` PDF 가 있어 아래 for 문이 2 를 찾아 두 단원 모두 2회((B) · (2)(B))입니다. */
-function dailyRoundsFor(subj, code, mid){
+ *  v137 — 공통수학1 0209·0211 도 맵에 `(2)(B)` PDF 가 있어 아래 for 문이 2 를 찾아 두 단원 모두 2회((B) · (2)(B))입니다.
+ *  v153 — kind 'C' 면 맵의 `…(n)(C)` 키에서 회차 수를 셉니다(EXTRA_ROUNDS 는 (B) 전용 · (C) 가 없으면 0). */
+function dailyRoundsFor(subj, code, mid, kind){
+  if (dailyKindNorm(kind) === 'C'){
+    if (!subj || !code || !mid) return 0;
+    var nc = 0;
+    for (var rc = 1; rc <= DAILY_TEST_ROUND_MAX; rc++){
+      if (dailyPdfId(dailyTestName(subj, code, mid, rc, 'C'))) nc = rc;
+    }
+    return nc;
+  }
   var n = 2;
   if (!subj || !code || !mid) return n;
   var key = String(subj) + ' ' + String(code);
@@ -901,17 +999,17 @@ function dailyRecSet(name, rec){
 }
 function dailyTodayStr(){ return String(todayYmd ? todayYmd() : '').replace(/-/g, '.'); }
 
-/** 지금 고른 과목·단원·회차의 시험지 이름 */
+/** 지금 고른 과목·단원·회차·유형의 시험지 이름 */
 function dailyCurrentName(){
   if (!DAILY.subj || !DAILY.code) return '';
-  return dailyTestName(DAILY.subj, DAILY.code, dailyUnitMid(DAILY.subj, DAILY.code), DAILY.round);
+  return dailyTestName(DAILY.subj, DAILY.code, dailyUnitMid(DAILY.subj, DAILY.code), DAILY.round, DAILY.type);
 }
-/** 지금 상태를 기기에 기억(과목별 마지막 단원·회차) */
+/** 지금 상태를 기기에 기억(과목별 마지막 단원·회차·유형) */
 function dailyRemember(){
   if (!DAILY.subj) return;
   var o = dailyLastLoad();
   o.subj = DAILY.subj;
-  if (DAILY.code) o.units[DAILY.subj] = { code: DAILY.code, round: DAILY.round };
+  if (DAILY.code) o.units[DAILY.subj] = { code: DAILY.code, round: DAILY.round, type: dailyKindNorm(DAILY.type) };
   dailyLastSave(o);
 }
 
@@ -959,8 +1057,9 @@ function dailyPrevTest(name, beforeDate){
   return cand[0];
 }
 
-/** 시험지 이름(`과목 코드.단원(회차)(B)`)을 지금 교재목차 기준으로 풀어 봅니다 — { subj, code, round, rounds } 또는 null
- *  · round 0 = 이름은 조금 달라도 과목·단원 코드는 찾음(그 단원 1회차로 이동). */
+/** 시험지 이름(`과목 코드.단원(회차)(B)` · (C))을 지금 교재목차 기준으로 풀어 봅니다 — { subj, code, round, rounds, kind } 또는 null
+ *  · round 0 = 이름은 조금 달라도 과목·단원 코드는 찾음(그 단원 1회차로 이동).
+ *  · v153 — 이름이 `(C)` 로 끝나면 kind 'C' 로 그 (C) 회차 수에서 찾습니다. */
 function dailyParseTestName(testName){
   var s = String(testName == null ? '' : testName).trim();
   if (!s) return null;
@@ -975,9 +1074,10 @@ function dailyParseTestName(testName){
   var code = m[1], units = dailyUnitList(subj), ok = false;
   for (i = 0; i < units.length; i++) if (units[i].code === code){ ok = true; break; }
   if (!ok) return null;
-  var mid = dailyUnitMid(subj, code), rn = dailyRoundsFor(subj, code, mid), round = 0;
-  for (var r = 1; r <= rn; r++) if (dailyTestName(subj, code, mid, r) === s){ round = r; break; }
-  return { subj: subj, code: code, round: round, rounds: rn };
+  var kind = /\(C\)$/.test(s) ? 'C' : 'B';
+  var mid = dailyUnitMid(subj, code), rn = dailyRoundsFor(subj, code, mid, kind), round = 0;
+  for (var r = 1; r <= rn; r++) if (dailyTestName(subj, code, mid, r, kind) === s){ round = r; break; }
+  return { subj: subj, code: code, round: round, rounds: rn, type: kind };
 }
 
 /** 맨 위 #dailyPrev — 직전 시험지 표시. DAILY.prev · DAILY.prevNav 도 여기서 갱신합니다 */
@@ -1006,7 +1106,7 @@ function dailyPrevPaint(){
     /* v143 — ▶ 다음 회차(다음 회차가 있으면) · ▶ 다음 단원(그 과목의 바로 다음 단원이 있으면) 1클릭 버튼 */
     var nxtU = dailyNextUnit(nav.subj, nav.code);
     var go = '';
-    if (hasNext) go += '<button type="button" class="dprevgo nr" data-dprev-next="round" title="' + esc('▶ 다음 회차 — ' + dailyTestName(nav.subj, nav.code, dailyUnitMid(nav.subj, nav.code), nav.round + 1)) + '">▶ 다음 회차</button>';
+    if (hasNext) go += '<button type="button" class="dprevgo nr" data-dprev-next="round" title="' + esc('▶ 다음 회차 — ' + dailyTestName(nav.subj, nav.code, dailyUnitMid(nav.subj, nav.code), nav.round + 1, nav.type)) + '">▶ 다음 회차</button>';
     if (nxtU) go += '<button type="button" class="dprevgo nu" data-dprev-next="unit" title="' + esc('▶ 다음 단원 — ' + nxtU.code + '. ' + nxtU.mid) + '">▶ 다음 단원</button>';
     box.className = 'dprev on nav';
     box.innerHTML = '<span class="dprevl">직전 시험지</span>' +
@@ -1030,11 +1130,13 @@ function dailyPrevPick(){
   var units = dailyUnitList(nav.subj), ok = false;
   for (var i = 0; i < units.length; i++) if (units[i].code === nav.code){ ok = true; break; }
   if (!ok) return;
-  var rn = dailyRoundsFor(nav.subj, nav.code, dailyUnitMid(nav.subj, nav.code));
+  var kd = (nav.type === 'C' && dailyUnitHasC(nav.subj, nav.code)) ? 'C' : 'B';
+  var rn = dailyRoundsFor(nav.subj, nav.code, dailyUnitMid(nav.subj, nav.code), kd);
   var r = (nav.round >= 1 && nav.round < rn) ? (nav.round + 1) : (nav.round >= 1 ? nav.round : 1);
   DAILY.subj = nav.subj;
   DAILY.code = nav.code;
-  DAILY.round = Math.min(Math.max(1, r), rn);
+  DAILY.type = kd;
+  DAILY.round = Math.min(Math.max(1, r), rn || 1);
   DAILY.major = dailyMajorKey(nav.code) || 'all';   // v143 — 그 단원이 속한 대단원 탭으로
   dailyClearQuery();
   dailyRemember();
@@ -1048,10 +1150,12 @@ function dailyPrevNextRound(){
   if (!DAILY.open) return;
   var nav = DAILY.prevNav;
   if (!nav) return;
-  var rn = dailyRoundsFor(nav.subj, nav.code, dailyUnitMid(nav.subj, nav.code));
+  var kd = (nav.type === 'C' && dailyUnitHasC(nav.subj, nav.code)) ? 'C' : 'B';
+  var rn = dailyRoundsFor(nav.subj, nav.code, dailyUnitMid(nav.subj, nav.code), kd);
   if (!(nav.round >= 1 && nav.round < rn)) return;
   DAILY.subj = nav.subj;
   DAILY.code = nav.code;
+  DAILY.type = kd;
   DAILY.round = Math.min(nav.round + 1, rn);
   DAILY.major = dailyMajorKey(nav.code) || 'all';
   dailyClearQuery();
@@ -1068,15 +1172,17 @@ function dailyPrevNextUnit(){
   if (!nav) return;
   var nu = dailyNextUnit(nav.subj, nav.code);
   if (!nu) return;
+  var kdN = (nav.type === 'C' && dailyUnitHasC(nav.subj, nu.code)) ? 'C' : 'B';
   DAILY.subj = nav.subj;
   DAILY.code = nu.code;
+  DAILY.type = kdN;
   DAILY.round = 1;
   DAILY.major = dailyMajorKey(nu.code) || 'all';
   dailyClearQuery();
   dailyRemember();
   dailyRender();
   var ub = $('#dailyUnits'); if (ub) ub.scrollTop = 0;
-  toast('▶ 다음 단원 — ' + dailyCurrentName());
+  toast('▶ 다음 단원 — ' + dailyCurrentName() + (nav.type === 'C' && kdN === 'B' ? ' ((C) 시험지가 없어 (B)로)' : ''));
 }
 
 /** 오늘 줄의 「일일테스트」 시험명 칸(.tp-n) 지금 값 — 줄이나 칸이 없으면 null */
@@ -1151,7 +1257,15 @@ function dailyOpen(student, kind){
   if (!code) code = units.length ? units[0].code : '';
   DAILY.code = code;
 
-  var n = dailyRoundsFor(subj, code, dailyUnitMid(subj, code));
+  var kind0 = 'B';                                                      // v153 — 이 학생 최근 선택 → 지난번 유형 → 기본 (B)
+  if (rec && rec.subj === subj && rec.code === code){
+    kind0 = rec.type ? dailyKindNorm(rec.type) : (/\(C\)$/.test(String(rec.name || '')) ? 'C' : 'B');
+  } else if (last.units && last.units[subj] && last.units[subj].type){
+    kind0 = dailyKindNorm(last.units[subj].type);
+  }
+  if (kind0 === 'C' && !dailyUnitHasC(subj, code)) kind0 = 'B';
+  DAILY.type = kind0;
+  var n = dailyRoundsFor(subj, code, dailyUnitMid(subj, code), DAILY.type);
   var wr = (rec && rec.subj === subj && rec.code === code) ? rec.round
     : ((last.units && last.units[subj]) ? last.units[subj].round : 1);
   DAILY.round = (wr >= 1 && wr <= n) ? Number(wr) : 1;
@@ -1194,7 +1308,10 @@ function dailyPick(what, val){
     if (!code) code = units.length ? units[0].code : '';
     DAILY.code = code;
     DAILY.major = dailyMajorKey(code) || 'all';   // v143 — 그 단원이 속한 대단원 탭
-    var n = dailyRoundsFor(s, code, dailyUnitMid(s, code));
+    var kindS = (last.units && last.units[s] && last.units[s].type) ? dailyKindNorm(last.units[s].type) : 'B';
+    if (kindS === 'C' && !dailyUnitHasC(s, code)) kindS = 'B';
+    DAILY.type = kindS;                            // v153 — 지난번 유형 (없거나 (C) 없는 단원이면 B)
+    var n = dailyRoundsFor(s, code, dailyUnitMid(s, code), DAILY.type);
     var wr = (last.units && last.units[s]) ? last.units[s].round : 1;
     DAILY.round = (wr >= 1 && wr <= n) ? Number(wr) : 1;
     dailyRemember();
@@ -1207,11 +1324,14 @@ function dailyPick(what, val){
     for (var j = 0; j < uu.length; j++){
       if (uu[j].code === c){
         if (c === DAILY.code) return;
+        var wasC = (dailyKindNorm(DAILY.type) === 'C');
         DAILY.code = c;
         DAILY.round = 1;
         DAILY.major = dailyMajorKey(c) || 'all';   // v143 — 고른 단원의 대단원 탭으로
+        if (!dailyUnitHasC(DAILY.subj, c)) DAILY.type = 'B';   // v153 — (C) 가 없는 단원이면 (B) 로
         dailyRemember();
         dailyRender();
+        if (wasC && dailyKindNorm(DAILY.type) === 'B') toast(c + '.' + uu[j].mid + ' — (C) 시험지가 없어 (B)로 보여 줍니다.');
         return;
       }
     }
@@ -1233,10 +1353,25 @@ function dailyPick(what, val){
     var umb = $('#dailyUnits'); if (umb) umb.scrollTop = 0;
     return;
   }
+  if (what === 'kind'){
+    /* v153 — 유형 (B)/(C) 칩 클릭 — (C) 가 없는 단원에서는 안내만 */
+    var kd = dailyKindNorm(val);
+    if (kd === 'C' && !dailyUnitHasC(DAILY.subj, DAILY.code)){
+      toast('이 단원은 (C) 시험지가 없습니다 — (B)만 있습니다.', true);
+      return;
+    }
+    if (kd === dailyKindNorm(DAILY.type)) return;
+    DAILY.type = kd;
+    var rnk = dailyRoundsFor(DAILY.subj, DAILY.code, dailyUnitMid(DAILY.subj, DAILY.code), kd);
+    if (DAILY.round > rnk) DAILY.round = 1;   // (B) 3·4회차 → (C) 는 2회차까지라 1회차부터
+    dailyRemember();
+    dailyRender();
+    return;
+  }
   if (what === 'round'){
     var r = parseInt(val, 10) || 1;
-    var rn = dailyRoundsFor(DAILY.subj, DAILY.code, dailyUnitMid(DAILY.subj, DAILY.code));
-    r = Math.min(Math.max(1, r), rn);
+    var rn = dailyRoundsFor(DAILY.subj, DAILY.code, dailyUnitMid(DAILY.subj, DAILY.code), DAILY.type);
+    r = Math.min(Math.max(1, r), rn || 1);
     if (r === DAILY.round) return;
     DAILY.round = r;
     dailyRemember();
@@ -1254,9 +1389,12 @@ function dailyPickLast(){
   var units = dailyUnitList(rec.subj), code = '', i;
   for (i = 0; i < units.length; i++) if (units[i].code === rec.code) code = rec.code;
   if (!code) return;
-  var n = dailyRoundsFor(rec.subj, code, dailyUnitMid(rec.subj, code));
+  var kdL = rec.type ? dailyKindNorm(rec.type) : (/\(C\)$/.test(String(rec.name || '')) ? 'C' : 'B');
+  if (kdL === 'C' && !dailyUnitHasC(rec.subj, code)) kdL = 'B';
+  var n = dailyRoundsFor(rec.subj, code, dailyUnitMid(rec.subj, code), kdL);
   DAILY.subj = rec.subj;
   DAILY.code = code;
+  DAILY.type = kdL;
   DAILY.round = (rec.round >= 1 && rec.round <= n) ? Number(rec.round) : 1;
   DAILY.major = dailyMajorKey(code) || 'all';   // v143 — 그 단원이 속한 대단원 탭으로
   dailyClearQuery();
@@ -1281,7 +1419,7 @@ function dailyPut(){
   var inp = tr.querySelector('td.test .tp-n');
   if (!inp){ toast('일일테스트 시험명 칸을 찾지 못했습니다.', true); return; }
   var rec = dailyRecOf(nm) || {};
-  dailyRecSet(nm, { name: tn, subj: DAILY.subj, code: DAILY.code, round: DAILY.round,
+  dailyRecSet(nm, { name: tn, subj: DAILY.subj, code: DAILY.code, round: DAILY.round, type: DAILY.type,
     at: dailyTodayStr(), printed: (rec.name === tn && !!rec.printed) });
   /* v142 — 이미 같은 시험명이 들어 있으면 다시 쓰지 않고 안내만 · 모달은 열린 채 */
   if (String(inp.value == null ? '' : inp.value).trim() === tn){
@@ -1318,11 +1456,11 @@ function dailyCheck(){
   var rec = dailyRecOf(nm) || {};
   var checked = !!(rec.name === tn && rec.printed);
   if (checked){
-    dailyRecSet(nm, { name: tn, subj: DAILY.subj, code: DAILY.code, round: DAILY.round,
+    dailyRecSet(nm, { name: tn, subj: DAILY.subj, code: DAILY.code, round: DAILY.round, type: DAILY.type,
       at: rec.at || dailyTodayStr(), printed: false });
     toast('🖨️ 출력 체크를 해제했습니다 — ' + nm);
   } else {
-    dailyRecSet(nm, { name: tn, subj: DAILY.subj, code: DAILY.code, round: DAILY.round,
+    dailyRecSet(nm, { name: tn, subj: DAILY.subj, code: DAILY.code, round: DAILY.round, type: DAILY.type,
       at: dailyTodayStr(), printed: true });
     toast('🖨️ 출력 체크 — ' + nm + ' · ' + tn);
   }
@@ -1813,6 +1951,12 @@ function dailyRender(){
   if (!DAILY.open) return;
   var subs = noteSubjects(), i;
 
+  /* v153 — 유형 (B)/(C) — 고른 단원에 (C) 가 없는데 (C) 로 남아 있으면 (B) 로 되돌립니다 */
+  var kind = dailyKindNorm(DAILY.type);
+  if (kind === 'C' && !dailyUnitHasC(DAILY.subj, DAILY.code)) kind = 'B';
+  DAILY.type = kind;
+  var hasCcur = dailyUnitHasC(DAILY.subj, DAILY.code);
+
   /* v142 — 맨 위 「직전 시험지」 (누적기록 G열 · 현재 날짜 이전의 가장 최근 일일테스트) */
   dailyPrevPaint();
 
@@ -1845,8 +1989,9 @@ function dailyRender(){
   for (i = 0; i < units.length; i++){
     var u = units[i], uon = (u.code === DAILY.code);
     var uoff = (many && mcur !== 'all' && dailyMajorKey(u.code) !== mcur);
-    uh += '<button type="button" class="dunit' + (uon ? ' on' : '') + (uoff ? ' off' : '') + '" data-dcode="' + esc(u.code) + '" aria-pressed="' + (uon ? 'true' : 'false') + '" title="' + esc(u.code + '. ' + u.mid) + '">' +
-      '<span class="dc">' + esc(u.code) + '</span><span class="dt">' + esc(u.mid) + '</span></button>';
+    var uC = dailyUnitHasC(DAILY.subj, u.code);   // v153 — 이 단원에 (C) 시험지가 있는가
+    uh += '<button type="button" class="dunit' + (uon ? ' on' : '') + (uoff ? ' off' : '') + (uC ? ' hasc' : '') + ((kind === 'C' && !uC) ? ' noc' : '') + '" data-dcode="' + esc(u.code) + '" aria-pressed="' + (uon ? 'true' : 'false') + '" title="' + esc(u.code + '. ' + u.mid + (uC ? ' · (C) 시험지 있음' : '')) + '">' +
+      '<span class="dc">' + esc(u.code) + '</span><span class="dt">' + esc(u.mid) + '</span>' + (uC ? '<span class="dcc" title="(C) 시험지 있음">C</span>' : '') + '</button>';
   }
   var ub = $('#dailyUnits');
   if (ub){
@@ -1875,6 +2020,7 @@ function dailyRender(){
             '<span class="dressub">' + esc(h.subj) + '</span>' +
             '<span class="drescode">' + esc(h.code) + '</span>' +
             '<span class="drest">' + esc(h.mid) + '</span>' +
+            (h.hasC ? '<span class="dresc" title="(C) 시험지 있음">C</span>' : '') +
             (h.majorName ? '<span class="dresmaj">' + esc(h.majorNo + '단원 ' + h.majorName) + '</span>' : '') +
             '</button>';
         }
@@ -1890,23 +2036,44 @@ function dailyRender(){
     }
   }
 
-  /* 회차 — (1)(B) · (2)(B) [· (3)(B)] · 1회차가 (B) 인 단원(v132 · v137 공통수학1 0209·0211)은 (B) · (2)(B) */
+  /* v153 — 유형 줄 (B)/(C) — (C) PDF 가 있는 과목(공통수학1)에서만 보임 · 고른 단원에 (C) 가 없으면 (C) 칩 잠금 */
+  var hasCsubj = dailySubjectHasC(DAILY.subj);
+  var kb = $('#dailyKinds');
+  if (kb){
+    if (!hasCsubj){ kb.className = 'dkind hidden'; kb.innerHTML = ''; }
+    else {
+      var khtml = '<span class="dkl">유형</span>';
+      for (i = 0; i < DAILY_TEST_KINDS.length; i++){
+        var kk = DAILY_TEST_KINDS[i], kon = (kk === kind), kok = (kk === 'C') ? hasCcur : true;
+        khtml += '<button type="button" class="dk ' + (kk === 'C' ? 'c' : 'b') + (kon ? ' on' : '') + (kok ? '' : ' off') + '" data-dkind="' + kk + '" aria-pressed="' + (kon ? 'true' : 'false') + '"' + (kok ? '' : ' aria-disabled="true"') +
+          ' title="' + esc(kk === 'C' ? ('(C) 시험지 — 상위 난이도 · 10문항' + (hasCcur ? '' : ' · 이 단원은 (C) 없음')) : '(B) 시험지 — 베이직 · 12문항') + '">' +
+          '<b>(' + kk + ')</b><span class="dkd">' + (kk === 'C' ? '상위' : '베이직') + '</span></button>';
+      }
+      kb.className = 'dkind';
+      kb.innerHTML = khtml;
+    }
+  }
+  var rhint = $('#dailyRoundHint');
+  if (rhint) rhint.textContent = (kind === 'C') ? '회차를 고르세요 — (C) 상위 난이도 · 10문항' : '회차를 고르세요 — 유형이 많은 단원은 (3)(B) 까지';
+
+  /* 회차 — (1)(B) · (2)(B) [· (3)(B)] · 1회차가 (B) 인 단원(v132 · v137 공통수학1 0209·0211)은 (B) · (2)(B)
+     v153 — 유형이 (C) 면 (1)(C) · (2)(C) (주황 톤 .drd.ctype) */
   var mid = dailyUnitMid(DAILY.subj, DAILY.code);
-  var rn = dailyRoundsFor(DAILY.subj, DAILY.code, mid);
+  var rn = dailyRoundsFor(DAILY.subj, DAILY.code, mid, kind);
   if (DAILY.round > rn) DAILY.round = 1;
   var rh = '';
   for (i = 1; i <= rn; i++){
     var ron = (i === DAILY.round);
-    var rtxt = dailyRoundLabel(DAILY.subj, DAILY.code, i, rn);
-    rh += '<button type="button" class="drd' + (ron ? ' on' : '') + '" data-dround="' + i + '" aria-pressed="' + (ron ? 'true' : 'false') + '">' + rtxt + '</button>';
+    var rtxt = dailyRoundLabel(DAILY.subj, DAILY.code, i, rn, kind);
+    rh += '<button type="button" class="drd' + (kind === 'C' ? ' ctype' : '') + (ron ? ' on' : '') + '" data-dround="' + i + '" aria-pressed="' + (ron ? 'true' : 'false') + '">' + rtxt + '</button>';
   }
   var rb = $('#dailyRounds'); if (rb) rb.innerHTML = rh;
 
-  /* 고른 시험지 이름 */
+  /* 고른 시험지 이름 — v153: (C) 가 있는 단원이면 유형 배지(B/C)를 이름 앞에 */
   var tn = dailyCurrentName();
   var nb = $('#dailyName');
   if (nb) nb.innerHTML = tn
-    ? '<span class="dnl">선택한 시험지</span><b class="dnt">' + esc(tn) + '</b>'
+    ? '<span class="dnl">선택한 시험지</span>' + (hasCcur ? '<span class="dnk ' + (kind === 'C' ? 'c' : 'b') + '" title="' + esc(kind === 'C' ? '(C) 상위 난이도' : '(B) 베이직') + '">' + kind + '</span>' : '') + '<b class="dnt">' + esc(tn) + '</b>'
     : '<span class="dnl">선택한 시험지</span><b class="dnt">단원을 골라 주세요</b>';
 
   /* PDF 상태 — 시험지·해설지 ID 가 있으면 바로 열기(📄 시험지 PDF · 📘 해설지 · 🖨️ 인쇄), 없으면 PDF 대기

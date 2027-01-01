@@ -4570,3 +4570,44 @@ table.mjtt td.ttcell.mira.today{background:#fff7e6}
   .tdelwho{flex-wrap:wrap}
   .tdelact .btn{flex:1 1 auto}
 }
+
+/* ═══════════════ v153 — 📝 일일테스트 (C) 시험지 40쌍 연결 · 유형 (B)/(C) 구분
+   · #dailyKinds (과목에 (C) 가 있을 때만 · 공통수학1) · .dk (B 파랑 · C 주황) · .dunit .dcc (C 있음 배지) · .dunit.noc (C 없음) · .drd.ctype · .dnk · .dres .dresc
+   · 기본 테마 공통(PC ≥769px · 모바일 ≤768px). 브라운 테마는 theme-braun.css 끝 v153 블록. */
+.dkind{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:8px 0 2px}
+.dkind.hidden{display:none}
+.dkind .dkl{flex:0 0 auto;font-size:11px;font-weight:900;color:#8a97a8;letter-spacing:.2px;margin-right:2px}
+.dk{display:inline-flex;align-items:center;gap:4px;height:28px;border:1px solid #dbe3ee;background:#fff;border-radius:999px;
+  padding:0 10px;font-family:inherit;font-size:11.5px;font-weight:800;color:#41566f;letter-spacing:-.2px;white-space:nowrap;cursor:pointer}
+.dk b{font-weight:900;color:#17324d}
+.dk .dkd{font-weight:700;color:#8a97a8;font-size:10.5px}
+.dk:hover{background:#f4f8ff;border-color:#bed3f2}
+.dk.b.on{background:#1d4fd7;border-color:#1d4fd7;color:#fff}
+.dk.b.on b{color:#fff}
+.dk.c{border-color:#f0d3a0;background:#fffaf1;color:#8a5a14}
+.dk.c b{color:#8a5a14}
+.dk.c .dkd{color:#a67b3a}
+.dk.c:hover{background:#fff3dc;border-color:#e7c07a}
+.dk.c.on{background:#b45309;border-color:#b45309;color:#fff}
+.dk.c.on b{color:#fff}
+.dk.c.on .dkd{color:#ffe3bf}
+.dk.off{opacity:.45;cursor:default}
+.dk.off:hover{background:#fffaf1;border-color:#f0d3a0}
+.dunit .dcc{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;height:16px;min-width:16px;padding:0 4px;
+  border-radius:999px;background:#fff3dc;border:1px solid #f0d3a0;color:#8a5a14;font-size:9.5px;font-weight:900;line-height:1}
+.dunit.on .dcc{background:#fff3dc;border-color:#f0d3a0;color:#8a5a14}
+.dunit.noc{opacity:.45}
+.dunit.noc:hover{background:#fff;border-color:transparent}
+.drd.ctype{border-color:#f0d3a0;background:#fffaf1;color:#8a5a14}
+.drd.ctype:hover{background:#fff3dc;border-color:#e7c07a}
+.drd.ctype.on{background:#b45309;border-color:#b45309;color:#fff}
+.dname .dnk{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;
+  font-size:11px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.dname .dnk.b{background:#eaf2ff;border:1px solid #cfe0f7;color:#1d4fd7}
+.dname .dnk.c{background:#b45309;border:1px solid #b45309;color:#fff}
+.dres .dresc{flex:0 0 auto;display:inline-flex;align-items:center;height:18px;border-radius:6px;padding:0 5px;
+  background:#fff3dc;border:1px solid #f0d3a0;color:#8a5a14;font-size:10px;font-weight:900;line-height:1}
+@media (max-width:768px){
+  .dk{height:32px;font-size:12px;padding:0 11px}
+  .dkind{margin:7px 0 2px}
+}

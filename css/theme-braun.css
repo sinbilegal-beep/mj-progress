@@ -2180,3 +2180,30 @@ html[data-theme="braun"] .tdelbadge.ok{background:#233A2B;color:#9FDDB2;border-c
 html[data-theme="braun"] .tdelmsg{color:#F2F1EC}
 html[data-theme="braun"] .tdelbox.blocked .tdelmsg{color:#FFC08A}
 html[data-theme="braun"] .tdelsub{color:#A8A7A2}
+
+/* ═══════════════ v153 — 📝 일일테스트 유형 (B)/(C) · (C) 배지 · 회차(.drd.ctype) · 이름 카드 유형 배지(.dnk) · 검색 결과 C 배지(.dresc)
+   · 기본 테마 블록(css/app.css 끝)과 같은 구조 — 브라운 테마에서는 (C) 를 강조색(#C98A12)으로. */
+html[data-theme="braun"] .dkind .dkl{color:#5A5850}
+html[data-theme="braun"] .dk{background:#EAE9E4;border:1px solid #B9B8B2;color:#1C1C1E}
+html[data-theme="braun"] .dk b{color:#1C1C1E}
+html[data-theme="braun"] .dk .dkd{color:#5A5850}
+html[data-theme="braun"] .dk:hover{background:#D8D7D1;border-color:#9C9B95}
+html[data-theme="braun"] .dk.b.on{background:#1C1C1E;border-color:#1C1C1E;color:#F2F1EC}
+html[data-theme="braun"] .dk.b.on b{color:#F2F1EC}
+html[data-theme="braun"] .dk.c{background:#F3EAD8;border-color:#C98A12;color:#6E4A08}
+html[data-theme="braun"] .dk.c b{color:#6E4A08}
+html[data-theme="braun"] .dk.c .dkd{color:#8A6420}
+html[data-theme="braun"] .dk.c:hover{background:#EADFC8;border-color:#C98A12}
+html[data-theme="braun"] .dk.c.on{background:#C98A12;border-color:#C98A12;color:#fff}
+html[data-theme="braun"] .dk.c.on b{color:#fff}
+html[data-theme="braun"] .dk.c.on .dkd{color:#FFF0D6}
+html[data-theme="braun"] .dk.off{opacity:.45}
+html[data-theme="braun"] .dunit .dcc{background:#F3EAD8;border-color:#C98A12;color:#6E4A08}
+html[data-theme="braun"] .dunit.on .dcc{background:#F3EAD8;border-color:#C98A12;color:#6E4A08}
+html[data-theme="braun"] .dunit.noc{opacity:.45}
+html[data-theme="braun"] .drd.ctype{background:#F3EAD8;border-color:#C98A12;color:#6E4A08}
+html[data-theme="braun"] .drd.ctype:hover{background:#EADFC8;border-color:#C98A12}
+html[data-theme="braun"] .drd.ctype.on{background:#C98A12;border-color:#C98A12;color:#fff}
+html[data-theme="braun"] .dname .dnk.b{background:#EAE9E4;border:1px solid #B9B8B2;color:#1C1C1E}
+html[data-theme="braun"] .dname .dnk.c{background:#C98A12;border:1px solid #C98A12;color:#fff}
+html[data-theme="braun"] .dres .dresc{background:#F3EAD8;border-color:#C98A12;color:#6E4A08}
