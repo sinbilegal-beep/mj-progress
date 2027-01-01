@@ -828,6 +828,9 @@ function paintMsgSlotF(){
   html += slotChipHtml('미라클', '🌅 미라클모닝', mmN, 'mm', M.slotF, '🌅 미라클모닝 ' + mmN + '명 — 정현 + 민지애 통합 · 누르면 이 날짜 미라클모닝 학생만');
   html += gsChipHtml('msg', 'mfchip');   // v71 — 학부모 문자 목록 학년순 정렬 칩
   wrap.innerHTML = html;
+  /* v157 — 🌅 미라클모닝 필터에서는 이 카드에 쓰이지 않는 문구 분위기 · 「미입력 학생 제외」를 숨깁니다 (다른 필터에서는 그대로) */
+  var viewEl = $('#view-msg');
+  if (viewEl && viewEl.classList) viewEl.classList.toggle('mm-mode', M.slotF === '미라클');
 }
 /** 문자에 쓰는 날짜 — 「12.10(목)」 (해가 다르면 「2025.12.10(목)」) */
 function msgDateShort(date){

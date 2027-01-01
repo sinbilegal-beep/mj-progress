@@ -4718,6 +4718,8 @@ table.mjtt td.ttcell.mira.today{background:#fff7e6}
 .mgrp.gmm{color:#8a5a0a}
 .mgrp.gmm .ic{background:#fff7e8;color:#8a5a0a}
 .mgrp.gmm .hint{font-size:10.5px;font-weight:700;color:#93a1b4}
+/* 🌅 미라클모닝 필터에서는 문구 분위기 · 미입력 제외가 이 카드에 쓰이지 않아 숨깁니다 */
+#view-msg.mm-mode .mstylebar,#view-msg.mm-mode .mopt{display:none}
 .mcard.mmcard{border-color:#ecd9b4}
 .mcard.mmcard .mhead2{background:#fffaf1;flex-wrap:wrap}
 .mcard.mmcard .mmtb{margin-left:1px;border-radius:20px;font-size:10.5px;font-weight:800;padding:1px 8px;
