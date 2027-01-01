@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v155)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v156)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -321,34 +321,39 @@
  *        · D-day 줄: `오늘의 수업 입력` 위 `📝 D-day N · 펼치기` 요약 바 제거 — topSumCounts/paintTopSum 은 보강·미정결석만 · renderDday 는 늘 숨김(#ddayBar·#tsDd DOM 유지) · 📅 학사일정 탭에 그대로
  *        · 학생 줄: `↩ 지난 진도 그대로`(.last .copy) · 보조 아이콘(🔍 📁 🔗 ⋮) 차분하게 · PC hover/focus 때 또렷 · 모바일 빠른 버튼(qb) 중성 톤
  *        · v154 날짜 스탬프 · v150 이름 스탬프 · v153 401쌍·유형 (B)/(C) · v140 원클릭 인쇄 · v135 저장 안내 100% 보존 · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v155 · 에셋 ?v=155 · SW 캐시 mj-shell-v91
+ * v156 — 🗑️ 🎯 예비생·상담 → ✅ 재원생 등록 성공 시 예비생·상담 목록에서 자동 삭제 + 📅 캘린더 상담 재유입 방지 (서버 04_Drive_Materials_Prospects.gs 변경 · 같은 배포 ID 로 새 버전 배포 · 시트 변경 0)
+ *        · apiProspectConvert: 학생DB에 신입생 줄을 쓰고 성공을 확인한 뒤에만 예비생 줄 deleteRow · 응답 removed(true/false) · sameNameLeft(같은 이름 남은 줄 수) · 중복(duplicate)·실패면 지우지 않음 · deleteRow 실패 시 상태 '등록' 으로 보존
+ *        · syncCalendarProspects_: 이미 학생DB(재원생)에 있는 이름(+학교 · 양쪽 다 알면 같을 때만)은 skipped(enrolled) — 등록으로 지워진 예비생이 캘린더 상담 일정으로 다시 생기지 않음
+ *        · 화면: ✅ 재원생 등록 토스트에 `🎯 예비생·상담 목록에서 지웠습니다.` · 같은 이름이 더 있으면 확인 안내 · 예비생 탭 힌트·안내 문구 갱신
+ *        · v155 화면 다이어트 · v154 날짜 스탬프 · v150 이름 스탬프 · v153 401쌍·유형 (B)/(C) · v140 원클릭 인쇄 · v135 저장 안내 100% 보존 · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v156 · 에셋 ?v=156 · SW 캐시 mj-shell-v92
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v91';
+const CACHE_NAME = 'mj-shell-v92';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=155',
-  './css/theme-braun.css?v=155',
-  './js/00-api.js?v=155',
-  './js/08-datepicker.js?v=155',
-  './js/10-core.js?v=155',
-  './js/20-cache.js?v=155',
-  './js/30-queue.js?v=155',
-  './js/40-exams.js?v=155',
-  './js/45-common.js?v=155',
-  './js/50-input.js?v=155',
-  './js/55-roster.js?v=155',
-  './js/60-lookup.js?v=155',
-  './js/65-files.js?v=155',
-  './js/70-note.js?v=155',
-  './js/75-daily.js?v=155',
-  './js/78-dtt.js?v=155',
-  './js/80-todo.js?v=155',
-  './js/90-events.js?v=155',
-  './js/99-boot.js?v=155',
+  './css/app.css?v=156',
+  './css/theme-braun.css?v=156',
+  './js/00-api.js?v=156',
+  './js/08-datepicker.js?v=156',
+  './js/10-core.js?v=156',
+  './js/20-cache.js?v=156',
+  './js/30-queue.js?v=156',
+  './js/40-exams.js?v=156',
+  './js/45-common.js?v=156',
+  './js/50-input.js?v=156',
+  './js/55-roster.js?v=156',
+  './js/60-lookup.js?v=156',
+  './js/65-files.js?v=156',
+  './js/70-note.js?v=156',
+  './js/75-daily.js?v=156',
+  './js/78-dtt.js?v=156',
+  './js/80-todo.js?v=156',
+  './js/90-events.js?v=156',
+  './js/99-boot.js?v=156',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

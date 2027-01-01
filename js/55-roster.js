@@ -938,13 +938,13 @@ function applyRenameLocal(old, nm, res){
  *  · 재원생 명단 탭(기존 그대로): ❄️ 방학특강 모드 · 요일/시간 칩 · 신입/휴원 · 특강 설정.
  *  · 예비생·상담 탭: 등록/수정 폼 · 상태 필터 칩 · 카드 목록(상담일 최신순) · 상태 빠른 변경 · ✏️ 수정 · 🗑 삭제 · ✅ 재원생 등록.
  *  · 목록은 서버 `예비생` 시트(apiProspectList)에서 이 탭을 열 때 지연 조회합니다(부팅 응답에는 넣지 않음).
- *  · ✅ 재원생 등록 → apiProspectConvert → 현재 선생님 반 학생DB 에 🌱 신입생으로 들어가고 예비생 상태는 '등록' · 탭이 재원생 명단으로 바뀝니다.
+ *  · ✅ 재원생 등록 → apiProspectConvert → 고른 선생님 반 학생DB 에 🌱 신입생으로 들어가고, 성공하면 예비생·상담 목록에서 그 줄이 지워집니다(v156) · 탭이 재원생 명단으로 바뀝니다.
  */
 var PROSPECT_STATUSES = ['상담예정', '상담완료', '등록', '보류'];
 var PROSPECT_GRADES = ['초등', '중1', '중2', '중3', '고1', '고2', '고3', '기타'];
 var PR = { tab: 'stu', filter: '전체', editId: '', loaded: {}, busy: {}, err: {} };
 var PR_HINT_STU = '요일을 누를 때마다 5시 → 7시 → 해제 순으로 바뀝니다 (토요일은 10시 → 12시 → 해제)';
-var PR_HINT_PROS = '상담일 최신순 · 상태 칩으로 골라 봅니다. ✅ 재원생 등록을 누르면 지금 선생님 반 명단으로 들어갑니다.';
+var PR_HINT_PROS = '상담일 최신순 · 상태 칩으로 골라 봅니다. ✅ 재원생 등록을 누르면 고른 선생님 반 명단으로 들어가고, 성공하면 예비생·상담 목록에서 지워집니다.';
 
 function prospectStatusCls(st){
   if (st === '상담완료') return 'done';
@@ -1523,10 +1523,12 @@ function applyRosterSnapshot(t, res){
   scheduleRowsRefresh();
 }
 
-/** ✅ 재원생 등록 — 고른 선생님 반 학생DB(🌱 신입생)로 + 예비생 상태 '등록' + 👥 재원생 명단 탭으로 전환
+/** ✅ 재원생 등록 — 고른 선생님 반 학생DB(🌱 신입생)로 + 성공하면 예비생·상담 목록에서 그 줄 삭제(v156) + 👥 재원생 명단 탭으로 전환
  *  v113 — targetTeacher(카드의 선생님 select) 를 받아 apiProspectConvert([target, id]) 로 보냄.
  *  · 같은 선생님이면 기존 동작 그대로(재원생 명단 탭 전환 + 신입생 줄로 스크롤).
- *  · 다른 선생님이면 res.teacher 기준으로 캐시를 맞춘 뒤 그 선생님으로 전환하고 토스트로 분명히 안내. */
+ *  · 다른 선생님이면 res.teacher 기준으로 캐시를 맞춘 뒤 그 선생님으로 전환하고 토스트로 분명히 안내.
+ *  · v156 서버는 등록 성공 뒤 그 예비생 줄을 지웁니다 → res.prospects 에서 빠집니다(removed:true). 중복·실패면 줄을 유지합니다.
+ *    같은 이름의 예비생이 더 남아 있으면 res.sameNameLeft 로 알리고 화면은 지우지 않은 채 안내만 합니다. */
 function prospectConvert(id, targetTeacher, startDate){
   var it = null;
   prospectListOf().forEach(function(x){ if (x.id === id) it = x; });
@@ -1578,6 +1580,9 @@ function prospectConvert(id, targetTeacher, startDate){
       : ('✅ ' + it.name + ' 님을 ' + t + ' 선생님 반에 재원생으로 등록했습니다. 🌱 신입생으로 들어갔으니 요일·시간을 정해 주세요.');
     var convTodo = prospectTodoIn(res, id);
     if (convTodo && todoStatusOf(convTodo) === 'done') convMsg += ' 📝 할일도 완료 처리했습니다.';
+    if (res.removed === true) convMsg += ' 🎯 예비생·상담 목록에서 지웠습니다.';          // v156
+    else if (res.removed === false && res.message) convMsg += ' ⚠️ ' + res.message;      // v156 — 학생 등록은 됐지만 예비생 줄을 지우지 못함
+    if (Number(res.sameNameLeft) > 0) convMsg += ' ⚠️ 예비생·상담에 같은 이름이 ' + res.sameNameLeft + '건 더 남아 있으니 확인해 주세요.';   // v156
     if (sd) convMsg += ' 📅 ' + startDateLbl(sd) + '부터 수업 목록에 나옵니다.';   // v114
     toast(convMsg);
     setTimeout(function(){

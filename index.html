@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=155">
-<link rel="stylesheet" href="css/theme-braun.css?v=155">
+<link rel="stylesheet" href="css/app.css?v=156">
+<link rel="stylesheet" href="css/theme-braun.css?v=156">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v155</div>
+      <div class="s">v156</div>
     </div>
   </div>
   <div class="tbar">
@@ -617,7 +617,7 @@
         <div class="prfilter" id="prFilter" role="group" aria-label="예비생·상담 상태 필터"></div>
         <div class="mlist prlist" id="prList"></div>
       </div>
-      <div class="mfoot">상담일 최신순으로 보여 줍니다. <b>✅ 재원생 등록</b>을 누르면 지금 선생님 반 명단에 <b>🌱 신입생</b>으로 들어가고, <b>👥 재원생 명단</b> 탭에서 바로 요일·시간을 정할 수 있습니다. 예비생·상담 기록은 <b>예비생</b> 시트에 저장되고, 상태가 <b>상담예정</b>이면 <b>📝 할일</b> 목록에도 자동으로 들어갑니다(상담완료·등록·보류로 바꾸면 할일은 완료 처리). <b>상태가 상담예정이고 상담일이 있으면 구글 캘린더(엠앤제이학원일정)에도 자동으로 등록됩니다</b>(상담시간이 있으면 그 시각부터 1시간, 비우면 종일 · 상담완료·등록·보류로 바꾸거나 삭제하면 일정도 정리). 반대로 학원일정 캘린더에 제목에 <b>상담</b>이 들어간 일정을 직접 적으면 <b>🔄 캘린더 상담 불러오기</b>(15분마다 자동)가 예비생·상담으로 가져옵니다 — 이미 있는 이름은 새로 만들지 않고 연결만 합니다.</div>
+      <div class="mfoot">상담일 최신순으로 보여 줍니다. <b>✅ 재원생 등록</b>을 누르면 고른 선생님 반 명단에 <b>🌱 신입생</b>으로 들어가고, <b>👥 재원생 명단</b> 탭에서 바로 요일·시간을 정할 수 있습니다. 등록에 성공하면 이 예비생·상담 목록에서 그 줄이 자동으로 지워집니다(중복·실패 때는 그대로 남습니다). 예비생·상담 기록은 <b>예비생</b> 시트에 저장되고, 상태가 <b>상담예정</b>이면 <b>📝 할일</b> 목록에도 자동으로 들어갑니다(상담완료·등록·보류로 바꾸면 할일은 완료 처리). <b>상태가 상담예정이고 상담일이 있으면 구글 캘린더(엠앤제이학원일정)에도 자동으로 등록됩니다</b>(상담시간이 있으면 그 시각부터 1시간, 비우면 종일 · 상담완료·등록·보류로 바꾸거나 삭제하면 일정도 정리). 반대로 학원일정 캘린더에 제목에 <b>상담</b>이 들어간 일정을 직접 적으면 <b>🔄 캘린더 상담 불러오기</b>(15분마다 자동)가 예비생·상담으로 가져옵니다 — 이미 있는 이름은 새로 만들지 않고 연결만 합니다. 이미 재원생 명단(학생DB)에 있는 이름은 다시 가져오지 않습니다.</div>
     </div>
   </div>
 </div>
@@ -945,6 +945,10 @@
       ② D-day 줄: `오늘의 수업 입력` 위 `📝 D-day N · 펼치기` 요약 바를 기본 화면에서 숨김 — 학사일정·D-day 는 📅 학사일정 탭에 그대로(기능 손실 0) · #tsDd · #ddayBar DOM 은 참조 대비 남겨 두고 늘 숨김.
       ③ 학생 줄: `↩ 지난 진도 그대로` · 보조 아이콘(🔍 📁 🔗 ⋮)을 차분하게(PC hover/focus 때 또렷 · 모바일은 깔끔한 아웃라인) · 모바일 빠른 버튼(개념노트·문제풀이·시험대비) 한 가지 중성 톤.
       결석 · 📝 시험지·오답 · 저장 · 교사 메모 · v135 저장 안내 · v153/v154 일일테스트 기능은 100% 그대로.
+     · v156 🗑️ 🎯 예비생·상담 → `✅ 재원생 등록` 성공 시 예비생·상담 목록에서 그 줄 자동 삭제 (서버 04 파일 변경 · 같은 배포 ID 로 새 버전 배포).
+      ① `✅ 재원생 등록` 으로 학생DB에 `🌱 신입생` 이 들어간 것이 확인된 뒤에만 그 예비생 줄을 지웁니다(중복·실패 때는 절대 지우지 않음 · 지우기까지 실패하면 상태 `등록` 으로 남겨 기록 보존).
+      ② 토스트에 `🎯 예비생·상담 목록에서 지웠습니다.` · 같은 이름의 예비생이 더 남아 있으면 `⚠️ … N건 더 남아 있으니 확인해 주세요.` 안내(함부로 지우지 않음).
+      ③ 📅 캘린더 상담 불러오기(15분 자동) — 이미 학생DB(재원생)에 있는 이름(+학교)은 다시 가져오지 않습니다(등록으로 줄이 지워진 학생이 캘린더 일정으로 다시 생기지 않음).
      · v140 🖨️ 일일테스트 원클릭 인쇄 — #dailyModal `🖨️ 인쇄` 를 누르면 서버 apiDailyPdf(fileId) 로 시험지 PDF 를 받아(base64)
        Blob URL → 숨은 iframe(#dailyPrintFrame)에서 바로 인쇄 창을 엽니다(누르는 동안 `⏳ 불러오는 중…` · 중복 클릭 차단).
        실패 · 20초 타임아웃 · 아이패드/아이폰 Safari 는 기존 Drive /preview 새 탭 폴백 + 안내 토스트.
@@ -1314,22 +1318,22 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=155"></script>
-<script src="js/08-datepicker.js?v=155"></script>
-<script src="js/10-core.js?v=155"></script>
-<script src="js/20-cache.js?v=155"></script>
-<script src="js/30-queue.js?v=155"></script>
-<script src="js/40-exams.js?v=155"></script>
-<script src="js/45-common.js?v=155"></script>
-<script src="js/50-input.js?v=155"></script>
-<script src="js/55-roster.js?v=155"></script>
-<script src="js/60-lookup.js?v=155"></script>
-<script src="js/65-files.js?v=155"></script>
-<script src="js/70-note.js?v=155"></script>
-<script src="js/75-daily.js?v=155"></script>
-<script src="js/78-dtt.js?v=155"></script>
-<script src="js/80-todo.js?v=155"></script>
-<script src="js/90-events.js?v=155"></script>
-<script src="js/99-boot.js?v=155"></script>
+<script src="js/00-api.js?v=156"></script>
+<script src="js/08-datepicker.js?v=156"></script>
+<script src="js/10-core.js?v=156"></script>
+<script src="js/20-cache.js?v=156"></script>
+<script src="js/30-queue.js?v=156"></script>
+<script src="js/40-exams.js?v=156"></script>
+<script src="js/45-common.js?v=156"></script>
+<script src="js/50-input.js?v=156"></script>
+<script src="js/55-roster.js?v=156"></script>
+<script src="js/60-lookup.js?v=156"></script>
+<script src="js/65-files.js?v=156"></script>
+<script src="js/70-note.js?v=156"></script>
+<script src="js/75-daily.js?v=156"></script>
+<script src="js/78-dtt.js?v=156"></script>
+<script src="js/80-todo.js?v=156"></script>
+<script src="js/90-events.js?v=156"></script>
+<script src="js/99-boot.js?v=156"></script>
 </body>
 </html>
