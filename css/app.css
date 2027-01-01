@@ -4611,3 +4611,41 @@ table.mjtt td.ttcell.mira.today{background:#fff7e6}
   .dk{height:32px;font-size:12px;padding:0 11px}
   .dkind{margin:7px 0 2px}
 }
+
+/* ═══════════════ v155 — 🧹 오늘의 수업 입력 화면 다이어트 (화면 전용 · 서버/시트/드라이브 원본 변경 0)
+   · 상단 버튼 줄 — `? 단축키` → 텍스트 없는 작은 `?` 아이콘 버튼(같은 #kbdChip · 말풍선·클릭 고정 그대로) · `선택 저장 N` 은 체크 0명이면 JS 가 .hidden
+   · D-day 줄 — #ddayBar · #tsDd 는 쓰지 않습니다(JS 가 늘 숨김) → 보강·미정결석이 없으면 #topBars 자체가 숨겨져 표가 바로 위로 올라옵니다
+   · 학생 줄 — `↩ 지난 진도 그대로`(.last .copy) · 보조 아이콘을 차분하게(PC hover/focus 때 또렷) → 학생 이름 · 오늘 진도 · 일일테스트 점수가 먼저 눈에 들어오게
+   · 결석 · 📝 시험지·오답 · 저장 · 교사 메모 · v135 저장 안내 · v153/v154 일일테스트 기능은 100% 그대로. */
+
+/* ① `? 단축키` → 작은 `?` 아이콘 (기본 테마 · PC) */
+.kbdchip{width:28px;height:28px;padding:0;justify-content:center;border-radius:50%;border:1px solid #dde5ef;background:#f8fafc;
+  color:#64748b;font-size:13px;font-weight:900;letter-spacing:0;line-height:1}
+.kbdchip::before{right:8px}
+
+/* ② 호버 시 또렷 · 평소 차분 — `↩ 지난 진도 그대로` (PC·모바일 공통 바탕, 아래에서 PC/모바일 세부 조정) */
+.last .copy{border:1px solid #e3e9f1;border-style:solid;background:#fff;color:#7b8ba1;font-weight:600}
+.last .copy:hover,.last .copy:focus-visible{background:#eef5ff;border-color:#9fc2fb;color:#1d4fd7}
+.last .copy:focus-visible{outline:2px solid #9ec3fb;outline-offset:1px}
+
+@media (min-width:769px){
+  /* ② PC — 보조 아이콘(🔍 📁 🔗 · ⋮)은 평소 더 조용히 · hover / focus / 입력 중인 줄에서만 또렷 (v96 원칙 그대로: 줄 hover 로는 안 밝아짐) */
+  .who .row2 .sqacts.rowqa .sqbtn.icon{opacity:.28}
+  .last .copy{font-size:10.5px}
+}
+@media (hover:hover){
+  table.grid tbody tr:not(.grprow) .who .row2 .rmbtn{opacity:.3}
+}
+@media (max-width:768px){
+  /* ② 모바일 — `↩ 지난 진도 그대로` 는 깔끔한 연회색 아웃라인(터치 영역·글자 크기는 기존 그대로) */
+  td.last .copy{background:#fff;border:1px solid #dde4ee;color:#64748b}
+  td.last .copy:active,td.last .copy:hover{background:#eef5ff;border-color:#9fc2fb;color:#1d4fd7}
+  /* ② 모바일 — 매 카드마다 반복되는 빠른 버튼 3개(개념노트·문제풀이·시험대비)를 PC 와 같은 중성 톤으로 */
+  td.today .qb,td.today .qb.note{background:#fff;border:1px solid #e2e8f0;color:#64748b;font-weight:700}
+  td.today .qb:hover,td.today .qb.note:hover,td.today .qb:active,td.today .qb.note:active{background:#eef5ff;border-color:#b7cdf5;color:#1d4fd7}
+  table.grid tbody tr:focus-within td.today .qb,
+  table.grid tbody tr:focus-within td.today .qb.note{background:#eaf3ff;border-color:#8fb6f4;color:#1d4fd7;font-weight:800}
+
+  /* ① 체크 0명이면 `선택 저장` 이 숨겨지므로(v155 · .hidden) 하단 고정 저장 바는 `전체 일괄 저장` 하나가 전체 폭 */
+  #view-input .bar #btnSel.hidden + #btnAll{left:12px;right:12px;width:auto}
+}

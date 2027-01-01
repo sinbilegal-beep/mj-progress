@@ -541,13 +541,11 @@ function toggleGbMiss(){
  * 「펼치기」를 누르면 기존 3줄 띠(#topStrips)가 부드럽게 펼쳐지고, 칩을 누르면 그 띠의 상세까지 열어 줍니다.
  * 펼침 상태(TOPOPEN)는 화면을 다시 그려도 그대로 두고, 새로 열면 항상 접힌 채로 시작합니다. */
 var TOPOPEN = false;
-/** 요약 바 숫자 — 보강 날짜 수 · 결석(보강 미정) 명수 · D-day 학교 수 */
+/** 요약 바 숫자 — 보강 날짜 수 · 결석(보강 미정) 명수 (v155 — 학사일정 D-day 학교 수는 요약 바에서 뺐습니다 · 📅 학사일정 탭에 그대로) */
 function topSumCounts(){
   var ex = exJumpList(S.date).length;
   var gb = gangboMissList().length;
-  var dd = 0, seen = {};
-  ddItemsFor(S.date || ymd(new Date())).forEach(function(t){ if (!seen[t.school]){ seen[t.school] = 1; dd++; } });
-  return { ex: ex, gb: gb, dd: dd };
+  return { ex: ex, gb: gb };
 }
 /* v99 — 상단 통합 요약 바(#topBars): 오늘 상담(#todayConsultBar)과 요약 띠(#topSum)를 한 줄에 묶은 상자.
  *  둘 다 숨김이면 상자도 숨겨 빈 줄이 남지 않게 합니다(PC 에서는 한 줄 · 모바일은 기존 두 줄 그대로).
@@ -574,7 +572,7 @@ function paintTopSum(){
   var bar = $('#topSum'), strips = $('#topStrips');
   if (!bar || !strips) return;
   var c = topSumCounts();
-  var any = !!(c.ex || c.gb || c.dd);
+  var any = !!(c.ex || c.gb);                       // v155 — 보강 예정 · 미정결석이 있을 때만 요약 바가 보입니다(D-day 줄 제거)
   bar.classList.toggle('hidden', !any);
   strips.classList.toggle('hidden', !any);
   if (!any){ TOPOPEN = false; strips.classList.add('closed'); syncTopBars(); return; }
@@ -589,10 +587,8 @@ function paintTopSum(){
     gb.innerHTML = '🧩 미정결석 <b>' + c.gb + '</b>';
     gb.title = c.gb ? ('이번 달 결석(보강 미정) ' + c.gb + '명 — 누르면 이름을 펼칩니다') : '';
   }
-  if (dd){
-    dd.classList.toggle('hidden', !c.dd);
-    dd.innerHTML = '📝 D-day <b>' + c.dd + '</b>';
-    dd.title = c.dd ? ('학사일정 D-day ' + c.dd + '개교 — 누르면 일정을 펼칩니다') : '';
+  if (dd){                                          // v155 — D-day 칩은 쓰지 않습니다(🔒 늘 숨김 · DOM 은 남겨 둠) — 일정은 📅 학사일정 탭에 그대로
+    dd.classList.add('hidden');
   }
   bar.classList.toggle('open', TOPOPEN);
   strips.classList.toggle('closed', !TOPOPEN);
@@ -1909,6 +1905,9 @@ function updateSelCount(){
   var n = $$('#tbody .rowchk').filter(function(c){ return c.checked; }).length;
   var el = $('#selN');
   if (el) el.textContent = n;
+  /* v155 — `선택 저장 N` 은 체크한 학생이 1명 이상일 때만 보입니다 (0명이면 .hidden · 버튼·클릭·저장 동작은 그대로) */
+  var sb = $('#btnSel');
+  if (sb && sb.classList) sb.classList.toggle('hidden', n === 0);
   $$('#tbody tr').forEach(function(tr){
     var c = tr.querySelector('.rowchk');
     tr.classList.toggle('checked', !!(c && c.checked));

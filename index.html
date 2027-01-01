@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=154">
-<link rel="stylesheet" href="css/theme-braun.css?v=154">
+<link rel="stylesheet" href="css/app.css?v=155">
+<link rel="stylesheet" href="css/theme-braun.css?v=155">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v154</div>
+      <div class="s">v155</div>
     </div>
   </div>
   <div class="tbar">
@@ -140,9 +140,10 @@
       <button class="btn ghost mini" id="btnGbManage" title="이번 달 결석 중 보강이 아직 없는 학생과 잡혀 있는 보강 일정을 한눈에 보고 예약·취소합니다">📋 보강 관리</button>
       <div class="spacer"></div>
       <!-- v99 — 4안 · 긴 단축키 안내 줄은 작은 `? 단축키` 칩으로 접고, 마우스 오버/클릭 때 다크 말풍선(data-tip)으로 보여 줍니다 -->
+      <!-- v155 — 🧹 `? 단축키` 글자 → 텍스트 없는 작은 `?` 아이콘 버튼(같은 #kbdChip · 누르면 단축키 안내 말풍선은 그대로) -->
       <button type="button" class="kbdchip" id="kbdChip" aria-expanded="false" aria-label="키보드 단축키 안내"
         data-tip="Tab 옆 칸 · Enter 다음 학생 · Alt+Enter 칸 안 줄바꿈 · Ctrl+Enter 이 학생 저장"
-        title="Tab 옆 칸 · Enter 다음 학생 · Alt+Enter 칸 안 줄바꿈 · Ctrl+Enter 이 학생 저장">? 단축키</button>
+        title="키보드 단축키 안내 — Tab 옆 칸 · Enter 다음 학생 · Alt+Enter 칸 안 줄바꿈 · Ctrl+Enter 이 학생 저장"><span aria-hidden="true">?</span></button>
       <button class="btn ghost" id="btnSel">선택 저장 <b id="selN">0</b></button>
       <button class="btn primary" id="btnAll">전체 일괄 저장</button>
     </div>
@@ -162,6 +163,8 @@
       <!-- v89g — 1안 · 상단 3줄 띠(보강 예정 · 이번 달 결석(보강 미정) · 학사일정 D-day)를 한 줄 요약 바로 접기.
            기본은 접힘 — 펼치기(또는 칩)를 누르면 아래 #topStrips 의 기존 3줄 띠가 부드럽게 펼쳐집니다.
            v99 — 중복이던 이 안의 `📋 보강 관리` 버튼은 지우고 툴바(#btnGbManage) 한 곳만 남겼습니다. -->
+      <!-- v155 — 🧹 D-day 요약 줄 제거: `📝 D-day` 칩(#tsDd)과 펼침 띠 안 #ddayBar 는 쓰지 않습니다(JS 가 늘 숨김 · DOM 은 참조 대비 남겨 둠).
+           학사일정·D-day 는 📅 학사일정 탭에 그대로 있습니다 · 보강 예정(#tsEx) · 미정결석(#tsGb) 이 있을 때만 이 요약 바가 보입니다. -->
       <div class="topsum hidden" id="topSum">
         <button type="button" class="tschip ex hidden" id="tsEx" data-tstop="ex"></button>
         <button type="button" class="tschip gb hidden" id="tsGb" data-tstop="gb"></button>
@@ -937,6 +940,11 @@
        지금 화면의 수업 날짜(S.date)를 `월 / 일` 로 — 인쇄된 `/` 를 덮지 않고 왼쪽에 월, 오른쪽에 일(예: `1 / 1` · `12 / 31` · 월·일 같은 글자 크기).
        전 과목 401개 시험지 PDF 실측 4가지 서식(표준 321 · 공통수학2 45 · 대수 34 · 중3-1 0201(3) 1)에서 `/` 자리를 알아내고, 좁은 자리는 가로로만 0.78 → 0.62 → 0.52배 줄여 맞춤 · 서식을 모르면 `M/D` 가운데 폴백.
        모달 ③ 체크박스 `☑ {학생} 이름·1/1 날짜 찍어 인쇄`(기본 ON) · 날짜 단계가 실패해도 이름 스탬프·인쇄는 그대로 · 화면 전용(v154 · 서버 0 · 시트 0).
+     · v155 🧹 오늘의 수업 입력 화면 다이어트 — 기능 손실 0 · 시각 정리만 (화면 전용 · 서버 0 · 시트 0).
+      ① 상단 버튼 줄: `선택 저장 N` 은 체크한 학생이 0명이면 숨김(1명 이상일 때만 표시 · 클릭·저장 동작 그대로) · `? 단축키` → 텍스트 없는 작은 `?` 아이콘(누르면 단축키 안내 말풍선 그대로).
+      ② D-day 줄: `오늘의 수업 입력` 위 `📝 D-day N · 펼치기` 요약 바를 기본 화면에서 숨김 — 학사일정·D-day 는 📅 학사일정 탭에 그대로(기능 손실 0) · #tsDd · #ddayBar DOM 은 참조 대비 남겨 두고 늘 숨김.
+      ③ 학생 줄: `↩ 지난 진도 그대로` · 보조 아이콘(🔍 📁 🔗 ⋮)을 차분하게(PC hover/focus 때 또렷 · 모바일은 깔끔한 아웃라인) · 모바일 빠른 버튼(개념노트·문제풀이·시험대비) 한 가지 중성 톤.
+      결석 · 📝 시험지·오답 · 저장 · 교사 메모 · v135 저장 안내 · v153/v154 일일테스트 기능은 100% 그대로.
      · v140 🖨️ 일일테스트 원클릭 인쇄 — #dailyModal `🖨️ 인쇄` 를 누르면 서버 apiDailyPdf(fileId) 로 시험지 PDF 를 받아(base64)
        Blob URL → 숨은 iframe(#dailyPrintFrame)에서 바로 인쇄 창을 엽니다(누르는 동안 `⏳ 불러오는 중…` · 중복 클릭 차단).
        실패 · 20초 타임아웃 · 아이패드/아이폰 Safari 는 기존 Drive /preview 새 탭 폴백 + 안내 토스트.
@@ -1306,22 +1314,22 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=154"></script>
-<script src="js/08-datepicker.js?v=154"></script>
-<script src="js/10-core.js?v=154"></script>
-<script src="js/20-cache.js?v=154"></script>
-<script src="js/30-queue.js?v=154"></script>
-<script src="js/40-exams.js?v=154"></script>
-<script src="js/45-common.js?v=154"></script>
-<script src="js/50-input.js?v=154"></script>
-<script src="js/55-roster.js?v=154"></script>
-<script src="js/60-lookup.js?v=154"></script>
-<script src="js/65-files.js?v=154"></script>
-<script src="js/70-note.js?v=154"></script>
-<script src="js/75-daily.js?v=154"></script>
-<script src="js/78-dtt.js?v=154"></script>
-<script src="js/80-todo.js?v=154"></script>
-<script src="js/90-events.js?v=154"></script>
-<script src="js/99-boot.js?v=154"></script>
+<script src="js/00-api.js?v=155"></script>
+<script src="js/08-datepicker.js?v=155"></script>
+<script src="js/10-core.js?v=155"></script>
+<script src="js/20-cache.js?v=155"></script>
+<script src="js/30-queue.js?v=155"></script>
+<script src="js/40-exams.js?v=155"></script>
+<script src="js/45-common.js?v=155"></script>
+<script src="js/50-input.js?v=155"></script>
+<script src="js/55-roster.js?v=155"></script>
+<script src="js/60-lookup.js?v=155"></script>
+<script src="js/65-files.js?v=155"></script>
+<script src="js/70-note.js?v=155"></script>
+<script src="js/75-daily.js?v=155"></script>
+<script src="js/78-dtt.js?v=155"></script>
+<script src="js/80-todo.js?v=155"></script>
+<script src="js/90-events.js?v=155"></script>
+<script src="js/99-boot.js?v=155"></script>
 </body>
 </html>

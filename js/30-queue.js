@@ -519,34 +519,9 @@ function ddItemsFor(date){
 function renderDday(){
   var bar = $('#ddayBar');
   if (!bar) return;
-  var date = S.date || ymd(new Date());
-  var items = ddItemsFor(date);
-  if (!items.length){ bar.classList.add('hidden'); paintTopSum(); return; }   // v89g — 한 줄 요약 바 숫자도 맞춥니다
-  bar.classList.remove('hidden');
-  // 요약 줄 — 학교마다 가장 중요한 일정 하나
-  var seenS = {}, byS = [];
-  items.forEach(function(t){ if (!seenS[t.school]) { seenS[t.school] = 1; byS.push(t); } });
-  var txt = byS.slice(0, 6).map(function(t){
-    return '<b>' + esc(t.school) + '</b> <span' + (t.cls === 'hot' ? ' class="hot"' : '') + '>' + esc(t.brief) + '</span>';
-  }).join('<span class="sep">·</span>') + (byS.length > 6 ? '<span class="sep">·</span>외 ' + (byS.length - 6) + '개교' : '');
-  var head = $('#ddHead');
-  if (head){
-    head.innerHTML = '<span class="ddt">📝 학사일정 D-day</span><span class="ddn">' + byS.length + '</span>' +
-      '<span class="ddtxt">' + txt + '</span><span class="ar">' + (S.ddOpen ? '▾' : '▸') + '</span>';
-  }
-  var body = $('#ddBody');
-  if (body){
-    body.innerHTML = items.map(function(t){
-      var span = mdDot(t.st.start) + (t.st.end && t.st.end !== t.st.start ? '~' + mdDot(t.st.end) : '');
-      return '<button class="ddchip ' + t.cls + '" data-act="ddopen" title="' + esc(t.tip) + '">' +
-        '<b>' + esc(t.school) + '</b>' +
-        (t.grade ? '<span class="g">' + esc(gradeTagOf(t.grade) || t.grade) + '</span>' : '') +
-        '<span class="exm">' + esc(t.row.title) + ' ' + esc(span) + '</span>' +
-        '<span class="st">' + esc(t.text) + '</span>' +
-        (t.more || []).map(function(x){ return '<span class="st">' + esc(x.text) + '</span>'; }).join('') +
-        '</button>';
-    }).join('');
-  }
-  bar.classList.toggle('closed', !S.ddOpen);
-  paintTopSum();   // v89g — 한 줄 요약 바 숫자(D-day 개교 수) 함께 맞춥니다
+  /* v155 — 「오늘의 수업 입력」 위 D-day 줄은 기본 화면에서 숨깁니다(학사일정·D-day 는 📅 학사일정 탭에 그대로 · 기능 손실 0).
+     · #ddayBar · #tsDd DOM 은 남겨 둡니다(기존 코드가 참조해도 에러 0) · 이 함수는 늘 숨김만 맞춥니다.
+     · ddItemsFor() 와 학사일정 탭 렌더링은 그대로입니다. */
+  bar.classList.add('hidden');
+  paintTopSum();
 }

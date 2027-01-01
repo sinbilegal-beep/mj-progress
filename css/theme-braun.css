@@ -2207,3 +2207,30 @@ html[data-theme="braun"] .drd.ctype.on{background:#C98A12;border-color:#C98A12;c
 html[data-theme="braun"] .dname .dnk.b{background:#EAE9E4;border:1px solid #B9B8B2;color:#1C1C1E}
 html[data-theme="braun"] .dname .dnk.c{background:#C98A12;border:1px solid #C98A12;color:#fff}
 html[data-theme="braun"] .dres .dresc{background:#F3EAD8;border-color:#C98A12;color:#6E4A08}
+
+/* ═══════════════ v155 — 🧹 오늘의 수업 입력 화면 다이어트 (브라운 테마 · 기본 테마 블록 css/app.css 끝과 같은 구조) */
+/* ① `? 단축키` → 작은 `?` 아이콘 (브라운은 각진 6px 버튼 · 28×28) */
+html[data-theme="braun"] .kbdchip{width:28px;height:28px;padding:0;justify-content:center;border-radius:6px;font-size:13px;font-weight:900;letter-spacing:0}
+html[data-theme="braun"] .kbdchip::before{right:8px}
+/* ② `↩ 지난 진도 그대로` — 평소 차분한 아웃라인 · hover/focus 때 또렷 */
+html[data-theme="braun"] .last .copy{background:transparent;border:1px solid #CFCEC8;color:#5B5B57;font-weight:600}
+html[data-theme="braun"] .last .copy:hover,html[data-theme="braun"] .last .copy:focus-visible{background:#D8D7D1;border-color:#9C9B95;color:#1C1C1E}
+html[data-theme="braun"] .last .copy:focus-visible{outline:2px solid #FF5500;outline-offset:2px}
+@media (min-width:769px){
+  /* ② PC — 보조 아이콘 평소 더 조용히 (hover/focus/입력 중 줄은 기존 규칙이 또렷하게) */
+  html[data-theme="braun"] .who .row2 .sqacts.rowqa .sqbtn.icon{opacity:.3}
+}
+@media (hover:hover){
+  html[data-theme="braun"] table.grid tbody tr:not(.grprow) .who .row2 .rmbtn{opacity:.32}
+}
+@media (max-width:768px){
+  html[data-theme="braun"] td.last .copy{background:#F7F6F2;border:1px solid #CFCEC8;color:#5B5B57}
+  html[data-theme="braun"] td.last .copy:active,html[data-theme="braun"] td.last .copy:hover{background:#D8D7D1;border-color:#9C9B95;color:#1C1C1E}
+  /* ② 모바일 — 빠른 버튼 3개 중성 톤(개념노트 포함) */
+  html[data-theme="braun"] td.today .qb,html[data-theme="braun"] td.today .qb.note{background:#EAE9E4;border:1px solid #B9B8B2;color:#1C1C1E;font-weight:700}
+  html[data-theme="braun"] td.today .qb:hover,html[data-theme="braun"] td.today .qb.note:hover,html[data-theme="braun"] td.today .qb:active,html[data-theme="braun"] td.today .qb.note:active{background:#D8D7D1;border-color:#9C9B95;color:#1C1C1E}
+  html[data-theme="braun"] table.grid tbody tr:focus-within td.today .qb,
+  html[data-theme="braun"] table.grid tbody tr:focus-within td.today .qb.note{background:#1C1C1E;border-color:#1C1C1E;color:#F2F1EC;font-weight:800}
+  /* ① 체크 0명 → 하단 저장 바 `전체 일괄 저장` 한 개가 전체 폭 */
+  html[data-theme="braun"] #view-input .bar #btnSel.hidden + #btnAll{left:12px;right:12px;width:auto}
+}
