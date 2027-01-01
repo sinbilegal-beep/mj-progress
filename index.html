@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=153">
-<link rel="stylesheet" href="css/theme-braun.css?v=153">
+<link rel="stylesheet" href="css/app.css?v=154">
+<link rel="stylesheet" href="css/theme-braun.css?v=154">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v153</div>
+      <div class="s">v154</div>
     </div>
   </div>
   <div class="tbar">
@@ -933,6 +933,10 @@
        유형 줄 `#dailyKinds` — `(B) 베이직` · `(C) 상위`(10문항) · (C) PDF 가 있는 과목(공통수학1)에서만 보임 · (C) 없는 단원은 (C) 칩 잠금 · (C) 모드에서 그런 단원은 흐리게 + 누르면 (B) 안내.
        단원의 작은 `C` 배지(.dcc) · 회차 버튼 `(1)(C)` `(2)(C)`(.drd.ctype 주황) · 선택한 시험지 카드 유형 배지(.dnk) · 검색 결과 `C` 배지(.dresc) · 직전 시험지도 (C) 유형 유지.
        🖨️ 인쇄 이름 자동 스탬프(v150)는 (C) 40개 시험지 1페이지 「이름」 칸을 벡터 선으로 매번 실측 — (B) 표준 서식과 같은 좌표(중심 432.10, 746.27)라 좌표 코드 변경 0.
+     · v154 🖨️ 일일테스트 인쇄 1페이지 「날짜」 칸에도 수업 날짜(월 / 일) 자동으로 찍기 — v150 이름 스탬프와 함께.
+       지금 화면의 수업 날짜(S.date)를 `월 / 일` 로 — 인쇄된 `/` 를 덮지 않고 왼쪽에 월, 오른쪽에 일(예: `1 / 1` · `12 / 31` · 월·일 같은 글자 크기).
+       전 과목 401개 시험지 PDF 실측 4가지 서식(표준 321 · 공통수학2 45 · 대수 34 · 중3-1 0201(3) 1)에서 `/` 자리를 알아내고, 좁은 자리는 가로로만 0.78 → 0.62 → 0.52배 줄여 맞춤 · 서식을 모르면 `M/D` 가운데 폴백.
+       모달 ③ 체크박스 `☑ {학생} 이름·1/1 날짜 찍어 인쇄`(기본 ON) · 날짜 단계가 실패해도 이름 스탬프·인쇄는 그대로 · 화면 전용(v154 · 서버 0 · 시트 0).
      · v140 🖨️ 일일테스트 원클릭 인쇄 — #dailyModal `🖨️ 인쇄` 를 누르면 서버 apiDailyPdf(fileId) 로 시험지 PDF 를 받아(base64)
        Blob URL → 숨은 iframe(#dailyPrintFrame)에서 바로 인쇄 창을 엽니다(누르는 동안 `⏳ 불러오는 중…` · 중복 클릭 차단).
        실패 · 20초 타임아웃 · 아이패드/아이폰 Safari 는 기존 Drive /preview 새 탭 폴백 + 안내 토스트.
@@ -1001,10 +1005,10 @@
       <section class="dstep" id="dailyStep3" data-dstep="3" aria-labelledby="dailyStepL3">
         <div class="dstephead"><span class="dstepn">3</span><b class="dstepl" id="dailyStepL3">시험지 열기 · 인쇄</b><span class="dsteph">🖨️ 인쇄는 바로 인쇄 창 · 출력 체크는 이 기기에</span></div>
         <div class="dpdf" id="dailyPdf"></div>
-        <!-- v150 — 1페이지 「이름」 칸에 학생 이름 자동으로 찍어 인쇄 (기본 ON · 이 기기에 기억 · 원본 PDF 는 그대로) -->
+        <!-- v150 — 1페이지 「이름」 칸에 학생 이름 자동으로 찍어 인쇄 (기본 ON · 이 기기에 기억 · 원본 PDF 는 그대로) · v154 — 「날짜」 칸에 수업 날짜(월 / 일)도 함께 -->
         <div class="dnp hidden" id="dailyNameRow">
-          <label class="dnpchk" for="dailyNamePrint" title="켜면 1페이지 「이름」 칸에 지금 학생 이름을 찍어 인쇄합니다 — 원본 Drive PDF 는 바뀌지 않습니다"><input type="checkbox" id="dailyNamePrint" checked><span id="dailyNamePrintLbl">이름 찍어 인쇄</span></label>
-          <span class="dnph">1페이지 「이름」 칸에 자동으로 · 원본 PDF 는 그대로</span>
+          <label class="dnpchk" for="dailyNamePrint" title="켜면 1페이지 「이름」 칸에 지금 학생 이름, 「날짜」 칸에 지금 수업 날짜(월/일)를 찍어 인쇄합니다 — 원본 Drive PDF 는 바뀌지 않습니다"><input type="checkbox" id="dailyNamePrint" checked><span id="dailyNamePrintLbl">이름·날짜 찍어 인쇄</span></label>
+          <span class="dnph">1페이지 「이름」·「날짜」 칸에 자동으로 · 원본 PDF 는 그대로</span>
         </div>
         <div class="dacts" id="dailyActs"></div>
       </section>
@@ -1302,22 +1306,22 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=153"></script>
-<script src="js/08-datepicker.js?v=153"></script>
-<script src="js/10-core.js?v=153"></script>
-<script src="js/20-cache.js?v=153"></script>
-<script src="js/30-queue.js?v=153"></script>
-<script src="js/40-exams.js?v=153"></script>
-<script src="js/45-common.js?v=153"></script>
-<script src="js/50-input.js?v=153"></script>
-<script src="js/55-roster.js?v=153"></script>
-<script src="js/60-lookup.js?v=153"></script>
-<script src="js/65-files.js?v=153"></script>
-<script src="js/70-note.js?v=153"></script>
-<script src="js/75-daily.js?v=153"></script>
-<script src="js/78-dtt.js?v=153"></script>
-<script src="js/80-todo.js?v=153"></script>
-<script src="js/90-events.js?v=153"></script>
-<script src="js/99-boot.js?v=153"></script>
+<script src="js/00-api.js?v=154"></script>
+<script src="js/08-datepicker.js?v=154"></script>
+<script src="js/10-core.js?v=154"></script>
+<script src="js/20-cache.js?v=154"></script>
+<script src="js/30-queue.js?v=154"></script>
+<script src="js/40-exams.js?v=154"></script>
+<script src="js/45-common.js?v=154"></script>
+<script src="js/50-input.js?v=154"></script>
+<script src="js/55-roster.js?v=154"></script>
+<script src="js/60-lookup.js?v=154"></script>
+<script src="js/65-files.js?v=154"></script>
+<script src="js/70-note.js?v=154"></script>
+<script src="js/75-daily.js?v=154"></script>
+<script src="js/78-dtt.js?v=154"></script>
+<script src="js/80-todo.js?v=154"></script>
+<script src="js/90-events.js?v=154"></script>
+<script src="js/99-boot.js?v=154"></script>
 </body>
 </html>

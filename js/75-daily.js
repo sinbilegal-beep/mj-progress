@@ -109,6 +109,7 @@
  *
  * v140 — 🖨️ 일일테스트 원클릭 인쇄 (#dailyModal `🖨️ 인쇄` → apiDailyPdf → Blob URL → 숨은 iframe print)
  *   · v150 — 🖨️ 인쇄 1페이지 「이름」 칸에 학생 이름 자동으로 찍어 인쇄 (브라우저 메모리 안에서만 · 원본 PDF 무변경 · PDF 벡터 선으로 칸 실측(dailyNameBox) + canvas PNG → pdf-lib drawImage · 모달 ③ 아래 `☑ {학생} 이름 찍어 인쇄` 체크박스 기본 ON · 못 찾거나 실패하면 원본 그대로 · 서버 0 · 아래 v150 블록 참고)
+ *   · v154 — 🖨️ 인쇄 1페이지 「날짜」 칸에 수업 날짜(월 / 일) 자동 스탬프 (v150 이름과 함께 · S.date · 인쇄된 `/` 왼쪽에 월·오른쪽에 일 · 전 과목 401개 실측 4서식 DAILY_DATE_TPL · 좁으면 가로만 압축 · 모르면 M/D 가운데 폴백 · 실패해도 이름 스탬프·인쇄 그대로 · 서버 0 · 아래 v154 블록 참고)
  *   · `🖨️ 인쇄` 버튼(anchor.dprint · data-dprint="1")을 누르면 서버 apiDailyPdf(fileId) 로 시험지 PDF 를 받아
  *     (base64) Blob URL 로 만들고 숨은 iframe(#dailyPrintFrame)에서 바로 인쇄 창을 엽니다 —
  *     「수업준비 3종 세트」(notePrepPrint)와 같은 방식입니다. (Drive 직접 fetch 는 CORS 로 막힘 · 서버가 대신 읽음)
@@ -167,10 +168,21 @@
  *   · 🖨️ 인쇄 이름 자동 스탬프(v150) — (C) 40개 시험지 PDF 1페이지 머리표 「이름」 칸 실측 결과가 (B) 표준 서식과 같은 좌표(중심 432.10, 746.27 · dailyNameBox 가 매번 실측)라
  *     좌표 코드 변경 없이 그대로 찍힙니다(40/40 실측 · 이름 라벨 오른쪽 빈칸).
  *   · 화면 전용(v153) — 서버(gs/) 변경 0 · 시트 변경 0 · 원본 PDF 무변경.
+ *
+ * v154 — 🖨️ 일일테스트 인쇄 1페이지 「날짜」 칸에 수업 날짜(월 / 일) 자동으로 찍기 (v150 이름 스탬프 확장)
+ *   · 지금 화면에서 고른 수업 날짜(S.date · 'YYYY-MM-DD')를 1페이지 머리표 오른쪽 위 「날짜」 칸에 `월 / 일` 로 나눠 찍습니다.
+ *   · 서식 — 머리표 벡터 선 실측 상자(dailyNameBox)의 비율(nameW · dateW · rowH)로 전 과목 401개 시험지 PDF(11과목 401쌍)에서 확인한
+ *     4가지 ClassIQ 서식(DAILY_DATE_TPL) 중 하나를 알아내 인쇄된 `/` 와 「날짜」 라벨의 자리를 얻습니다.
+ *       표준 321개(공통수학1 (B)·(C) · 기하 · 미적분1 · 중2-1 · 중2-2 · 중3-1 · 중3-2 · 확률과통계) · 공통수학2 45개 · 대수 34개 · 중3-1 0201(3) 1개.
+ *   · 배치 — `/` 를 덮지 않고 왼쪽 빈칸 끝에 월(M), `/` 오른쪽에 일(D)을 같은 글자 크기로(예: `1 / 1` · `12 / 31`).
+ *       오른쪽 여백이 좁으면(표준의 두 자리 일 · 대수) 글자를 칸 높이(최대 8.5pt · 글자 12pt)에 맞춘 뒤 가로로만 0.78 → 0.62 → 0.52배 순으로 줄여 맞춥니다.
+ *       서식을 모르거나 자리가 모자라면 `M/D` 를 날짜 칸 빈칸 가운데에 찍는 안전 폴백. 날짜 단계가 실패해도 이름 스탬프·인쇄는 그대로입니다.
+ *   · 모달 ③ 체크박스 문구 `☑ {학생} 이름·1/1 날짜 찍어 인쇄`(기본 ON 유지 · 끄면 둘 다 안 찍음) · 성공 토스트 `🖨️ {학생} 이름·1/1 날짜를 찍어 인쇄 창을 열었습니다.`
+ *   · 화면 전용(v154) — 서버(gs/) 변경 0 · 시트 변경 0 · 원본 Drive PDF 무변경.
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v153)
+ * DAILY_TEST_PDF_MAP — 일일테스트 시험지 · 해설지 PDF Drive File ID 맵 (v154)
  *   · 키  = 시험지 이름 `과목 코드.단원(회차)(B)` · (C) 는 `과목 코드.단원(회차)(C)` (dailyTestName 이 만드는 이름 · v153)
  *   · 값  = { id: 시험지 PDF File ID, sol: _해설지.pdf File ID }
  *           Google Drive 주소 `…/file/d/<ID>/view` 의 그 부분
@@ -2158,7 +2170,7 @@ function dailyRender(){
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 var DAILY_PRINT = { seq: 0, busy: false, test: '', id: '', timer: 0, blobUrl: '', loader: null, printed: 0,
-  name: '', stamped: 0, stampErr: '', stampInfo: null };   // v150 — 이번 인쇄에 찍은 이름·성공 여부·실측 상자
+  name: '', stamped: 0, stampErr: '', stampInfo: null, date: '', dateStamped: 0, dateErr: '' };   // v150 — 이번 인쇄에 찍은 이름·성공 여부·실측 상자 · v154 — 날짜(YYYY-MM-DD) · 날짜 찍힘 1/0 · 날짜 실패 사유
 var DAILY_PRINT_TIMEOUT = 20000;
 var DAILY_PRINT_MSG_FAIL = '시험지를 바로 불러오지 못해 Drive 미리보기로 엽니다. 도구 모음의 🖨️ 인쇄를 눌러 주세요.';
 var DAILY_PRINT_MSG_IOS = '아이패드·아이폰은 Drive 미리보기로 엽니다. 도구 모음의 🖨️ 인쇄를 눌러 주세요.';
@@ -2300,9 +2312,14 @@ function dailyPrintClick(e, el){
       dailyPrintFallback(url, DAILY_PRINT_MSG_FAIL);
       return;
     }
-    /* v150 — 1페이지 「이름」 칸에 이 학생 이름을 찍어 인쇄(메모리 안에서만). 끄면·실패하면 받은 PDF 그대로 */
+    /* v150 — 1페이지 「이름」 칸에 이 학생 이름을 찍어 인쇄(메모리 안에서만). 끄면·실패하면 받은 PDF 그대로
+       v154 — 같은 체크로 「날짜」 칸에 지금 화면의 수업 날짜(월 / 일)도 함께(S.date · 날짜가 없으면 이름만) */
     var nm = dailyNamePrintOn() ? String(DAILY.name == null ? '' : DAILY.name).replace(/^\s+|\s+$/g, '') : '';
+    var dstr = (nm && dailyDateOf(typeof S !== 'undefined' && S ? S.date : '')) ? String(S.date) : '';
     DAILY_PRINT.name = nm;
+    DAILY_PRINT.date = dstr;
+    DAILY_PRINT.dateStamped = 0;
+    DAILY_PRINT.dateErr = '';
     DAILY_PRINT.stamped = 0;
     DAILY_PRINT.stampErr = '';
     DAILY_PRINT.stampInfo = null;
@@ -2310,15 +2327,18 @@ function dailyPrintClick(e, el){
     dailyNameStamp(bytes0, nm, function(sr){
       if (DAILY_PRINT.seq !== seq) return;             // 그동안 닫거나 시험지를 바꿨으면 무시
       if (sr && sr.ok && sr.bytes){
+        var di = (sr.date && sr.date.ok) ? sr.date : null;
         DAILY_PRINT.stamped = 1;
+        DAILY_PRINT.dateStamped = di ? 1 : 0;
+        DAILY_PRINT.dateErr = (sr.date && !sr.date.ok) ? String(sr.date.err || 'date') : '';
         DAILY_PRINT.stampInfo = { fontPt: sr.fontPt, wPt: sr.wPt, hPt: sr.hPt, glyphW: sr.glyphW, glyphH: sr.glyphH,
-          box: { xL: sr.box.xL, divX: sr.box.divX, yTop: sr.box.yTop, yMid: sr.box.yMid, centerX: sr.box.centerX, centerY: sr.box.centerY } };
-        dailyPrintGo(sr.bytes, seq, url, nm);
+          box: { xL: sr.box.xL, divX: sr.box.divX, yTop: sr.box.yTop, yMid: sr.box.yMid, centerX: sr.box.centerX, centerY: sr.box.centerY }, date: di };
+        dailyPrintGo(sr.bytes, seq, url, nm, di);
       } else {
         DAILY_PRINT.stampErr = (sr && sr.err) ? String(sr.err) : 'stamp';
         dailyPrintGo(bytes0, seq, url, '');
       }
-    });
+    }, dstr ? { date: dstr } : null);
   }, function(err){
     if (DAILY_PRINT.seq !== seq) return;
     dailyPrintClearTimer();
@@ -2329,8 +2349,8 @@ function dailyPrintClick(e, el){
 }
 
 
-/** PDF 바이트 → Blob URL → 숨은 iframe 인쇄 (v150 — 이름을 찍은 바이트면 stampedName 을 토스트에) */
-function dailyPrintGo(bytes, seq, fallbackUrl, stampedName){
+/** PDF 바이트 → Blob URL → 숨은 iframe 인쇄 (v150 — 이름을 찍은 바이트면 stampedName 을 토스트에 · v154 — 날짜도 찍었으면 stampedDate.mdy 도) */
+function dailyPrintGo(bytes, seq, fallbackUrl, stampedName, stampedDate){
   if (DAILY_PRINT.seq !== seq) return;
   dailyPrintClearTimer();
   var blobUrl = '';
@@ -2348,7 +2368,10 @@ function dailyPrintGo(bytes, seq, fallbackUrl, stampedName){
   DAILY_PRINT.busy = false;
   dailyPrintPaint();
   dailyPrintFrame(blobUrl);
-  toast(stampedName ? ('🖨️ ' + stampedName + ' 이름을 찍어 인쇄 창을 열었습니다.') : '🖨️ 인쇄 창을 열었습니다.');
+  var tmsg = '🖨️ 인쇄 창을 열었습니다.';
+  if (stampedName && stampedDate && stampedDate.ok) tmsg = '🖨️ ' + stampedName + ' 이름·' + stampedDate.mdy + ' 날짜를 찍어 인쇄 창을 열었습니다.';
+  else if (stampedName) tmsg = '🖨️ ' + stampedName + ' 이름을 찍어 인쇄 창을 열었습니다.';
+  toast(tmsg);
 }
 
 
@@ -2383,14 +2406,16 @@ function dailyNamePrintOn(){
   if (!dailyNamePrefGet()) return false;
   return !!String(DAILY.name == null ? '' : DAILY.name).replace(/^\s+|\s+$/g, '');
 }
-/** 모달 ③ 체크박스(#dailyNamePrint)와 이름표(#dailyNamePrintLbl)를 지금 학생·설정에 맞춥니다 */
+/** 모달 ③ 체크박스(#dailyNamePrint)와 이름표(#dailyNamePrintLbl)를 지금 학생·설정에 맞춥니다
+ *  v154 — 수업 날짜(S.date)가 있으면 「{학생} 이름·1/1 날짜 찍어 인쇄」 · 날짜가 없으면 v150 그대로 「{학생} 이름 찍어 인쇄」 */
 function dailyNamePrintPaint(hasPdf){
   var row = $('#dailyNameRow'), cb = $('#dailyNamePrint'), lb = $('#dailyNamePrintLbl');
   var on = dailyNamePrefGet();
   if (cb) cb.checked = on;
   if (lb){
     var nm = String(DAILY.name == null ? '' : DAILY.name).replace(/^\s+|\s+$/g, '');
-    lb.textContent = (nm ? nm + ' ' : '') + '이름 찍어 인쇄';
+    var dt = dailyDateOf(typeof S !== 'undefined' && S ? S.date : '');
+    lb.textContent = (nm ? nm + ' ' : '') + (dt ? ('이름·' + dt.mdy + ' 날짜') : '이름') + ' 찍어 인쇄';
   }
   if (row){
     if (hasPdf !== undefined){ if (hasPdf) row.classList.remove('hidden'); else row.classList.add('hidden'); }
@@ -2636,8 +2661,9 @@ function dailyNameCanvas(name, box){
   return { canvas: cv, wPt: wPx * sc, hPt: hPx * sc, glyphW: gW * sc, glyphH: gH * sc, fontPt: DAILY_NP_FONTPX * sc };
 }
 /** 시험지 PDF 바이트 → 1페이지 「이름」 칸에 학생 이름을 찍은 새 PDF 바이트(메모리 안 · 원본 무변경).
- *  cb({ ok, bytes, box, fontPt, wPt, hPt, glyphW, glyphH }) 또는 cb({ ok:false, err }) · 절대 throw 하지 않습니다. */
-function dailyNameStamp(bytes, name, cb){
+ *  v154 — opts.date('YYYY-MM-DD') 가 있으면 「날짜」 칸에 월/일도 함께 찍습니다(실패해도 이름 스탬프는 그대로).
+ *  cb({ ok, bytes, box, fontPt, wPt, hPt, glyphW, glyphH, date }) 또는 cb({ ok:false, err }) · 절대 throw 하지 않습니다. */
+function dailyNameStamp(bytes, name, cb, opts){
   var done = false;
   function fin(r){ if (done) return; done = true; try { if (typeof cb === 'function') cb(r); } catch(e){} }
   try {
@@ -2655,14 +2681,201 @@ function dailyNameStamp(bytes, name, cb){
         return doc.embedPng(img.canvas.toDataURL('image/png')).then(function(png){
           var page = doc.getPage(0);
           page.drawImage(png, { x: box.centerX - img.wPt / 2, y: box.centerY - img.hPt / 2, width: img.wPt, height: img.hPt });
-          return doc.save().then(function(out){
-            return { ok: true, bytes: out, box: box, fontPt: img.fontPt, wPt: img.wPt, hPt: img.hPt, glyphW: img.glyphW, glyphH: img.glyphH };
+          /* v154 — 「날짜」 칸에 월/일도 찍기(opts.date · 실패해도 이름만 찍고 저장 · 인쇄는 그대로) */
+          var wantDate = !!(opts && opts.date);
+          var pd = null;
+          if (wantDate){
+            try { pd = dailyDateStampPage(doc, page, box, opts.date); } catch(eD){ pd = Promise.resolve({ ok: false, err: String(eD) }); }
+            pd = pd.then(null, function(eD){ return { ok: false, err: String(eD) }; });
+          } else pd = Promise.resolve(null);
+          return pd.then(function(dinfo){
+            var di = null;
+            if (wantDate) di = (dinfo && dinfo.ok) ? dinfo : { ok: false, err: (dinfo && dinfo.err) || 'date' };
+            return doc.save().then(function(out){
+              return { ok: true, bytes: out, box: box, fontPt: img.fontPt, wPt: img.wPt, hPt: img.hPt, glyphW: img.glyphW, glyphH: img.glyphH, date: di };
+            });
           });
         });
       });
     }).then(function(r){ fin(r); }, function(e){ fin({ ok: false, err: String(e) }); });
   } catch(e){ fin({ ok: false, err: String(e) }); }
 }
+/* ═══════════════════════════════════════════════════════════════════════════
+ * v154 — 🖨️ 일일테스트 인쇄 1페이지 「날짜」 칸에 수업 날짜(월 / 일)도 자동으로 찍기
+ *   · v150 이름 스탬프와 같은 방법(브라우저 메모리 안 · 원본 PDF 무변경 · 폰트 파일 다운로드 0)으로,
+ *     1페이지 머리표 오른쪽 위 「날짜」 칸에 지금 화면에서 고른 수업 날짜(S.date)를 `월 / 일` 로 나누어 찍습니다.
+ *   · 날짜 기준 — 오늘의 수업 입력 화면에서 선택된 날짜(S.date · 'YYYY-MM-DD') · 날짜가 없거나 이상하면 이름만 찍습니다.
+ *   · 칸 구조 — 머리표 벡터 선에서 실측한 표 상자(dailyNameBox)의 비율(nameW · dateW · rowH)을
+ *     전 과목 401개 시험지 PDF(11과목 401쌍) 실측으로 확인한 4가지 ClassIQ 서식과 맞춰 보고(DAILY_DATE_TPL),
+ *     그 서식에 인쇄된 `/` 글자와 「날짜」 라벨의 자리를 알아냅니다.
+ *       표준 서식 321개(공통수학1 (B)·(C) · 기하 · 미적분1 · 중2-1 · 중2-2 · 중3-1 · 중3-2 · 확률과통계)
+ *       공통수학2 45개 · 대수 34개 · 중3-1 0201(3) 1개
+ *   · 배치 — `/` 를 덮지 않고 왼쪽 빈칸에 월(`M`), `/` 오른쪽에 일(`D`)을 넣습니다(예: `1 / 1` · `12 / 31`).
+ *       날짜 오른쪽 여백이 좁은 서식(표준의 두 자리 일 · 대수)은 글자를 칸 높이에 맞춘 뒤 가로로만 살짝 줄여
+ *       (0.78 → 0.62 → 0.52배 순으로 시도) `/` 와 테두리를 침범하지 않게 합니다 — 월·일은 같은 글자 크기입니다.
+ *       서식을 모르거나 자리가 모자라면(안전 폴백) `M/D` 를 날짜 칸 빈칸 가운데에 찍습니다.
+ *   · 실패해도 이름 스탬프·인쇄는 그대로 — 날짜 단계에서 오류가 나면 이름만 찍고 인쇄합니다.
+ *   · 화면 전용(v154) — 서버(gs/) 변경 0 · 시트 변경 0 · 원본 Drive PDF 무변경.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ClassIQ 일일테스트 1페이지 머리표 날짜 칸 서식 — 2027-01-01 전 과목 401개 시험지 PDF 실측
+ *   nameW = divX - xL(이름 칸 폭) · dateW = xR - divX(날짜 칸 폭) · rowH = 머리표 행 높이 — dailyNameBox 값과 ±0.3pt 안이면 같은 서식
+ *   slL · slR = 인쇄된 `/` 글자 잉크의 왼쪽·오른쪽 끝 (xR 기준 거리, 음수) · lblR = 「날짜」 라벨 오른쪽 끝 (divX 기준 거리) */
+var DAILY_DATE_TPL = [
+  { k: 'std',   nameW: 90.70982, dateW: 83.62311, rowH: 15.59076, slL: -11.50198, slR: -7.77200, lblR: 21.27421 },   // 표준 — 321개 PDF
+  { k: 'gong2', nameW: 96.37868, dateW: 82.77227, rowH: 22.67734, slL: -13.30601, slR: -9.76249, lblR: 25.52128 },   // 공통수학2 — 45개 PDF
+  { k: 'daesu', nameW: 95.74981, dateW: 83.86300, rowH: 15.35020, slL: -8.52500,  slR: -4.98148, lblR: 19.35506 },   // 대수 — 34개 PDF
+  { k: 'm31',   nameW: 80.18695, dateW: 88.69100, rowH: 19.14450, slL: -21.19475, slR: -17.55119, lblR: 20.42435 }   // 중3-1 0201(3) — 1개 PDF
+];
+var DAILY_DATE_FONTPT = 12;        // 날짜 숫자 글자 크기 상한(pt) — v150 이름 스탬프(12.01pt)와 같은 결
+var DAILY_DATE_HCAP = 8.5;         // 숫자 잉크 높이 상한(pt)
+var DAILY_DATE_GAPM = 1.8;         // 월 ↔ 인쇄된 `/` 왼쪽 간격(pt)
+var DAILY_DATE_TIERS = [[0.78, 8.5], [0.62, 7.0], [0.52, 5.4]];   // [가로 압축 최소 비율, 이 단계에서 받아들이는 최소 글자 크기(pt)]
+
+/** v154 — 'YYYY-MM-DD' → { y, m, d, ms, ds, mdy } (없거나 이상하면 null). ms·ds = 숫자 그대로('1'~'12' · '1'~'31') */
+function dailyDateOf(s){
+  var t = String(s == null ? '' : s).replace(/^\s+|\s+$/g, '');
+  var m = t.match(/^(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);
+  if (!m) return null;
+  var mm = parseInt(m[2], 10), dd = parseInt(m[3], 10);
+  if (!(mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31)) return null;
+  return { y: parseInt(m[1], 10), m: mm, d: dd, ms: String(mm), ds: String(dd), mdy: mm + '/' + dd };
+}
+
+/** v154 — 표 상자(dailyNameBox)의 서식 → 인쇄된 `/` 와 「날짜」 라벨의 자리. 모르는 서식이면 null */
+function dailyDateTpl(box){
+  if (!box || box.err || !(box.divX > 0) || !(box.xR > box.divX) || !(box.xL > 0)) return null;
+  var nameW = box.divX - box.xL, dateW = box.xR - box.divX, rowH = box.rowH, i, t, best = null, bestD = 99;
+  for (i = 0; i < DAILY_DATE_TPL.length; i++){
+    t = DAILY_DATE_TPL[i];
+    if (Math.abs(nameW - t.nameW) > 0.3 || Math.abs(dateW - t.dateW) > 0.3 || Math.abs(rowH - t.rowH) > 0.16) continue;
+    var d = Math.abs(nameW - t.nameW) + Math.abs(dateW - t.dateW) + Math.abs(rowH - t.rowH);
+    if (d < bestD){ bestD = d; best = t; }
+  }
+  if (!best) return null;
+  return { k: best.k, slL: box.xR + best.slL, slR: box.xR + best.slR, lblR: box.divX + best.lblR };
+}
+
+/** v154 — 날짜 글자 배치 구역. 서식을 알면 `/` 왼쪽(월)·오른쪽(일) 나눠 찍기(split), 모르면 칸 가운데(center) 폴백 */
+function dailyDateGeom(box, tpl){
+  var rowC = (box.yTop + box.yMid) / 2;
+  var maxH = Math.min(DAILY_DATE_HCAP, box.rowH * 0.60);
+  if (!tpl){
+    var pad0 = Math.min(4, Math.max(1, (box.xR - box.divX) * 0.08));
+    var l0 = box.divX + pad0, r0 = box.xR - pad0;
+    return { mode: 'center', tpl: '', rowC: rowC, maxH: maxH, left: l0, right: r0, cx: (l0 + r0) / 2, zoneW: r0 - l0 };
+  }
+  var raw = box.xR - tpl.slR;                                   // 인쇄된 `/` 오른쪽 끝 ~ 표 오른쪽 테두리 여유
+  var gapD = Math.min(1.4, Math.max(0.6, raw * 0.14));         // `/` 오른쪽 끝 ↔ 일(D) 간격
+  var padR = Math.min(1.0, Math.max(0.7, raw * 0.12));         // 일(D) ↔ 표 오른쪽 테두리 여백
+  var l = tpl.lblR + 2, r = tpl.slL - 1.5;                      // 폴백(M/D) 자리 — 라벨과 `/` 사이 빈칸
+  return {
+    mode: 'split', tpl: tpl.k, rowC: rowC, maxH: maxH,
+    slL: tpl.slL, slR: tpl.slR, lblR: tpl.lblR, gapM: DAILY_DATE_GAPM, gapD: gapD, padR: padR,
+    WD: (box.xR - padR) - (tpl.slR + gapD),                    // `/` 오른쪽에 일(D)이 들어갈 폭
+    WM: (tpl.slL - DAILY_DATE_GAPM) - (tpl.lblR + 2),          // 라벨 ~ `/` 왼쪽에 월(M)이 들어갈 폭
+    left: l, right: r, cx: (l + r) / 2, zoneW: Math.max(1, r - l)
+  };
+}
+
+/** v154 — 날짜 숫자의 글자 크기·가로 압축 비율 정하기.
+ *  gW·gH = 120px 기준 잉크 폭·높이 · maxW = 자리 폭 · maxH = 잉크 높이 상한
+ *  → { ok, sc, sx, fontPt, wPt, hPt } (sc = 120px → pt 배율) · 자리가 너무 좁으면 { ok:false } (부르는 쪽에서 폴백) */
+function dailyDateFit(gW, gH, maxW, maxH){
+  if (!(gW > 0 && gH > 0 && maxW > 0 && maxH > 0)) return { ok: false, err: 'fit-arg' };
+  var scH = Math.min(maxH / gH, DAILY_DATE_FONTPT / DAILY_NP_FONTPX);
+  for (var i = 0; i < DAILY_DATE_TIERS.length; i++){
+    var sMin = DAILY_DATE_TIERS[i][0], fMin = DAILY_DATE_TIERS[i][1];
+    var sc = Math.min(scH, maxW / (gW * sMin));
+    if (sc * DAILY_NP_FONTPX < fMin - 0.001) continue;
+    var sx = Math.min(1, maxW / (gW * sc));
+    if (sx < sMin - 0.001) continue;
+    return { ok: true, sc: sc, sx: sx, fontPt: sc * DAILY_NP_FONTPX, wPt: gW * sc * sx, hPt: gH * sc };
+  }
+  return { ok: false, err: 'too-tight' };
+}
+
+/** v154 — 날짜 글자 하나(월 · 일 · 폴백 M/D)를 120px 기준 투명 PNG 로 그립니다(v150 이름과 같은 글꼴·색·굵기).
+ *  잉크 크기(gW·gH)와 여백(padPx)을 함께 돌려줍니다. canvas 를 못 쓰면 null */
+function dailyDateCanvas(text){
+  if (typeof document === 'undefined' || !document.createElement) return null;
+  var cv = document.createElement('canvas');
+  if (!cv || !cv.getContext) return null;
+  var ctx = cv.getContext('2d');
+  if (!ctx) return null;
+  var font = DAILY_NP_WEIGHT + ' ' + DAILY_NP_FONTPX + 'px ' + DAILY_NP_FONT;
+  ctx.font = font;
+  var m = ctx.measureText(text);
+  var adv = (m && m.width) ? m.width : DAILY_NP_FONTPX * String(text).length * 0.6;
+  var abL = (m && typeof m.actualBoundingBoxLeft === 'number' && isFinite(m.actualBoundingBoxLeft)) ? m.actualBoundingBoxLeft : 0;
+  var abR = (m && typeof m.actualBoundingBoxRight === 'number' && isFinite(m.actualBoundingBoxRight)) ? m.actualBoundingBoxRight : adv;
+  var asc = (m && m.actualBoundingBoxAscent > 0) ? m.actualBoundingBoxAscent : DAILY_NP_FONTPX * 0.72;
+  var desc = (m && typeof m.actualBoundingBoxDescent === 'number' && isFinite(m.actualBoundingBoxDescent)) ? m.actualBoundingBoxDescent : 0;
+  var pad = Math.max(4, Math.round(DAILY_NP_FONTPX * 0.05));
+  var wPx = Math.ceil(abL + abR) + pad * 2, hPx = Math.ceil(asc + desc) + pad * 2;
+  if (!(wPx > 4 && hPx > 4)) return null;
+  cv.width = wPx; cv.height = hPx;
+  ctx = cv.getContext('2d');
+  if (!ctx) return null;
+  ctx.font = font;
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = DAILY_NP_COLOR;
+  ctx.fillText(text, pad + abL, pad + asc);
+  var gW = Math.max(1, abL + abR), gH = Math.max(1, asc + desc);
+  return { canvas: cv, gW: gW, gH: gH, padPx: pad, wPx: wPx, hPx: hPx, text: text };
+}
+
+/** v154 — 날짜 글자 한 조각을 1페이지에 찍습니다. anchor = 'right'|'left'|'center' (잉크 상자 기준) · cy = 잉크 세로 가운데
+ *  → Promise<{ x0, x1, y0, y1, wPt, hPt }> (찍은 잉크 상자 · PDF 좌표) */
+function dailyDatePut(doc, page, part, fit, xAnchor, anchor, cy){
+  return doc.embedPng(part.canvas.toDataURL('image/png')).then(function(png){
+    var sc = fit.sc, sx = fit.sx;
+    var inkW = part.gW * sc * sx, inkH = part.gH * sc;
+    var ix = (anchor === 'right') ? (xAnchor - inkW) : (anchor === 'center' ? (xAnchor - inkW / 2) : xAnchor);
+    var x = ix - part.padPx * sc * sx;
+    var y = cy - inkH / 2 - part.padPx * sc;
+    page.drawImage(png, { x: x, y: y, width: part.wPx * sc * sx, height: part.hPx * sc });
+    return { x0: ix, x1: ix + inkW, y0: cy - inkH / 2, y1: cy + inkH / 2, wPt: inkW, hPt: inkH };
+  });
+}
+
+/** v154 — 1페이지 「날짜」 칸에 월 / 일을 찍습니다(문서에 그림만 더하고 저장은 부르는 쪽에서).
+ *  실패해도 reject 하지 않고 { ok:false, err } 를 돌려줍니다 — 이름 스탬프·인쇄는 그대로 이어집니다. */
+function dailyDateStampPage(doc, page, box, dateStr){
+  return Promise.resolve().then(function(){
+    var dt = dailyDateOf(dateStr);
+    if (!dt) return { ok: false, err: 'no-date' };
+    if (!box || box.err) return { ok: false, err: 'no-box' };
+    var tpl = dailyDateTpl(box);
+    var g = dailyDateGeom(box, tpl);
+    if (g.mode === 'split'){
+      var cm = dailyDateCanvas(dt.ms), cd = dailyDateCanvas(dt.ds);
+      if (!cm || !cd) return { ok: false, err: 'canvas' };
+      var fitD = dailyDateFit(cd.gW, cd.gH, g.WD, g.maxH);
+      if (fitD.ok && cm.gW * fitD.sc <= g.WM + 0.001){
+        var info = { ok: true, mode: 'split', tpl: g.tpl, m: dt.m, d: dt.d, ms: dt.ms, ds: dt.ds, mdy: dt.mdy,
+          fontPt: fitD.fontPt, sx: fitD.sx, WD: g.WD, slL: g.slL, slR: g.slR, lblR: g.lblR, gapM: g.gapM, gapD: g.gapD, padR: g.padR, rowC: g.rowC };
+        return dailyDatePut(doc, page, cm, fitD, g.slL - g.gapM, 'right', g.rowC).then(function(im){
+          info.mBox = im;
+          return dailyDatePut(doc, page, cd, fitD, g.slR + g.gapD, 'left', g.rowC).then(function(id){
+            info.dBox = id;
+            return info;
+          });
+        });
+      }
+    }
+    /* 안전 폴백 — 서식을 모르거나 자리가 모자라면 `M/D` 를 날짜 칸 빈칸 가운데에 */
+    var fall = dailyDateCanvas(dt.ms + '/' + dt.ds);
+    if (!fall) return { ok: false, err: 'canvas' };
+    var fitC = dailyDateFit(fall.gW, fall.gH, g.zoneW, g.maxH);
+    if (!fitC.ok) return { ok: false, err: 'no-room' };
+    return dailyDatePut(doc, page, fall, fitC, g.cx, 'center', g.rowC).then(function(im){
+      return { ok: true, mode: 'center', tpl: g.tpl || '', m: dt.m, d: dt.d, mdy: dt.mdy, fontPt: fitC.fontPt, sx: fitC.sx, cBox: im };
+    });
+  }).then(null, function(e){ return { ok: false, err: String(e) }; });
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
  * v123 — 📈 일일테스트 점수 구조화 · 과제 체크 · 과제 미완료 목록 (화면 전용 · 서버 변경 0 · 시트 변경 0)
  *
