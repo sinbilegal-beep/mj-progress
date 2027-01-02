@@ -49,8 +49,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="stylesheet" href="css/app.css?v=159">
-<link rel="stylesheet" href="css/theme-braun.css?v=159">
+<link rel="stylesheet" href="css/app.css?v=160">
+<link rel="stylesheet" href="css/theme-braun.css?v=160">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- v105 — 브라운 테마 전용 글꼴(JetBrains Mono 500·700 · Barlow Condensed 600·700): 비동기 로드 — 오프라인·느림이면 Pretendard·monospace 폴백으로 레이아웃 유지 -->
@@ -86,7 +86,7 @@
     <div class="logo" role="img" aria-label="엠앤제이수학학원"></div>
     <div>
       <div class="t">엠앤제이 수업진도 관리</div>
-      <div class="s">v159</div>
+      <div class="s">v160</div>
     </div>
   </div>
   <div class="tbar">
@@ -963,6 +963,10 @@
       ① `MM_QUOTES` 30선(엠앤제이수학학원 자체 작성 · 각 1문장 · 이모지·느낌표 없음)에서 기본형·짧은형 모두 `• 오늘의 한마디 : <문장>` 줄을 기본 포함(• 일정 다음 · 감사합니다 앞).
       ② 편집칸의 한 줄 `오늘의 한마디 [포함|빼기] [🎲 다른 한마디]` — 포함/빼기 칩으로 줄을 넣고 빼며, 🎲 다른 한마디는 30선 중 지금과 다른 문장으로 랜덤 교체(누르면 포함으로 켜짐 · 직접 고친 문구는 해제하고 새 자동 문구).
       ③ 고른 문장은 같은 (날짜|이름) 항목에 quote(0~29)·quoteOn 으로 임시 저장 — 저장 전에는 (날짜|이름) 시드 결정 인덱스로 날짜마다 다르게 돕니다.
+     · v160 ✏️ 🌅 미라클모닝 종료 문자 문구 2곳 (호칭 · 맺음말) + 6번 한마디 다듬기 (클라이언트 전용 · 서버 0 · 시트 0).
+      ① 둘째 줄 — `오늘 {이름} 학생 미라클모닝 안내드립니다.` (이름 뒤에 ` 학생` — 기본형·짧은형 공통).
+      ② 마지막 줄 — `항상 최선을 다하는 엠앤제이수학학원이 되겠습니다.` (원래 `감사합니다.` — 기본형·짧은형 공통).
+      ③ `MM_QUOTES[5]` — `완벽한 하루보다 다시 이어 가는 하루가 공부를 더 오래 이어 갑니다.` (이모지·느낌표 0 · 중복 0).
      · v140 🖨️ 일일테스트 원클릭 인쇄 — #dailyModal `🖨️ 인쇄` 를 누르면 서버 apiDailyPdf(fileId) 로 시험지 PDF 를 받아(base64)
        Blob URL → 숨은 iframe(#dailyPrintFrame)에서 바로 인쇄 창을 엽니다(누르는 동안 `⏳ 불러오는 중…` · 중복 클릭 차단).
        실패 · 20초 타임아웃 · 아이패드/아이폰 Safari 는 기존 Drive /preview 새 탭 폴백 + 안내 토스트.
@@ -1260,11 +1264,12 @@
   </div>
 </div>
 
-<!-- ───── v157 · 💬 🌅 미라클모닝 학부모 종료 문자 모달 (#mmSmsModal) — 2안 「원장님 직접 톡형」 · v158 ✏️ 문자 내용 칸 직접 수정(textarea) · v159 🌅 오늘의 한마디 30선(포함/빼기 · 🎲 다른 한마디) ─────
+<!-- ───── v157 · 💬 🌅 미라클모닝 학부모 종료 문자 모달 (#mmSmsModal) — 2안 「원장님 직접 톡형」 · v158 ✏️ 문자 내용 칸 직접 수정(textarea) · v159 🌅 오늘의 한마디 30선(포함/빼기 · 🎲 다른 한마디) · v160 ✏️ 호칭(` 학생`) · 맺음말(`항상 최선을 다하는 엠앤제이수학학원이 되겠습니다.`) ─────
      · 진입: 🌅 미라클모닝 주간 보기 학생 칩의 💬 버튼 (또는 📩 학부모 문자 탭 🌅 미라클모닝 필터 카드 — 같은 편집칸·같은 저장소)
      · 기본형 / 짧은형 토글 · 등원 시각 · 플래너(작성 완료/미완료 칩) · 학습 · 특이사항(선택 · 비면 줄 생략) · 일정 — 입력하면 문자 내용이 바로 바뀝니다.
      · v158 — 문자 내용 칸은 직접 고칠 수 있는 textarea · 고치면 customText 로 저장하고 `수정함` · `↺ 자동 문구` 버튼 · 위 입력칸을 바꾸면 자동 문구로 새로 만듦.
      · v159 — 오늘의 한마디 30선(꾸준함이 최선)을 기본 포함 · 포함/빼기 칩 · `🎲 다른 한마디` 랜덤 교체 · 고른 문장은 이 기기에 임시 저장.
+     · v160 — 둘째 줄 `오늘 {이름} 학생 미라클모닝 안내드립니다.` · 마지막 줄 `항상 최선을 다하는 엠앤제이수학학원이 되겠습니다.` (기본형·짧은형 공통) · 6번 한마디 다듬기.
      · 이 기기 localStorage['mj_mm_sms_v157'] 에 날짜+학생 기준 임시 저장 · 📋 문자 복사 → 클립보드 + 토스트 · 서버 호출 0 · 시트 변경 0 -->
 <div class="modal hidden" id="mmSmsModal" role="dialog" aria-modal="true" aria-labelledby="mmSmsTitle">
   <div class="sheet mmsmsheet">
@@ -1349,22 +1354,22 @@
   <div class="hint">한 번 추가하면 주소창 없이 전체 화면으로 열립니다.</div>
 </div>
 
-<script src="js/00-api.js?v=159"></script>
-<script src="js/08-datepicker.js?v=159"></script>
-<script src="js/10-core.js?v=159"></script>
-<script src="js/20-cache.js?v=159"></script>
-<script src="js/30-queue.js?v=159"></script>
-<script src="js/40-exams.js?v=159"></script>
-<script src="js/45-common.js?v=159"></script>
-<script src="js/50-input.js?v=159"></script>
-<script src="js/55-roster.js?v=159"></script>
-<script src="js/60-lookup.js?v=159"></script>
-<script src="js/65-files.js?v=159"></script>
-<script src="js/70-note.js?v=159"></script>
-<script src="js/75-daily.js?v=159"></script>
-<script src="js/78-dtt.js?v=159"></script>
-<script src="js/80-todo.js?v=159"></script>
-<script src="js/90-events.js?v=159"></script>
-<script src="js/99-boot.js?v=159"></script>
+<script src="js/00-api.js?v=160"></script>
+<script src="js/08-datepicker.js?v=160"></script>
+<script src="js/10-core.js?v=160"></script>
+<script src="js/20-cache.js?v=160"></script>
+<script src="js/30-queue.js?v=160"></script>
+<script src="js/40-exams.js?v=160"></script>
+<script src="js/45-common.js?v=160"></script>
+<script src="js/50-input.js?v=160"></script>
+<script src="js/55-roster.js?v=160"></script>
+<script src="js/60-lookup.js?v=160"></script>
+<script src="js/65-files.js?v=160"></script>
+<script src="js/70-note.js?v=160"></script>
+<script src="js/75-daily.js?v=160"></script>
+<script src="js/78-dtt.js?v=160"></script>
+<script src="js/80-todo.js?v=160"></script>
+<script src="js/90-events.js?v=160"></script>
+<script src="js/99-boot.js?v=160"></script>
 </body>
 </html>
