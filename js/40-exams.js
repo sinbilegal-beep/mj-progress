@@ -3353,12 +3353,62 @@ function onMmGridClick(e){
  *    · customText 가 있으면 mmSmsBuild · 미리보기 · 📋 문자 복사 모두 그 문구를 그대로 씁니다.
  *    · 위 구조 입력칸(양식·등원 시각·플래너·학습·특이사항·일정·↺ 기본값)을 바꾸면 customText 를 지우고 새 입력값 기준 자동 문구로 다시 만듭니다.
  *    · paintMmSms 는 지금 입력 중인 칸(document.activeElement === textarea)의 값은 덮어쓰지 않습니다(커서 유지 · 모달 ↔ 학부모 문자 카드 동기화).
+ *  · v159 — 「오늘의 한마디」 (꾸준함이 최선 주제 30선 · 엠앤제이수학학원 자체 작성 · MM_QUOTES)
+ *    · 기본형·짧은형 모두 `• 오늘의 한마디 : <문장>` 줄을 기본 포함(quoteOn 기본 true) — • 일정 줄 다음, 감사합니다 앞.
+ *    · 포함/빼기 칩(data-mmsquoteon="1"/"0") · 🎲 다른 한마디(data-mmsqdice) — 30선 중 직전과 다른 문장으로 랜덤 교체(켜며, 직접 고친 문구는 해제).
+ *    · 고른 문장은 같은 (날짜|이름) 항목에 quote(0~29) · quoteOn 으로 임시 저장 · 저장 전에는 (날짜|이름) 시드 기반 결정적 인덱스(mmQuoteSeedIdx)로 날짜마다 다르게 돕니다.
  */
+/* v159 — 「오늘의 한마디」 30선 — 주제: 꾸준함이 최선 (매일의 작은 습관 · 흔들리지 않는 리듬 · 복리처럼 쌓이는 공부 · 완벽보다 지속)
+ *  · 학원 자체 작성 문구(인물 출처 없음) · 각 1문장 25~46자 · 이모지 0 · 느낌표 0 · 중복 0 */
+var MM_QUOTES = [
+  '매일 조금씩 쌓은 시간은 결국 다른 사람이 쉽게 넘지 못하는 실력이 됩니다.',
+  '꾸준함은 재능을 이기는 가장 조용한 힘입니다.',
+  '오늘 푼 한 문제가 한 달 뒤 풀 수 있는 문제의 범위를 넓힙니다.',
+  '잘하는 날보다 해내고 마는 날이 더 오래 기억에 남습니다.',
+  '하루의 작은 노력도 헛되이 흩어지지 않고 차곡차곡 쌓입니다.',
+  '완벽한 하루보다 다시 이어 가는 하루가 공부를 더 오래 갑니다.',
+  '멈추지 않는 사람은 빠르지 않아도 결국 가야 할 곳에 도착합니다.',
+  '습관이 된 공부는 의지가 약한 날에도 스스로를 지켜 줍니다.',
+  '어제보다 한 줄 더 이해한 것으로 오늘은 충분합니다.',
+  '답이 보이지 않는 날을 견딘 시간이 결국 실력의 바탕이 됩니다.',
+  '같은 교재를 세 번 보는 끈기가 결국 점수의 차이를 만듭니다.',
+  '꾸준한 사람은 매일 새 결심을 하기보다 정해 둔 자리에 다시 앉습니다.',
+  '흔들린 날 다음 날 다시 앉는 것이 진짜 꾸준함입니다.',
+  '꾸준함에는 시간이 지날수록 이자가 붙어 처음의 노력이 훨씬 큰 결실이 됩니다.',
+  '숙제를 미루지 않은 저녁이 다음 날 수업을 가볍게 만듭니다.',
+  '성적은 시험 전날이 아니라 지난 두 달의 매일이 만듭니다.',
+  '작은 습관 하나가 공부의 순서를 바꾸고, 그 순서가 결과를 바꿉니다.',
+  '빠르게 타오르는 열정보다 천천히 오래 가는 리듬이 이깁니다.',
+  '모르는 문제를 오늘 하나 줄이는 일이 시험을 가장 확실하게 준비하는 방법입니다.',
+  '매일 같은 시간에 책을 펴는 습관은 어떤 의지보다 든든합니다.',
+  '결과가 보이지 않는 날에도 실력은 조용히 쌓이고 있습니다.',
+  '한 번에 이해하지 못해도 반복하는 사람이 끝내 이해합니다.',
+  '지치지 않으려면 오늘 할 만큼만, 그리고 그것을 매일 하면 됩니다.',
+  '시험이 가까워질수록 새 문제보다 매일의 복습을 지켜 낸 사람이 강합니다.',
+  '매일 아침 스스로 앉아 시작한 그 시간이 가장 믿음직한 준비가 됩니다.',
+  '공부는 많이 한 날이 아니라 빠지지 않고 이어 간 날이 남습니다.',
+  '오답 하나를 끝까지 정리하는 습관이 한 학기 전체를 든든하게 받쳐 줍니다.',
+  '작은 완성이 쌓여 자신감이 되고, 그 자신감이 다시 공부를 이끕니다.',
+  '어려운 단원일수록 천천히 여러 번 되짚은 흔적이 시험지에 남습니다.',
+  '꾸준함은 어느 날 갑자기 찾아오는 것이 아니라 오늘도 앉아 있기로 하는 선택입니다.'
+];
 var MMSMS_KEY = 'mj_mm_sms_v157';
 var MMSMS = { open: false, date: '', name: '' };   // 모달 상태 (학부모 문자 탭 인라인 편집은 저장소만 공유)
 var MMSMS_CACHE = null;                           // localStorage['mj_mm_sms_v157'] 읽어 둔 것
 
 function mmSmsKey(date, name){ return String(date || '') + '|' + String(name || ''); }
+/** v159 — (날짜|이름) 시드로 30선 중 하나를 고르는 결정적 인덱스(0~29) — 저장 전에도 날짜·학생마다 다르게 돕니다 */
+function mmQuoteSeedIdx(date, name){
+  var s = String(date || '') + '|' + String(name || ''), h = 0;
+  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h % MM_QUOTES.length;
+}
+/** v159 — 저장된 quote(0~29 정수)가 있으면 그것, 없으면 시드 인덱스 */
+function mmQuoteIdxOf(v, date, name){
+  var n = Number(v);
+  if (typeof v !== 'boolean' && v !== null && v !== '' && isFinite(n) && Math.floor(n) === n && n >= 0 && n < MM_QUOTES.length) return n;
+  return mmQuoteSeedIdx(date, name);
+}
 /** 이 기기에 저장한 미라클모닝 문자 입력값 — { '날짜|이름': {form, time, planner, study, note, sched, customText} } (60일 지난 것 버림) */
 function mmSmsStore(){
   if (MMSMS_CACHE) return MMSMS_CACHE;
@@ -3403,7 +3453,7 @@ function mmSmsSetCustom(date, name, text){
 /** v158 — ↺ 자동 문구: 직접 고친 문구만 지우고 지금 입력칸 값 기준 자동 문구로 되돌립니다 */
 function mmSmsAutoReset(date, name){
   mmSmsDropCustom(date, name);
-  return paintMmSms(date, name);
+  return paintMmSms(date, name, true);
 }
 /** v158 — 직접 수정 칸 높이 자동 맞춤 — 내용 높이(scrollHeight)에 맞춰 늘리고 CSS max-height 에서 멈춥니다 */
 function mmSmsFit(prev){
@@ -3485,6 +3535,8 @@ function mmSmsState(date, name){
     schedOwn: false,
     defSched: defSched,
     hasSpecial: mmSmsHasSpecial(date, name),
+    quote: mmQuoteIdxOf(s.quote, date, name),              // v159 — 오늘의 한마디 인덱스(0~29 · 저장 전에는 시드)
+    quoteOn: !(s.quoteOn === false || s.quoteOn === 0 || s.quoteOn === '0'),   // v159 — 기본 포함(ON)
     custom: false
   };
   if (Object.prototype.hasOwnProperty.call(s, 'sched')){ out.sched = String(s.sched == null ? '' : s.sched); out.schedOwn = true; }
@@ -3507,24 +3559,39 @@ function mmSmsBuild(date, name, st){
   if (study) L.push('• 학습 : ' + study);
   if (st.form !== 'short' && note) L.push('• 특이사항 : ' + note);
   if (sched) L.push('• 일정 : ' + sched);
+  if (st.quoteOn !== false){                                  // v159 — 오늘의 한마디 (기본 포함 · 빼기면 줄 생략 · 기본형·짧은형 공통)
+    var qIdx = mmQuoteIdxOf(st.quote, date, name);
+    if (MM_QUOTES[qIdx]) L.push('• 오늘의 한마디 : ' + MM_QUOTES[qIdx]);
+  }
   L.push('');
   L.push('감사합니다.');
   return L.join('\n');
 }
 /* ── 입력값 바꾸기 — 저장소에 반영하고 화면의 같은 편집칸(모달·학부모 문자 카드) 미리보기를 모두 맞춥니다 ── */
-function mmSmsSetForm(date, name, form){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { form: form === 'short' ? 'short' : 'basic' }); return paintMmSms(date, name); }
-function mmSmsSetPlanner(date, name, pl){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { planner: pl === 'undone' ? 'undone' : 'done' }); return paintMmSms(date, name); }
+function mmSmsSetForm(date, name, form){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { form: form === 'short' ? 'short' : 'basic' }); return paintMmSms(date, name, true); }
+function mmSmsSetPlanner(date, name, pl){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { planner: pl === 'undone' ? 'undone' : 'done' }); return paintMmSms(date, name, true); }
 function mmSmsSetTime(date, name, v){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { time: String(v == null ? '' : v).substring(0, 10) }); return paintMmSms(date, name); }
 function mmSmsSetStudy(date, name, v){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { study: String(v == null ? '' : v).substring(0, 200) }); return paintMmSms(date, name); }
 function mmSmsSetNote(date, name, v){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { note: String(v == null ? '' : v).substring(0, 200) }); return paintMmSms(date, name); }
 function mmSmsSetSched(date, name, v){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { sched: String(v == null ? '' : v).substring(0, 120) }); return paintMmSms(date, name); }
+/** v159 — 오늘의 한마디 포함/빼기 — 직접 고친 문구(customText)는 해제하고 새 자동 문구로 */
+function mmSmsSetQuoteOn(date, name, on){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { quoteOn: !!on }); return paintMmSms(date, name, true); }
+/** v159 — 🎲 다른 한마디 — 30선 중 지금 문장과 다른 문장으로 랜덤 교체(켜며 · 직접 고친 문구는 해제) */
+function mmSmsQuoteShuffle(date, name){
+  var cur = mmSmsState(date, name).quote, n = MM_QUOTES.length, idx = cur;
+  if (n > 1){ var r = Math.floor(Math.random() * (n - 1)); idx = (r >= cur) ? (r + 1) : r; if (idx >= n) idx = 0; }
+  else if (!n) idx = 0;
+  mmSmsDropCustom(date, name);
+  mmSmsPatch(date, name, { quote: idx, quoteOn: true });
+  return paintMmSms(date, name, true);
+}
 /** 일정을 기본값으로 되돌리기 (고친 일정만 지우고 나머지 입력값은 그대로 · v158 직접 고친 문구도 함께 해제) */
 function mmSmsSchedReset(date, name){
   var store = mmSmsStore(), cur = store[mmSmsKey(date, name)], ch = false;
   if (cur && Object.prototype.hasOwnProperty.call(cur, 'sched')){ delete cur.sched; ch = true; }
   if (cur && Object.prototype.hasOwnProperty.call(cur, 'customText')){ delete cur.customText; ch = true; }
   if (ch) mmSmsStoreSave();
-  return paintMmSms(date, name);
+  return paintMmSms(date, name, true);
 }
 /** 공용 편집칸 + 미리보기 + 📋 문자 복사 — 모달(#mmSmsModal)과 학부모 문자 탭 🌅 미라클모닝 카드가 같은 HTML 을 씁니다 */
 function mmSmsEditorHtml(date, name, opts){
@@ -3551,6 +3618,15 @@ function mmSmsEditorHtml(date, name, opts){
     '<label class="mmsf mmsf-note"><span>특이사항 <i>선택</i></span><input type="text" class="mmsin" data-mmsf="note" value="' + esc(st.note) + '" maxlength="120" placeholder="예: 오답 질문 3건 해결 — 비우면 줄이 빠집니다" autocomplete="off" spellcheck="false" title="기본형에만 들어가는 선택 항목 — 비우면 • 특이사항 줄이 빠집니다"></label>' +
     '<label class="mmsf mmsf-sched"><span>일정</span><span class="mmsschedwrap"><input type="text" class="mmsin" data-mmsf="sched" value="' + esc(st.sched) + '" maxlength="80" placeholder="다음 미라클모닝 안내" autocomplete="off" spellcheck="false" title="기본값은 ❄️ 특강일정·다음 미라클모닝 날짜로 만들고, 고친 값은 그대로 저장됩니다">' +
       '<button type="button" class="mmsreset' + (st.schedOwn ? '' : ' hidden') + '" data-mmsreset="1" title="일정을 기본값으로 되돌립니다">↺ 기본값</button></span></label>' +
+  '</div>' +
+  '<div class="mmsrow mmsqrow">' +
+    '<span class="mmsqlbl">오늘의 한마디</span>' +
+    '<span class="mmsseg mmsqseg" role="group" aria-label="오늘의 한마디 포함 여부">' +
+      '<button type="button" class="mmsqchip' + (st.quoteOn ? ' on' : '') + '" data-mmsquoteon="1" aria-pressed="' + (st.quoteOn ? 'true' : 'false') + '" title="문자에 오늘의 한마디 줄을 넣습니다 (꾸준함 30선)">포함</button>' +
+      '<button type="button" class="mmsqchip' + (st.quoteOn ? '' : ' on') + '" data-mmsquoteon="0" aria-pressed="' + (!st.quoteOn ? 'true' : 'false') + '" title="문자에서 오늘의 한마디 줄을 뺍니다">빼기</button>' +
+    '</span>' +
+    '<span class="spacer"></span>' +
+    '<button type="button" class="mmsqbtn" data-mmsqdice="1" title="꾸준함 30선 중 지금과 다른 문장으로 바꿉니다">🎲 다른 한마디</button>' +
   '</div>';
   h += '<div class="mmsprevwrap">' +
     '<div class="mmsrow mmsprevhead">' +
@@ -3566,15 +3642,17 @@ function mmSmsEditorHtml(date, name, opts){
   h += '</div>';
   return h;
 }
-/** 화면에 있는 같은 (날짜·학생) 편집칸의 문자 내용 · 칩 · 입력칸 값을 모두 맞춥니다 (모달 ↔ 학부모 문자 카드) */
-function paintMmSms(date, name){
+/** 화면에 있는 같은 (날짜·학생) 편집칸의 문자 내용 · 칩 · 입력칸 값을 모두 맞춥니다 (모달 ↔ 학부모 문자 카드)
+ *  · force=true(버튼·칩을 눌러 내용을 바꿀 때)면 입력 중인 textarea 라도 새 문구로 바꿉니다 —
+ *    터치 기기(Safari·iPad)는 버튼을 눌러도 포커스가 textarea 에 남아 있어, force 가 없으면 미리보기가 낡은 채로 남습니다. */
+function paintMmSms(date, name, force){
   var st = mmSmsState(date, name), text = mmSmsBuild(date, name, st);
   try {
     $$('[data-mmsms]').forEach(function(box){
       if (!box || box.dataset.mmsdate !== date || box.dataset.mmsname !== name) return;
       box.classList.toggle('short', st.form === 'short');
       var prev = box.querySelector('[data-mmsprev]');
-      if (prev && document.activeElement !== prev){ prev.value = text; mmSmsFit(prev); }   // v158 — 입력 중인 칸은 덮어쓰지 않음(커서 유지)
+      if (prev && (force || document.activeElement !== prev)){ prev.value = text; mmSmsFit(prev); }   // v158 — 입력 중인 칸은 덮어쓰지 않음 · v159 force(버튼·칩)면 새 문구로
       var ed = box.querySelector('[data-mmsedited]');
       if (ed) ed.classList.toggle('hidden', !st.custom);
       var au = box.querySelector('[data-mmsauto]');
@@ -3595,6 +3673,11 @@ function paintMmSms(date, name){
       });
       var rs = box.querySelector('[data-mmsreset]');
       if (rs) rs.classList.toggle('hidden', !st.schedOwn);
+      $$('[data-mmsquoteon]', box).forEach(function(b){   // v159 — 오늘의 한마디 포함/빼기 칩
+        var on = (b.dataset.mmsquoteon === '1') === st.quoteOn;
+        b.classList.toggle('on', on);
+        if (b.setAttribute) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
     });
   } catch (e) {}
   return text;
@@ -3644,6 +3727,10 @@ function mmSmsClick(e){
   if (rs){ mmSmsSchedReset(date, name); return true; }
   var au = t.closest('[data-mmsauto]');   // v158 — ↺ 자동 문구 (직접 고친 문구만 지우고 자동 문구로)
   if (au){ mmSmsAutoReset(date, name); return true; }
+  var qo = t.closest('[data-mmsquoteon]');   // v159 — 오늘의 한마디 포함/빼기
+  if (qo){ mmSmsSetQuoteOn(date, name, qo.dataset.mmsquoteon === '1'); return true; }
+  var qd = t.closest('[data-mmsqdice]');   // v159 — 🎲 다른 한마디
+  if (qd){ mmSmsQuoteShuffle(date, name); return true; }
   var cp = t.closest('[data-mmscopy]');
   if (cp){ mmSmsCopy(date, name, cp); return true; }
   return true;

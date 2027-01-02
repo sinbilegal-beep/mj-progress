@@ -1,4 +1,4 @@
-/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v158)
+/* 엠앤제이 수업진도 관리 PWA — 앱 껍데기 캐시 (v159)
  * v72 부터 앱 화면(HTML·CSS·JS)이 이 저장소에서 바로 열립니다. 데이터만 Apps Script(JSON API)로 주고받습니다.
  * v73 — p.html 이 학부모 진도표를 직접 그립니다(apiParentReport JSON). p.html 은 캐시하지 않습니다(아래 참고).
  * v74 — 학부모 p.html 의 포커스 카드가 전 단원 완료 과목에서 「과정 완료」로 바뀝니다.
@@ -340,34 +340,39 @@
  *        · paintMmSms 는 지금 입력 중인 칸(document.activeElement === textarea)의 값은 덮어쓰지 않아 커서가 튀지 않음 (모달 ↔ 학부모 문자 카드 동기화)
  *        · focus 테두리 · 높이 자동 맞춤(scrollHeight · min-height · max-height 236px) · 기본/브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0
  *        · v157 · v156 · v155 화면 다이어트 · v154 날짜 스탬프 · v150 이름 스탬프 · v153 401쌍·유형 (B)/(C) · v140 원클릭 인쇄 · v135 저장 안내 100% 보존 · 앱 표기 v158 · 에셋 ?v=158 · SW 캐시 mj-shell-v94
+ * v159 — 🌅 미라클모닝 종료 문자 「오늘의 한마디」 (꾸준함이 최선 주제 30선 랜덤 순환 · 화면 전용 · 서버 배포 148 그대로 · 시트 변경 0)
+ *        · MM_QUOTES 30선(학원 자체 작성 · 각 1문장 25~46자 · 이모지·느낌표 0 · 중복 0) — 기본형·짧은형 모두 `• 오늘의 한마디 : <문장>` 줄을 기본 포함(• 일정 다음 · 감사합니다 앞)
+ *        · 편집칸 한 줄 `오늘의 한마디 [포함|빼기] [🎲 다른 한마디]` — 포함/빼기 칩(data-mmsquoteon) · 🎲 다른 한마디(data-mmsqdice → 30선 중 지금과 다른 문장으로 랜덤 교체 · 켜며 직접 고친 문구는 해제)
+ *        · 고른 문장은 localStorage['mj_mm_sms_v157'] 같은 (날짜|이름) 항목에 quote(0~29)·quoteOn 으로 임시 저장 · 저장 전에는 (날짜|이름) 시드 결정 인덱스로 날짜마다 다르게 돕니다
+ *        · v158 문자 내용 칸 직접 수정 · v157 · v156 · v155 화면 다이어트 · v154 날짜 스탬프 · v150 이름 스탬프 · v153 401쌍·유형 (B)/(C) · v140 원클릭 인쇄 · v135 저장 안내 100% 보존 · 기본·브라운 테마 · PC 1920 · 모바일 390 가로 넘침 0 · 앱 표기 v159 · 에셋 ?v=159 · SW 캐시 mj-shell-v95
  *  · 온라인이면 항상 새 파일을 먼저 받아 옵니다(수업 중 낡은 화면이 뜨지 않게).
  *  · 오프라인이면 마지막으로 받아 둔 껍데기를 보여 주고, 데이터 요청은 원래대로 실패합니다.
  *  · 학부모 진도표(p.html)는 네트워크로만 엽니다(토큰 주소를 캐시에 남기지 않습니다).
  */
-const CACHE_NAME = 'mj-shell-v94';
+const CACHE_NAME = 'mj-shell-v95';
 const SHELL = [
   './',
   './index.html',
   './p.html',
-  './css/app.css?v=158',
-  './css/theme-braun.css?v=158',
-  './js/00-api.js?v=158',
-  './js/08-datepicker.js?v=158',
-  './js/10-core.js?v=158',
-  './js/20-cache.js?v=158',
-  './js/30-queue.js?v=158',
-  './js/40-exams.js?v=158',
-  './js/45-common.js?v=158',
-  './js/50-input.js?v=158',
-  './js/55-roster.js?v=158',
-  './js/60-lookup.js?v=158',
-  './js/65-files.js?v=158',
-  './js/70-note.js?v=158',
-  './js/75-daily.js?v=158',
-  './js/78-dtt.js?v=158',
-  './js/80-todo.js?v=158',
-  './js/90-events.js?v=158',
-  './js/99-boot.js?v=158',
+  './css/app.css?v=159',
+  './css/theme-braun.css?v=159',
+  './js/00-api.js?v=159',
+  './js/08-datepicker.js?v=159',
+  './js/10-core.js?v=159',
+  './js/20-cache.js?v=159',
+  './js/30-queue.js?v=159',
+  './js/40-exams.js?v=159',
+  './js/45-common.js?v=159',
+  './js/50-input.js?v=159',
+  './js/55-roster.js?v=159',
+  './js/60-lookup.js?v=159',
+  './js/65-files.js?v=159',
+  './js/70-note.js?v=159',
+  './js/75-daily.js?v=159',
+  './js/78-dtt.js?v=159',
+  './js/80-todo.js?v=159',
+  './js/90-events.js?v=159',
+  './js/99-boot.js?v=159',
   './manifest.json',
   './offline.html',
   './icons/icon-192.png',

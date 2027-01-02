@@ -4770,3 +4770,21 @@ table.mjtt td.ttcell.mira.today{background:#fff7e6}
   .mmsms-prev{min-height:150px}
   .mmsauto{height:30px;padding:0 10px;font-size:11.5px}
 }
+
+/* ═══════════════ v159 — 🌅 미라클모닝 「오늘의 한마디」 (꾸준함 30선 · 포함/빼기 칩 · 🎲 다른 한마디 · 기본 테마)
+   · .mmsrow.mmsqrow 한 줄: 라벨 + [포함|빼기] 세그(.mmsseg 재사용) + 🎲 다른 한마디(.mmsqbtn) — mmsgrid 는 그대로.
+   · 브라운 색은 css/theme-braun.css 끝의 v159 블록에 있습니다. */
+.mmsrow.mmsqrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.mmsqlbl{font-size:10.5px;font-weight:800;color:#6b7a90;letter-spacing:.1px;line-height:1.2;min-width:0;white-space:nowrap}
+.mmsqseg{padding:2px}
+.mmsqchip{border:0;background:transparent;border-radius:7px;height:26px;padding:0 11px;font-size:11.5px;font-weight:800;
+  color:#5d6f88;font-family:inherit;cursor:pointer;white-space:nowrap;line-height:1}
+.mmsqchip:hover{color:#17324d}
+.mmsqchip.on{background:#fff;color:#17324d;box-shadow:0 1px 2px rgba(23,50,77,.16)}
+.mmsqbtn{flex:0 0 auto;border:1px solid #dbe4f0;background:#fff;color:#5d6f88;border-radius:7px;height:30px;padding:0 10px;
+  font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap}
+.mmsqbtn:hover{border-color:#9fc2fb;color:#1d4fd7}
+@media (max-width:768px){
+  .mmsqchip{height:30px;padding:0 12px;font-size:12.5px}
+  .mmsqbtn{height:34px;padding:0 12px;font-size:12px}
+}
