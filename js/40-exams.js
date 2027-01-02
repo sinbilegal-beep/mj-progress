@@ -3347,14 +3347,19 @@ function onMmGridClick(e){
  *    없으면 `다음 미라클모닝은 {요일} 오전 9시입니다` (예: 월요일) (그 학생의 다음 미라클모닝 등록일 기준 · 고친 값은 그대로 저장).
  *  · 입력값은 이 기기 localStorage['mj_mm_sms_v157'] 에 '날짜|이름' 기준으로 임시 저장 —
  *    🌅 미라클모닝 주간 칩의 💬 모달(#mmSmsModal)과 📩 학부모 문자 탭 🌅 미라클모닝 필터 카드가 같은 저장소·같은 편집칸(mmSmsEditorHtml)을 씁니다.
- *  · 서버 호출 0 · 시트 변경 0 · 이모지·느낌표·가정지도 문구 없음.
+ *  · 서버 호출 0 · 시트 변경 0 · 자동 문구에 이모지·느낌표·가정지도 문구 없음.
+ *  · v158 — 아래 미리보기가 읽기 전용 <pre> 에서 직접 고칠 수 있는 <textarea class="mmsms-prev" data-mmsprev="1"> 로 바뀌었습니다.
+ *    · 직접 고친 문구는 저장소의 같은 (날짜|이름) 항목에 customText 로 임시 저장 → `수정함` 배지 · `↺ 자동 문구` 되돌리기 버튼.
+ *    · customText 가 있으면 mmSmsBuild · 미리보기 · 📋 문자 복사 모두 그 문구를 그대로 씁니다.
+ *    · 위 구조 입력칸(양식·등원 시각·플래너·학습·특이사항·일정·↺ 기본값)을 바꾸면 customText 를 지우고 새 입력값 기준 자동 문구로 다시 만듭니다.
+ *    · paintMmSms 는 지금 입력 중인 칸(document.activeElement === textarea)의 값은 덮어쓰지 않습니다(커서 유지 · 모달 ↔ 학부모 문자 카드 동기화).
  */
 var MMSMS_KEY = 'mj_mm_sms_v157';
 var MMSMS = { open: false, date: '', name: '' };   // 모달 상태 (학부모 문자 탭 인라인 편집은 저장소만 공유)
 var MMSMS_CACHE = null;                           // localStorage['mj_mm_sms_v157'] 읽어 둔 것
 
 function mmSmsKey(date, name){ return String(date || '') + '|' + String(name || ''); }
-/** 이 기기에 저장한 미라클모닝 문자 입력값 — { '날짜|이름': {form, time, planner, study, note, sched} } (60일 지난 것 버림) */
+/** 이 기기에 저장한 미라클모닝 문자 입력값 — { '날짜|이름': {form, time, planner, study, note, sched, customText} } (60일 지난 것 버림) */
 function mmSmsStore(){
   if (MMSMS_CACHE) return MMSMS_CACHE;
   MMSMS_CACHE = {};
@@ -3383,6 +3388,31 @@ function mmSmsPatch(date, name, patch){
   store[k] = cur;
   mmSmsStoreSave();
   return cur;
+}
+/** v158 — 구조 입력칸이 바뀌면 직접 고친 문구(customText)를 지웁니다 — 새 입력값 기준 자동 문구로 다시 만듦 */
+function mmSmsDropCustom(date, name){
+  var store = mmSmsStore(), cur = store[mmSmsKey(date, name)];
+  if (cur && Object.prototype.hasOwnProperty.call(cur, 'customText')){ delete cur.customText; mmSmsStoreSave(); return true; }
+  return false;
+}
+/** v158 — 문자 내용 칸을 직접 고침 → 그 (날짜|이름) 항목에 customText 로 임시 저장 (빈 칸도 '직접 고친 문구' 로 유지) */
+function mmSmsSetCustom(date, name, text){
+  mmSmsPatch(date, name, { customText: String(text == null ? '' : text) });
+  return paintMmSms(date, name);
+}
+/** v158 — ↺ 자동 문구: 직접 고친 문구만 지우고 지금 입력칸 값 기준 자동 문구로 되돌립니다 */
+function mmSmsAutoReset(date, name){
+  mmSmsDropCustom(date, name);
+  return paintMmSms(date, name);
+}
+/** v158 — 직접 수정 칸 높이 자동 맞춤 — 내용 높이(scrollHeight)에 맞춰 늘리고 CSS max-height 에서 멈춥니다 */
+function mmSmsFit(prev){
+  if (!prev || !prev.style) return;
+  try {
+    prev.style.height = 'auto';
+    var sh = Number(prev.scrollHeight) || 0;
+    if (sh > 0) prev.style.height = (sh + 2) + 'px';
+  } catch (e) {}
 }
 /** 그 날짜 미라클모닝 학생 전체 — 정현 + 민지애 통합 (선생님 순서 → 이름 순) [{name, teacher, status, memo}] */
 function mmDayStudents(date){
@@ -3454,14 +3484,17 @@ function mmSmsState(date, name){
     sched: defSched,
     schedOwn: false,
     defSched: defSched,
-    hasSpecial: mmSmsHasSpecial(date, name)
+    hasSpecial: mmSmsHasSpecial(date, name),
+    custom: false
   };
   if (Object.prototype.hasOwnProperty.call(s, 'sched')){ out.sched = String(s.sched == null ? '' : s.sched); out.schedOwn = true; }
+  if (Object.prototype.hasOwnProperty.call(s, 'customText')){ out.custom = true; out.customText = String(s.customText == null ? '' : s.customText); }
   return out;
 }
 /** 2안 「원장님 직접 톡형」 미라클모닝 종료 문자 본문 (기본형 / 짧은형) */
 function mmSmsBuild(date, name, st){
   st = st || mmSmsState(date, name);
+  if (st && Object.prototype.hasOwnProperty.call(st, 'customText')) return String(st.customText == null ? '' : st.customText);   // v158 — 직접 고친 문구가 있으면 그대로
   var study = String(st.study == null ? '' : st.study).replace(/\s+/g, ' ').trim();
   var note = String(st.note == null ? '' : st.note).replace(/\s+/g, ' ').trim();
   var sched = String(st.sched == null ? '' : st.sched).replace(/\s+/g, ' ').trim();
@@ -3479,16 +3512,18 @@ function mmSmsBuild(date, name, st){
   return L.join('\n');
 }
 /* ── 입력값 바꾸기 — 저장소에 반영하고 화면의 같은 편집칸(모달·학부모 문자 카드) 미리보기를 모두 맞춥니다 ── */
-function mmSmsSetForm(date, name, form){ mmSmsPatch(date, name, { form: form === 'short' ? 'short' : 'basic' }); return paintMmSms(date, name); }
-function mmSmsSetPlanner(date, name, pl){ mmSmsPatch(date, name, { planner: pl === 'undone' ? 'undone' : 'done' }); return paintMmSms(date, name); }
-function mmSmsSetTime(date, name, v){ mmSmsPatch(date, name, { time: String(v == null ? '' : v).substring(0, 10) }); return paintMmSms(date, name); }
-function mmSmsSetStudy(date, name, v){ mmSmsPatch(date, name, { study: String(v == null ? '' : v).substring(0, 200) }); return paintMmSms(date, name); }
-function mmSmsSetNote(date, name, v){ mmSmsPatch(date, name, { note: String(v == null ? '' : v).substring(0, 200) }); return paintMmSms(date, name); }
-function mmSmsSetSched(date, name, v){ mmSmsPatch(date, name, { sched: String(v == null ? '' : v).substring(0, 120) }); return paintMmSms(date, name); }
-/** 일정을 기본값으로 되돌리기 (고친 일정만 지우고 나머지 입력값은 그대로) */
+function mmSmsSetForm(date, name, form){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { form: form === 'short' ? 'short' : 'basic' }); return paintMmSms(date, name); }
+function mmSmsSetPlanner(date, name, pl){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { planner: pl === 'undone' ? 'undone' : 'done' }); return paintMmSms(date, name); }
+function mmSmsSetTime(date, name, v){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { time: String(v == null ? '' : v).substring(0, 10) }); return paintMmSms(date, name); }
+function mmSmsSetStudy(date, name, v){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { study: String(v == null ? '' : v).substring(0, 200) }); return paintMmSms(date, name); }
+function mmSmsSetNote(date, name, v){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { note: String(v == null ? '' : v).substring(0, 200) }); return paintMmSms(date, name); }
+function mmSmsSetSched(date, name, v){ mmSmsDropCustom(date, name); mmSmsPatch(date, name, { sched: String(v == null ? '' : v).substring(0, 120) }); return paintMmSms(date, name); }
+/** 일정을 기본값으로 되돌리기 (고친 일정만 지우고 나머지 입력값은 그대로 · v158 직접 고친 문구도 함께 해제) */
 function mmSmsSchedReset(date, name){
-  var store = mmSmsStore(), cur = store[mmSmsKey(date, name)];
-  if (cur && Object.prototype.hasOwnProperty.call(cur, 'sched')){ delete cur.sched; mmSmsStoreSave(); }
+  var store = mmSmsStore(), cur = store[mmSmsKey(date, name)], ch = false;
+  if (cur && Object.prototype.hasOwnProperty.call(cur, 'sched')){ delete cur.sched; ch = true; }
+  if (cur && Object.prototype.hasOwnProperty.call(cur, 'customText')){ delete cur.customText; ch = true; }
+  if (ch) mmSmsStoreSave();
   return paintMmSms(date, name);
 }
 /** 공용 편집칸 + 미리보기 + 📋 문자 복사 — 모달(#mmSmsModal)과 학부모 문자 탭 🌅 미라클모닝 카드가 같은 HTML 을 씁니다 */
@@ -3517,13 +3552,21 @@ function mmSmsEditorHtml(date, name, opts){
     '<label class="mmsf mmsf-sched"><span>일정</span><span class="mmsschedwrap"><input type="text" class="mmsin" data-mmsf="sched" value="' + esc(st.sched) + '" maxlength="80" placeholder="다음 미라클모닝 안내" autocomplete="off" spellcheck="false" title="기본값은 ❄️ 특강일정·다음 미라클모닝 날짜로 만들고, 고친 값은 그대로 저장됩니다">' +
       '<button type="button" class="mmsreset' + (st.schedOwn ? '' : ' hidden') + '" data-mmsreset="1" title="일정을 기본값으로 되돌립니다">↺ 기본값</button></span></label>' +
   '</div>';
-  h += '<pre class="mmsms-prev" data-mmsprev="1" aria-live="polite">' + esc(text) + '</pre>';
-  h += '<div class="mmsfoot"><span class="mmshint">입력하면 미리보기가 바로 바뀝니다 · 이 기기에 임시 저장</span><span class="spacer"></span>' +
+  h += '<div class="mmsprevwrap">' +
+    '<div class="mmsrow mmsprevhead">' +
+      '<span class="mmsplbl">문자 내용 <i>직접 고쳐도 됩니다</i></span>' +
+      '<span class="spacer"></span>' +
+      '<span class="mmsed' + (st.custom ? '' : ' hidden') + '" data-mmsedited="1" title="직접 고친 문구입니다 — 위 입력칸을 바꾸면 자동 문구로 새로 만들어집니다">수정함</span>' +
+      '<button type="button" class="mmsauto' + (st.custom ? '' : ' hidden') + '" data-mmsauto="1" title="직접 고친 내용을 지우고 지금 입력값 기준 자동 문구로 되돌립니다">↺ 자동 문구</button>' +
+    '</div>' +
+    '<textarea class="mmsms-prev" data-mmsprev="1" spellcheck="false" aria-label="미라클모닝 문자 내용 직접 수정">' + esc(text) + '</textarea>' +
+  '</div>';
+  h += '<div class="mmsfoot"><span class="mmshint">문구를 직접 고쳐도 됩니다 · 위 입력칸을 바꾸면 자동으로 새로 만듦 · 이 기기에 임시 저장</span><span class="spacer"></span>' +
     '<button type="button" class="mmscopy" data-mmscopy="1" title="이 문구를 클립보드에 복사합니다 — 보낼 곳에 붙여넣기">📋 문자 복사</button></div>';
   h += '</div>';
   return h;
 }
-/** 화면에 있는 같은 (날짜·학생) 편집칸의 미리보기 · 칩 · 입력칸 값을 모두 맞춥니다 (모달 ↔ 학부모 문자 카드) */
+/** 화면에 있는 같은 (날짜·학생) 편집칸의 문자 내용 · 칩 · 입력칸 값을 모두 맞춥니다 (모달 ↔ 학부모 문자 카드) */
 function paintMmSms(date, name){
   var st = mmSmsState(date, name), text = mmSmsBuild(date, name, st);
   try {
@@ -3531,7 +3574,11 @@ function paintMmSms(date, name){
       if (!box || box.dataset.mmsdate !== date || box.dataset.mmsname !== name) return;
       box.classList.toggle('short', st.form === 'short');
       var prev = box.querySelector('[data-mmsprev]');
-      if (prev) prev.textContent = text;
+      if (prev && document.activeElement !== prev){ prev.value = text; mmSmsFit(prev); }   // v158 — 입력 중인 칸은 덮어쓰지 않음(커서 유지)
+      var ed = box.querySelector('[data-mmsedited]');
+      if (ed) ed.classList.toggle('hidden', !st.custom);
+      var au = box.querySelector('[data-mmsauto]');
+      if (au) au.classList.toggle('hidden', !st.custom);
       $$('[data-mmsform]', box).forEach(function(b){
         var on = (b.dataset.mmsform === st.form);
         b.classList.toggle('on', on);
@@ -3564,7 +3611,7 @@ function mmSmsCopy(date, name, btn){
     toast(name + ' 미라클모닝 문자를 복사했습니다. 보낼 곳에 붙여넣기 하세요.');
   };
   var fail = function(){
-    toast('복사하지 못했습니다. 미리보기 문구를 직접 선택해 복사해 주세요.', true);
+    toast('복사하지 못했습니다. 문자 내용 칸의 글을 직접 선택해 복사해 주세요.', true);
   };
   if (typeof writeClipboard === 'function'){ writeClipboard(text, done, fail); return text; }
   try {
@@ -3595,13 +3642,27 @@ function mmSmsClick(e){
   if (pl){ mmSmsSetPlanner(date, name, pl.dataset.mmsplanner); return true; }
   var rs = t.closest('[data-mmsreset]');
   if (rs){ mmSmsSchedReset(date, name); return true; }
+  var au = t.closest('[data-mmsauto]');   // v158 — ↺ 자동 문구 (직접 고친 문구만 지우고 자동 문구로)
+  if (au){ mmSmsAutoReset(date, name); return true; }
   var cp = t.closest('[data-mmscopy]');
   if (cp){ mmSmsCopy(date, name, cp); return true; }
   return true;
 }
 function mmSmsInput(e){
   var t = e && e.target;
-  if (!t || !t.closest || !t.dataset || !t.dataset.mmsf) return false;
+  if (!t || !t.closest) return false;
+  /* v158 — 문자 내용 칸(<textarea data-mmsprev>) 직접 수정 → customText 로 임시 저장 · `수정함` 배지 · `↺ 자동 문구` 버튼 */
+  var pv = t.closest('[data-mmsprev]');
+  if (pv && pv.tagName === 'TEXTAREA'){
+    var pbox = t.closest('[data-mmsms]');
+    if (!pbox) return false;
+    var pdate = pbox.dataset.mmsdate, pname = pbox.dataset.mmsname;
+    if (!pdate || !pname) return true;
+    mmSmsFit(pv);
+    mmSmsSetCustom(pdate, pname, pv.value);
+    return true;
+  }
+  if (!t.dataset || !t.dataset.mmsf) return false;
   var box = t.closest('[data-mmsms]');
   if (!box) return false;
   var date = box.dataset.mmsdate, name = box.dataset.mmsname;
@@ -3625,6 +3686,7 @@ function mmSmsOpen(date, name){
   if (s) s.textContent = spDateTitle(date) + (tch ? ' · ' + tch + ' 선생님 반' : ' · 정현 + 민지애 통합');
   if (b) b.innerHTML = mmSmsEditorHtml(date, name, { mode: 'modal' });
   if (m) m.classList.remove('hidden');
+  if (b) $$('[data-mmsprev]', b).forEach(mmSmsFit);   // v158 — 보인 뒤에 높이를 맞춥니다(scrollHeight)
   return true;
 }
 function mmSmsClose(){

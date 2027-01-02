@@ -1431,6 +1431,7 @@ function renderMsg(){
     html += msgGroupMmHtml(d.shown.length);
     d.shown.forEach(function(x){ html += mmSmsCardHtml(x.name, M.date, x.teacher, x.mstat, x.mmemo); });
     wrap.innerHTML = html;
+    $$('#msgList [data-mmsprev]').forEach(mmSmsFit);   // v158 — 직접 수정 칸(<textarea>) 높이를 내용에 맞춥니다
     return;
   }
   d.shown.forEach(function(x){
